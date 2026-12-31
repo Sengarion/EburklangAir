@@ -3,7 +3,9 @@
 Working title. A free, open-source dynamic high-frequency enhancement processor in C++20, modelled on a classic four-band
 noise reduction encoder that engineers used without its decoder to add air to vocals.
 
-**Early plugin, VST3 and CLAP, no release yet.** It has no interface of its own: the host shows a plain list of controls. [Sketches](docs/design/interface_sketches.html) show where it may go. Names, ranges and saved settings can still change.
+![The plugin's panel in Air mode, with the curve of the current lift in the window](docs/figures/panel.png)
+
+**Early plugin, VST3 and CLAP, no release yet.** Names, ranges and saved settings can still change.
 
 | Control | What it does |
 |---|---|
@@ -17,6 +19,14 @@ noise reduction encoder that engineers used without its decoder to add air to vo
 | Output | level at the end |
 | Difference | only what the plugin adds, to hear what it does. Switch it off again for the render. Auto Gain pauses meanwhile |
 | Bypass | the input, equally delayed |
+
+The white line in the window is what the plugin adds right now at each frequency, calculated from the gains of the four bands. The dotted line is the most it
+would add to very quiet sounds, so the gap shows how far each band is holding back. In Stereo and Dual Mono the line is the average of both channels; in
+Mid/Side the sides have an orange line of their own.
+
+- **Mouse:** drag a knob up or down, with Shift for small steps; double-click for the default. The red point in the window also sets Amount. The name above a knob shows its value while you
+  point at it. Drag the bottom right corner to resize; the size is saved with the project.
+- **Keyboard:** Tab moves between the controls, the arrow keys change them. The space bar stays with the host.
 
 - **Structure and filters** from the original schematics: [Circuit](docs/CIRCUIT.md).
 - **Gain and timing** fitted to recordings of two units: [Measurements](docs/MEASUREMENTS.md).

@@ -78,12 +78,24 @@ TEST_CASE ("Mono and stereo only, with as many channels out as in")
     auto a = noise (1, 2000); start (p, 1, 48000, 64); process (p, a, 64); CHECK (a.getMagnitude (0, 2000) > 0.01f);
 }
 
+TEST_CASE ("The display gets the gains of the last block, in mono for both channels")
+{
+    const int channels = GENERATE (1, 2); LustreAirProcessor p; set (p, "channels", 1); set (p, "model", 1); start (p, channels, 48000, 512);
+    lustre::air::Engine e; e.set (p.controls()); e.prepare (48000);
+    const auto close = [&] (const lustre::air::Engine::View& a, const lustre::air::Engine::View& b, size_t c, size_t d) { for (size_t k = 0; k < 4; ++k) CHECK (std::abs (a.gains[c][k] - b.gains[d][k]) < 1e-6); };
+    close (p.shown(), lustre::air::Engine::quiet (1), 0, 0); // before any sound
+    auto a = noise (channels, 9600); if (channels == 2) a.applyGain (1, 0, 9600, 8.0f);
+    auto b = a; process (p, a, 512); e.process (b.getArrayOfWritePointers(), channels, 9600);
+    CHECK (p.shown().model == 1); CHECK (p.blocks() == 19);
+    close (p.shown(), e.view(), 0, 0); close (p.shown(), e.view(), 1, channels == 2 ? 1 : 0);
+}
+
 TEST_CASE ("Saved settings come back, and foreign data changes nothing")
 {
     LustreAirProcessor a, b; const std::pair<const char*, float> values[] { { "mode", 4 }, { "model", 1 }, { "amount", 37.5f }, { "calibration", 6 }, { "output", -3 }, { "channels", 3 }, { "side", 12.5f }, { "autogain", 1 }, { "difference", 1 }, { "bypass", 1 } };
     for (const auto& [id, v] : values) set (a, id, v);
-    juce::MemoryBlock data; a.getStateInformation (data); b.setStateInformation (data.getData(), int (data.getSize()));
-    const auto check = [&] { for (const auto& [id, v] : values) { CAPTURE (id); CHECK (std::abs (b.parameters.getRawParameterValue (id)->load() - v) < 1e-3f); } };
+    a.editorWidth = 1400; juce::MemoryBlock data; a.getStateInformation (data); b.setStateInformation (data.getData(), int (data.getSize()));
+    const auto check = [&] { for (const auto& [id, v] : values) { CAPTURE (id); CHECK (std::abs (b.parameters.getRawParameterValue (id)->load() - v) < 1e-3f); } CHECK (b.editorWidth == 1400); };
     check(); const char junk[] = "not a saved state"; b.setStateInformation (junk, sizeof junk); b.setStateInformation (nullptr, 0); check();
 }
 

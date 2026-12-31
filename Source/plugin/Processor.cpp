@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Holtackers
 // SPDX-License-Identifier: AGPL-3.0-only
-#include "Processor.h"
+#include "Editor.h"
 
 static juce::AudioProcessorValueTreeState::ParameterLayout layout()
 {
@@ -29,6 +29,7 @@ LustreAirProcessor::LustreAirProcessor()
       calibration (parameters.getRawParameterValue ("calibration")), amount (parameters.getRawParameterValue ("amount")),
       output (parameters.getRawParameterValue ("output")), channels (parameters.getRawParameterValue ("channels")), side (parameters.getRawParameterValue ("side")), autoGain (parameters.getRawParameterValue ("autogain")), difference (parameters.getRawParameterValue ("difference")), bypass (parameters.getRawParameterValue ("bypass"))
 {
+    show (2);
 }
 
 lustre::air::Engine::Controls LustreAirProcessor::controls() const noexcept
@@ -42,7 +43,7 @@ lustre::air::Engine::Controls LustreAirProcessor::controls() const noexcept
 
 void LustreAirProcessor::prepareToPlay (double sampleRate, int)
 {
-    engine.set (controls()); engine.prepare (sampleRate); setLatencySamples (engine.latency());
+    engine.set (controls()); engine.prepare (sampleRate); setLatencySamples (engine.latency()); show (2);
 }
 
 bool LustreAirProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -55,20 +56,34 @@ void LustreAirProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Mi
     const juce::ScopedNoDenormals noDenormals;
     const int count = std::min ({ audio.getNumChannels(), getTotalNumInputChannels(), 2 });
     engine.set (controls());
-    if (count > 0) engine.process (audio.getArrayOfWritePointers(), count, audio.getNumSamples());
+    if (count > 0) { engine.process (audio.getArrayOfWritePointers(), count, audio.getNumSamples()); show (count); ++blockCount; }
 }
 
-juce::AudioProcessorEditor* LustreAirProcessor::createEditor() { return new juce::GenericAudioProcessorEditor (*this); }
+void LustreAirProcessor::show (int channelCount) noexcept
+{
+    const auto v = engine.view(); seenModel = v.model;
+    for (size_t c = 0; c < 2; ++c) for (size_t b = 0; b < 4; ++b) seen[c][b].store (float (v.gains[channelCount == 2 ? c : 0][b]), std::memory_order_relaxed);
+}
+
+lustre::air::Engine::View LustreAirProcessor::shown() const noexcept
+{
+    lustre::air::Engine::View v; v.model = seenModel;
+    for (size_t c = 0; c < 2; ++c) for (size_t b = 0; b < 4; ++b) v.gains[c][b] = double (seen[c][b].load (std::memory_order_relaxed));
+    return v;
+}
+
+juce::AudioProcessorEditor* LustreAirProcessor::createEditor() { return new LustreAirEditor (*this); }
 
 void LustreAirProcessor::getStateInformation (juce::MemoryBlock& data)
 {
-    if (const auto xml = parameters.copyState().createXml()) copyXmlToBinary (*xml, data);
+    if (const auto xml = parameters.copyState().createXml()) { xml->setAttribute ("editorWidth", editorWidth.load()); copyXmlToBinary (*xml, data); }
 }
 
 void LustreAirProcessor::setStateInformation (const void* data, int size)
 {
     if (const auto xml = getXmlFromBinary (data, size); xml != nullptr && xml->hasTagName (parameters.state.getType()))
     {
+        editorWidth = xml->getIntAttribute ("editorWidth", editorWidth);
         parameters.replaceState (juce::ValueTree::fromXml (*xml));
         updateHostDisplay (ChangeDetails().withParameterInfoChanged (true)); // CLAP hosts read the new values only when told
     }

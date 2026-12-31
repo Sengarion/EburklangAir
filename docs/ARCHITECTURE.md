@@ -6,7 +6,7 @@ Source/dsp/Oversampler.h      2x and 4x, linear phase
 Source/dsp/FittedConstants.h  GENERATED from tools/fit/params
 Source/dsp/AutoGain.h         loudness weighting and automatic gain
 Source/dsp/Engine.h           all the plugin does to the sound, without a plugin framework
-Source/plugin/                VST3 and CLAP shell: parameters, saved state, the host's plain list of controls
+Source/plugin/                VST3 and CLAP shell: Processor (parameters, saved state) and Editor (the panel)
 Tests/dsp/, Tests/plugin/     Catch2 tests; the first without JUCE
 tools/dataset/                download script and checksums
 tools/measurement/            calibration, settled gain, attack and recovery
@@ -64,6 +64,11 @@ With input x after the coupling high-pass and the input roll-off, band signals b
 - **Difference** leaves out the main path inside the model, so only what Amount adds comes out. With the same sound at Amount 0 it adds up to the whole; a test checks it.
 - **For a display** the engine keeps each band's gain, smoothed over 10 ms, and `lift()` turns the four into the gain a tone would get at any frequency, from the analogue filters.
   For steady tones it is within 0.35 dB of what comes out, in every mode (tested from 60 Hz to 12 kHz). The clipper isn't in it. `quietLift()` gives the same for very quiet sounds.
+- **The panel** draws everything itself on 1000 x 400 points and scales as a whole. After each block the audio side writes the eight smoothed gains and a block count to
+  atomics, without locks; the window reads them about 30 times a second and eases towards the curve they give. Without new blocks for 0.25 s it moves to the curve for
+  silence. Gains of two neighbouring blocks can mix for one picture. What doesn't change is kept as an image: a window picture at double size takes about 0.8 ms, near 2.5% of
+  one core of an M5 Max (drawn in software, without the host's own work).
+- **Fonts** are the system's: DIN Alternate on macOS, Bahnschrift on Windows, otherwise the default sans-serif. Lettering can differ slightly.
 - **Input** that isn't a number becomes silence, and is limited to 60 dB over full scale. Processing never allocates memory; a test counts.
 - **After a restart** the controls jump to the settings that arrive before the first sound. Hosts clear the plugin when playback or a render starts and send the
   settings along with the first block; gliding to them would start every render with the old ones.

@@ -62,10 +62,18 @@ public:
     }
     int latency() const noexcept { return over[0].latency(); }
 
-    // For a display: what a tone of that frequency gets at this moment, dB over the main path, with controls c. Not safe during process(). Channel 1 is
+    // For a display: what a tone of that frequency gets at this moment, dB over the main path, with controls c. view() isn't safe during process(). Channel 1 is
     // the right one, or the sides in midSide. quietLift(): what very quiet sounds get. Without Output, Auto Gain and Bypass.
-    double lift (const Controls& c, double hz, int channel = 0) const noexcept { return lift (c, encoders[model][channel].gains(), models[model], hz, channel); }
-    static double quietLift (const Controls& c, double hz, int channel = 0) noexcept { const auto& p = models[c.model == 1 ? 1 : 0]; return lift (c, Encoder::quiet (p), p, hz, channel); }
+    struct View { int model = 0; std::array<Encoder::Gains, 2> gains {}; }; // the gain that each band of each channel has
+    View view() const noexcept { return { model, { encoders[model][0].gains(), encoders[model][1].gains() } }; }
+    static View quiet (int model) noexcept { const auto g = Encoder::quiet (models[model]); return { model, { g, g } }; }
+    static double lift (const Controls& c, const View& v, double hz, int channel = 0) noexcept
+    {
+        const auto b = bands (c.mode); const double a = channel == 1 && c.channels == Channels::midSide ? c.side : c.amount;
+        return Encoder::lift (models[v.model], v.gains[size_t (channel)], { a * b.lows, a * b.lows, a * b.three, a * b.four }, { a * b.fill * b.three, a * b.fill * b.four }, hz);
+    }
+    double lift (const Controls& c, double hz, int channel = 0) const noexcept { return lift (c, view(), hz, channel); }
+    static double quietLift (const Controls& c, double hz, int channel = 0) noexcept { return lift (c, quiet (c.model == 1 ? 1 : 0), hz, channel); }
 
     void process (float* const* io, int channels, int count) noexcept // in place; one or two channels
     {
@@ -80,11 +88,6 @@ public:
 private:
     struct Bands { double lows, three, four, fill; };
     static Bands bands (Mode m) noexcept { return { m == Mode::full ? 1.0 : 0.0, m == Mode::silk ? 0.0 : 1.0, m == Mode::presence ? 0.0 : 1.0, m == Mode::full || m == Mode::air ? 0.0 : 1.0 }; }
-    static double lift (const Controls& c, const Encoder::Gains& gains, const Params& p, double hz, int channel) noexcept
-    {
-        const auto b = bands (c.mode); const double a = channel == 1 && c.channels == Channels::midSide ? c.side : c.amount;
-        return Encoder::lift (p, gains, { a * b.lows, a * b.lows, a * b.three, a * b.four }, { a * b.fill * b.three, a * b.fill * b.four }, hz);
-    }
     void arrive() noexcept
     {
         for (auto* r : { &lows, &band3, &band4, &filled, &direct, &amounts[0], &amounts[1], &drive, &output, &tie, &sum, &turn, &bypass }) { r->value = r->goal; r->left = 0; }

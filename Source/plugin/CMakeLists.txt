@@ -13,7 +13,7 @@ clap_juce_extensions_plugin(TARGET LustreAir
     CLAP_PROCESS_EVENTS_RESOLUTION_SAMPLES 16
     CLAP_USE_JUCE_PARAMETER_RANGES DISCRETE
     DO_COPY FALSE)
-target_sources(LustreAir PRIVATE Processor.cpp)
+target_sources(LustreAir PRIVATE Processor.cpp Editor.cpp)
 target_include_directories(LustreAir PUBLIC ..)
 target_compile_definitions(LustreAir PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 target_link_libraries(LustreAir
