@@ -8,7 +8,7 @@ First public version. Eburklang Air is a free, open-source high-frequency enhanc
 - **Stereo, Dual Mono, Mono or Mid/Side**, with an amount of its own for the sides.
 - **Auto Gain** to compare settings at the same loudness, and **Difference** to hear only what the plugin adds.
 
-**Known limits:** only Full was compared with recordings of the hardware; Air is calculated from that model. More in [Accuracy and limits](https://github.com/Sengarion/EburklangAir/blob/main/docs/wiki/Accuracy-and-Limits.md). New here? Start with the [Quick start](https://github.com/Sengarion/EburklangAir/blob/main/docs/wiki/Quick-Start.md).
+**Known limits:** only Full was compared with recordings of the hardware; Air is calculated from that model. More in [Accuracy and limits](https://github.com/Sengarion/EburklangAir/wiki/Accuracy-and-Limits). New here? Start with the [Quick start](https://github.com/Sengarion/EburklangAir/wiki/Quick-Start).
 
 **Install:** download the file for your system below, unpack it, and follow `INSTALL.txt`.
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Holtackers
 // SPDX-License-Identifier: AGPL-3.0-only
-// Runs the plugin's engine for the figures of docs/wiki and prints what wiki_figures.py draws: lift with sines, and gain during a burst.
+// Runs the plugin's engine for the figures of the wiki and prints what wiki_figures.py draws: lift with sines, and gain during a burst.
 #include "../../Source/dsp/Engine.h"
 #include <cstdio>
 #include <vector>

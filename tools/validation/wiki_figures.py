@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Holtackers
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Draws the figures of docs/wiki from the plugin's own engine (wiki_figures.cpp): .venv/bin/python tools/validation/wiki_figures.py"""
+"""Draws the figures of the wiki from the plugin's own engine (wiki_figures.cpp): .venv/bin/python tools/validation/wiki_figures.py"""
 import pathlib, subprocess, tempfile
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
