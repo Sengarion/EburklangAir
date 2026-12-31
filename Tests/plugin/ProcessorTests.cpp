@@ -48,13 +48,14 @@ bool same (const Audio& a, const Audio& b)
 
 TEST_CASE ("Every control reaches the engine")
 {
-    lustre::air::Engine::Controls c; const char* id = GENERATE ("defaults", "mode 1", "mode 2", "mode 3", "mode 4", "model", "amount", "calibration", "output", "bypass");
+    lustre::air::Engine::Controls c; const char* id = GENERATE ("defaults", "mode 1", "mode 2", "mode 3", "mode 4", "model", "amount", "calibration", "output", "link", "bypass");
     LustreAirProcessor p; const juce::String name (id); CAPTURE (id);
     if (name.startsWith ("mode ")) { using M = lustre::air::Engine::Mode; const int n = name.getTrailingIntValue(); set (p, "mode", float (n)); c.mode = std::array { M::full, M::air, M::airSmooth, M::presence, M::silk }[size_t (n)]; }
     if (name == "model") { set (p, id, 1); c.model = 1; }
     if (name == "amount") { set (p, id, 50); c.amount = 0.5; }
     if (name == "calibration") { set (p, id, -24); c.calibration = std::pow (10.0, -24 / 20.0); }
     if (name == "output") { set (p, id, 24); c.output = std::pow (10.0, 24 / 20.0); }
+    if (name == "link") { set (p, id, 100); c.link = 1; }
     if (name == "bypass") { set (p, id, 1); c.bypass = true; }
     auto a = noise (2, 5000), b = a; start (p, 2, 48000, 128); process (p, a, 128);
     lustre::air::Engine e; e.set (c); e.prepare (48000); e.process (b.getArrayOfWritePointers(), 2, 5000);
@@ -76,7 +77,7 @@ TEST_CASE ("Mono and stereo only, with as many channels out as in")
 
 TEST_CASE ("Saved settings come back, and foreign data changes nothing")
 {
-    LustreAirProcessor a, b; const std::pair<const char*, float> values[] { { "mode", 4 }, { "model", 1 }, { "amount", 37.5f }, { "calibration", 6 }, { "output", -3 }, { "bypass", 1 } };
+    LustreAirProcessor a, b; const std::pair<const char*, float> values[] { { "mode", 4 }, { "model", 1 }, { "amount", 37.5f }, { "calibration", 6 }, { "output", -3 }, { "link", 62.5f }, { "bypass", 1 } };
     for (const auto& [id, v] : values) set (a, id, v);
     juce::MemoryBlock data; a.getStateInformation (data); b.setStateInformation (data.getData(), int (data.getSize()));
     const auto check = [&] { for (const auto& [id, v] : values) { CAPTURE (id); CHECK (std::abs (b.parameters.getRawParameterValue (id)->load() - v) < 1e-3f); } };
@@ -88,7 +89,7 @@ TEST_CASE ("Processing asks for no memory, whatever the block size and while con
     const int block = GENERATE (1, 63, 512, 5000); LustreAirProcessor p; start (p, 2, 48000, 512); juce::MidiBuffer midi; auto a = noise (2, block);
     for (int i = 0; i < 40; ++i)
     {
-        set (p, "mode", float (i / 3 % 5)); set (p, "model", float (i / 10 % 2)); set (p, "amount", float (i)); set (p, "calibration", float (i % 24)); set (p, "bypass", float (i / 7 % 2));
+        set (p, "mode", float (i / 3 % 5)); set (p, "model", float (i / 10 % 2)); set (p, "amount", float (i)); set (p, "calibration", float (i % 24)); set (p, "link", float (i % 5 * 25)); set (p, "bypass", float (i / 7 % 2));
         counting = true; p.processBlock (a, midi); counting = false;
     }
     CHECK (allocations == 0);

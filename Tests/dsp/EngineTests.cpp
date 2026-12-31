@@ -35,6 +35,12 @@ void run (Engine& e, Sound& l, Sound* r = nullptr, int block = 100)
     }
 }
 Engine make (const Engine::Controls& c, double fs = 48000) { Engine e; e.set (c); e.prepare (fs); return e; }
+double click (const Sound& x) // the largest sixth difference after the first 24000 samples, dB; 64 is this filter's gain at half the sample rate
+{
+    double worst = 0; for (size_t i = 24000; i + 6 < x.size(); ++i)
+        worst = std::max (worst, std::abs (double (x[i]) - 6 * double (x[i + 1]) + 15 * double (x[i + 2]) - 20 * double (x[i + 3]) + 15 * double (x[i + 4]) - 6 * double (x[i + 5]) + double (x[i + 6])));
+    return 20 * std::log10 (worst / 64);
+}
 double gainDb (const Engine::Controls& c, double hz, double dbfs) { auto e = make (c); auto x = sine (hz, dbfs, 1); const double in = level (x); run (e, x); return level (x) - in; }
 }
 
@@ -142,6 +148,37 @@ TEST_CASE ("Channels don't touch each other, and mono is the same as one of two"
     CHECK (r == m); CHECK (l != r);
 }
 
+TEST_CASE ("Stereo link gives both channels the gain of the louder one")
+{
+    const int model = GENERATE (0, 1); const auto [mode, hz] = GENERATE (std::pair (Engine::Mode::full, 3500.0), std::pair (Engine::Mode::air, 3500.0), std::pair (Engine::Mode::air, 12000.0), std::pair (Engine::Mode::silk, 12000.0));
+    const auto loud = sine (hz, -20, 1), quiet = sine (hz, -40, 1); struct Pair { double loud, quiet; }; const double tone = hz; const auto which = mode; CAPTURE (model, tone);
+    const auto play = [&] (double link, bool swapped) { auto e = make ({ .mode = which, .model = model, .link = link }); auto l = loud, q = quiet; swapped ? run (e, q, &l) : run (e, l, &q); return Pair { level (l) - level (loud), level (q) - level (quiet) }; };
+    const auto off = play (0, false), half = play (0.5, false), on = play (1, false), swapped = play (1, true);
+    CHECK (off.quiet > off.loud + 4); CHECK (half.quiet < off.quiet - 0.5); CHECK (half.quiet > on.quiet + 0.5);
+    CHECK_THAT (on.quiet, WithinAbs (on.loud, 0.25));      // what is left is the signal's own effect on the FETs
+    CHECK_THAT (on.loud, WithinAbs (off.loud, 1e-6));      // the louder one works as if alone
+    CHECK_THAT (swapped.quiet, WithinAbs (on.quiet, 1e-9)); CHECK_THAT (swapped.loud, WithinAbs (on.loud, 1e-9));
+}
+
+TEST_CASE ("Stereo link does nothing to equal channels, or to one channel")
+{
+    const auto x = noise (-25, 20000); auto on = make ({ .link = 1 }), off = make ({}), mono = make ({ .link = 1 });
+    auto l = x, r = x, a = x, b = x, m = x; run (on, l, &r); run (off, a, &b); run (mono, m); CHECK (l == a); CHECK (r == b); CHECK (m == a);
+}
+
+TEST_CASE ("Stereo link moves without a click, also during a change of model")
+{
+    auto e = make ({}); auto l = sine (200, -15, 2), r = sine (200, -40, 2);
+    for (size_t i = 0; i < l.size(); i += 100)
+    {
+        if (i == 48000) e.set ({ .link = 1 });
+        if (i == 60000) e.set ({ .model = 1, .link = 1 });
+        if (i == 66000) e.set ({ .model = 1 });
+        float* io[] { &l[i], &r[i] }; e.process (io, 2, 100);
+    }
+    CHECK (click (r) < -80); CHECK (click (l) < -80);
+}
+
 TEST_CASE ("Moving a control doesn't click")
 {
     // A 200 Hz sine has nothing above 6 kHz, so what a steep difference filter lets through is the click.
@@ -150,9 +187,7 @@ TEST_CASE ("Moving a control doesn't click")
                              Move { "calibration", {}, { .calibration = 8 } }, Move { "output", {}, { .output = 0.1 } }, Move { "bypass", {}, { .bypass = true } });
     auto e = make (m.from); auto x = sine (200, -30, 2); Sound first (x.begin(), x.begin() + 48000), second (x.begin() + 48000, x.end());
     run (e, first); e.set (m.to); run (e, second); x = first; x.insert (x.end(), second.begin(), second.end());
-    double worst = 0; for (size_t i = 24000; i + 6 < x.size(); ++i) // sixth difference
-        worst = std::max (worst, std::abs (double (x[i]) - 6 * double (x[i + 1]) + 15 * double (x[i + 2]) - 20 * double (x[i + 3]) + 15 * double (x[i + 4]) - 6 * double (x[i + 5]) + double (x[i + 6])));
-    CAPTURE (m.name); CHECK (20 * std::log10 (worst / 64) < -80); // 64: the filter's gain at half the sample rate. Without smoothing these changes measure -44 to -75
+    CAPTURE (m.name); CHECK (click (x) < -80); // Without smoothing these changes measure -44 to -75
 
     auto settled = make (m.to); auto y = sine (200, -30, 2); run (settled, y); // and it ends where that setting belongs
     CHECK_THAT (level (x), WithinAbs (level (y), 0.02));

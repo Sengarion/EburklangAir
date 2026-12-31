@@ -20,6 +20,7 @@ public:
         double amount = 1;       // 0 to 1, how much of the band signals is added; 1 as the hardware
         double calibration = 1;  // gain into the model, taken out again after it
         double output = 1;       // gain at the end
+        double link = 0;         // 0 to 1, how far the quieter channel's compressors follow the louder one's
         bool bypass = false;
     };
     static constexpr int most = 256; // samples worked on in one go
@@ -39,14 +40,14 @@ public:
         for (auto& pair : encoders) for (auto& e : pair) e.reset();
         for (auto& o : over) o.reset();
         for (auto& d : dry) std::fill (d.begin(), d.end(), 0.0f);
-        for (auto* r : { &lows, &band3, &band4, &fill3, &fill4, &drive, &output, &bypass }) { r->value = r->goal; r->left = 0; }
+        for (auto* r : { &lows, &band3, &band4, &fill3, &fill4, &drive, &output, &tie, &bypass }) { r->value = r->goal; r->left = 0; }
         model = wanted; moving = 0;
     }
     void set (const Controls& c) noexcept
     {
         const double three = c.mode == Mode::silk ? 0 : c.amount, four = c.mode == Mode::presence ? 0 : c.amount; const bool filled = c.mode != Mode::full && c.mode != Mode::air;
         lows.go (c.mode == Mode::full ? c.amount : 0, ramp); band3.go (three, ramp); band4.go (four, ramp); fill3.go (filled ? three : 0, ramp); fill4.go (filled ? four : 0, ramp);
-        drive.go (c.calibration, ramp); output.go (c.output, ramp); bypass.go (c.bypass ? 1 : 0, ramp);
+        drive.go (c.calibration, ramp); output.go (c.output, ramp); tie.go (c.link, ramp); bypass.go (c.bypass ? 1 : 0, ramp);
         wanted = c.model == 1 ? 1 : 0;
     }
     int latency() const noexcept { return over[0].latency(); }
@@ -83,19 +84,26 @@ private:
         for (int i = 0, j = 0; i < n; ++i)
         {
             const double lo = lows.next(), in = drive.next(); const std::array<double, 4> use { lo, lo, band3.next(), band4.next() }; const std::array<double, 2> more { fill3.next(), fill4.next() };
+            const float together = channels == 2 ? float (tie.next()) : 0;
             const double back = 1 / (in * models[model].mainGain); // the main path comes out at 0 dB with both models
             if (moving == 0)
                 for (int k = 0; k < factor; ++k, ++j)
+                {
                     for (int c = 0; c < channels; ++c) fast[c][j] = float (back * encoders[model][c].process (in * double (fast[c][j]), use, more));
+                    if (together > 0) Encoder::link (encoders[model][0], encoders[model][1], together);
+                }
             else
             {
                 const double w = std::min (1.0, double (--moving) / fade), next = 1 / (in * models[1 - model].mainGain);
                 for (int k = 0; k < factor; ++k, ++j)
+                {
                     for (int c = 0; c < channels; ++c)
                     {
                         const double x = in * double (fast[c][j]);
                         fast[c][j] = float (w * back * encoders[model][c].process (x, use, more) + (1 - w) * next * encoders[1 - model][c].process (x, use, more));
                     }
+                    if (together > 0) for (auto& pair : encoders) Encoder::link (pair[0], pair[1], together);
+                }
                 if (moving == 0) model = 1 - model;
             }
         }
@@ -112,7 +120,7 @@ private:
     Encoder encoders[2][2]; // model, channel
     Oversampler over[2];
     std::vector<float> dry[2];
-    Ramp lows { 1, 1 }, band3 { 1, 1 }, band4 { 1, 1 }, fill3, fill4, drive { 1, 1 }, output { 1, 1 }, bypass;
+    Ramp lows { 1, 1 }, band3 { 1, 1 }, band4 { 1, 1 }, fill3, fill4, drive { 1, 1 }, output { 1, 1 }, tie, bypass;
     int factor = 1, ramp = 1, settle = 1, fade = 1, model = 0, wanted = 0, moving = 0;
 };
 }

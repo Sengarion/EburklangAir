@@ -7,12 +7,13 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout()
     using namespace juce;
     const auto id = [] (const char* name) { return ParameterID { name, 1 }; };
     const auto decibels = [] { return AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction ([] (float v, int) { return String (v, 1); }); };
+    const auto percent = [] { return AudioParameterFloatAttributes().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return String (v, 1); }); };
     AudioProcessorValueTreeState::ParameterLayout l;
     l.add (std::make_unique<AudioParameterChoice> (id ("mode"), "Mode", StringArray { "Full", "Air", "Air Smooth", "Presence", "Silk" }, 0),
            std::make_unique<AudioParameterChoice> (id ("model"), "Model", StringArray { "Vintage", "Modern" }, 0),
-           std::make_unique<AudioParameterFloat> (id ("amount"), "Amount", NormalisableRange<float> (0, 100, 0.1f), 100.0f,
-                AudioParameterFloatAttributes().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return String (v, 1); })),
+           std::make_unique<AudioParameterFloat> (id ("amount"), "Amount", NormalisableRange<float> (0, 100, 0.1f), 100.0f, percent()),
            std::make_unique<AudioParameterFloat> (id ("calibration"), "Calibration", NormalisableRange<float> (-24, 24, 0.1f), 0.0f, decibels()),
+           std::make_unique<AudioParameterFloat> (id ("link"), "Stereo Link", NormalisableRange<float> (0, 100, 0.1f), 0.0f, percent()),
            std::make_unique<AudioParameterFloat> (id ("output"), "Output", NormalisableRange<float> (-24, 24, 0.1f), 0.0f, decibels()),
            std::make_unique<AudioParameterBool> (id ("bypass"), "Bypass", false));
     return l;
@@ -23,7 +24,7 @@ LustreAirProcessor::LustreAirProcessor()
       parameters (*this, nullptr, "LustreAirState", layout()),
       mode (parameters.getRawParameterValue ("mode")), model (parameters.getRawParameterValue ("model")),
       calibration (parameters.getRawParameterValue ("calibration")), amount (parameters.getRawParameterValue ("amount")),
-      output (parameters.getRawParameterValue ("output")), bypass (parameters.getRawParameterValue ("bypass"))
+      output (parameters.getRawParameterValue ("output")), link (parameters.getRawParameterValue ("link")), bypass (parameters.getRawParameterValue ("bypass"))
 {
 }
 
@@ -32,7 +33,7 @@ lustre::air::Engine::Controls LustreAirProcessor::controls() const noexcept
     // 0 dB comes back from the host's 0-to-1 scale as a few millionths of a dB: make that exactly 1.
     const auto gain = [] (float decibels) { return std::abs (decibels) < 1e-4f ? 1.0 : std::pow (10.0, double (decibels) / 20); };
     return { .mode = lustre::air::Engine::Mode (std::clamp (juce::roundToInt (mode->load()), 0, 4)), .model = model->load() > 0.5f ? 1 : 0, .amount = double (amount->load()) / 100,
-             .calibration = gain (calibration->load()), .output = gain (output->load()), .bypass = bypass->load() > 0.5f };
+             .calibration = gain (calibration->load()), .output = gain (output->load()), .link = double (link->load()) / 100, .bypass = bypass->load() > 0.5f };
 }
 
 void LustreAirProcessor::prepareToPlay (double sampleRate, int)

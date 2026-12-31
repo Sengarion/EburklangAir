@@ -51,7 +51,9 @@ With input x after the coupling high-pass and the input roll-off, band signals b
 - **Amount** scales u₁…u₄ and Mode sets u₁ = u₂ = 0 or adds the fill. The compressors keep working in all bands, so neither needs a separate dry path or clicks.
 - **Calibration** acts at the oversampled rate, sample by sample, so it cancels while it moves.
 - **Changing Model** runs both for 0.3 s: the new one settles unheard for 0.25 s and fades in over 0.05 s. Other controls take 20 ms.
-- **Channels** are independent, as in the hardware. There is no stereo link or automatic gain yet.
+- **Channels** are independent, as in the hardware, unless Stereo Link is up. It moves the lower gate voltage of the two channels towards the higher one, per
+  band and sample. The capacitors keep their own voltages, so the louder channel works as if alone and equal channels don't change. Not in the hardware.
+- There is no automatic gain yet.
 - **Input** that isn't a number becomes silence, and is limited to 60 dB over full scale. Processing never allocates memory; a test counts.
 - The CLAP wrapper tells the host that loading succeeded even when the data was damaged. The settings then stay as they were. clap-validator
   warns about this.

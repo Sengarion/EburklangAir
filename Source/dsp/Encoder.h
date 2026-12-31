@@ -99,6 +99,13 @@ public:
         if (fill[0] + fill[1] > 0) x += fill[0] * (q3 * double (cell[2]) * f3.bp) + fill[1] * (q4 * double (cell[3]) * f4.bp);
         return mainGain * (x + (use[0] * double (y[0]) + use[1] * double (y[1])) + (use[2] * double (y[2]) + use[3] * double (y[3])));
     }
+    // Between two channels, after each sample: the gates of the lower channel move towards those of the higher one, band by band; at 1 they are equal.
+    // Not in the hardware. The capacitors keep their own voltages, so the louder channel works as if there were no link.
+    static void link (Encoder& a, Encoder& b, float amount) noexcept
+    {
+        const Vec high = a.gate > b.gate ? a.gate : b.gate; const float own = 1 - amount;
+        a.gate = own * a.gate + amount * high; b.gate = own * b.gate + amount * high;
+    }
     double control (int band) const noexcept { return double (v2[band]); }
 
 private:

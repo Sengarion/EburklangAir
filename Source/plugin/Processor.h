@@ -36,6 +36,6 @@ public:
 private:
     lustre::air::Engine::Controls controls() const noexcept;
     lustre::air::Engine engine;
-    std::atomic<float> *mode, *model, *calibration, *amount, *output, *bypass;
+    std::atomic<float> *mode, *model, *calibration, *amount, *output, *link, *bypass;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LustreAirProcessor)
 };

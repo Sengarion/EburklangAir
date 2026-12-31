@@ -11,6 +11,7 @@ noise reduction encoder that engineers used without its decoder to add air to vo
 | Model | Vintage or Modern: fitted to one unit of each of two generations. They differ little |
 | Amount | how much of the band signals is added. At 0% the sound passes unprocessed, apart from a slight roll-off at the very top and bottom |
 | Calibration | level at which the compressors work, without changing the output level. Up: less lift. At 0 dB, +4 dBu is -12 dBFS RMS; for -18 dBFS set +6 |
+| Stereo Link | how far the quieter channel's compressors follow the louder one's, in each band. At 0%, as in the hardware, each channel works alone |
 | Output | level at the end |
 | Bypass | the input, equally delayed |
 

@@ -125,3 +125,17 @@ compared with hardware or judged by ear.
 | -25 | Silk | 0.1 | 0.4 | 1.0 | 2.2 | 3.1 | 3.9 | 4.3 | 4.2 |
 
 The lowest value is -0.1 dB. Not compared with hardware or judged by ear either.
+
+## Stereo link, calculated: how far apart two channels come out, dB
+
+5 kHz sines, the louder at -20 dBFS peak, 362 model.
+
+| Mode, link | in 6 | in 12 | in 20 |
+|---|---|---|---|
+| Full, 0% | 4.6 | 8.3 | 12.2 |
+| Full, 50% | 4.9 | 9.1 | 14.2 |
+| Full, 100% | 6.0 | 12.0 | 20.0 |
+| Air, 0% | 4.2 | 7.3 | 11.2 |
+| Air, 100% | 6.0 | 12.0 | 20.0 |
+
+The control isn't even: most of its effect comes above 50%. At 100% the engine takes 0.67% of a core instead of 0.63%.
