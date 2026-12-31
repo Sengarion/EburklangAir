@@ -11,7 +11,8 @@ namespace lustre::air
 class Engine
 {
 public:
-    enum class Mode { full, air, airSmooth }; // all bands; only 3 and 4; the same without the dip below them (Encoder::process, fill)
+    // All bands; only 3 and 4; the same without the dip below them (Encoder::process, fill); only 3 and only 4, without a dip
+    enum class Mode { full, air, airSmooth, presence, silk };
     struct Controls
     {
         Mode mode = Mode::full;
@@ -38,12 +39,13 @@ public:
         for (auto& pair : encoders) for (auto& e : pair) e.reset();
         for (auto& o : over) o.reset();
         for (auto& d : dry) std::fill (d.begin(), d.end(), 0.0f);
-        for (auto* r : { &lows, &highs, &fill, &drive, &output, &bypass }) { r->value = r->goal; r->left = 0; }
+        for (auto* r : { &lows, &band3, &band4, &fill3, &fill4, &drive, &output, &bypass }) { r->value = r->goal; r->left = 0; }
         model = wanted; moving = 0;
     }
     void set (const Controls& c) noexcept
     {
-        lows.go (c.mode == Mode::full ? c.amount : 0, ramp); highs.go (c.amount, ramp); fill.go (c.mode == Mode::airSmooth ? c.amount : 0, ramp);
+        const double three = c.mode == Mode::silk ? 0 : c.amount, four = c.mode == Mode::presence ? 0 : c.amount; const bool filled = c.mode != Mode::full && c.mode != Mode::air;
+        lows.go (c.mode == Mode::full ? c.amount : 0, ramp); band3.go (three, ramp); band4.go (four, ramp); fill3.go (filled ? three : 0, ramp); fill4.go (filled ? four : 0, ramp);
         drive.go (c.calibration, ramp); output.go (c.output, ramp); bypass.go (c.bypass ? 1 : 0, ramp);
         wanted = c.model == 1 ? 1 : 0;
     }
@@ -80,7 +82,7 @@ private:
         if (moving == 0 && wanted != model) { for (auto& e : encoders[1 - model]) e.reset(); moving = settle + fade; }
         for (int i = 0, j = 0; i < n; ++i)
         {
-            const double lo = lows.next(), hi = highs.next(), more = fill.next(), in = drive.next(); const std::array<double, 4> use { lo, lo, hi, hi };
+            const double lo = lows.next(), in = drive.next(); const std::array<double, 4> use { lo, lo, band3.next(), band4.next() }; const std::array<double, 2> more { fill3.next(), fill4.next() };
             const double back = 1 / (in * models[model].mainGain); // the main path comes out at 0 dB with both models
             if (moving == 0)
                 for (int k = 0; k < factor; ++k, ++j)
@@ -110,7 +112,7 @@ private:
     Encoder encoders[2][2]; // model, channel
     Oversampler over[2];
     std::vector<float> dry[2];
-    Ramp lows { 1, 1 }, highs { 1, 1 }, fill, drive { 1, 1 }, output { 1, 1 }, bypass;
+    Ramp lows { 1, 1 }, band3 { 1, 1 }, band4 { 1, 1 }, fill3, fill4, drive { 1, 1 }, output { 1, 1 }, bypass;
     int factor = 1, ramp = 1, settle = 1, fade = 1, model = 0, wanted = 0, moving = 0;
 };
 }

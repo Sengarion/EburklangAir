@@ -114,3 +114,14 @@ and 2 dB for loud sines, and the lift for quiet sines is 8 dB at 3 kHz, 12 dB at
 
 Air Smooth's lowest value from 60 Hz to 16 kHz is -0.1 dB, from the input's roll-offs. The 363 model gives the same within 0.5 dB. Neither mode has been
 compared with hardware or judged by ear.
+
+## Presence and Silk, calculated the same way
+
+| Input, dBFS peak | Mode | 600 Hz | 1.3 kHz | 2 kHz | 3 kHz | 5 kHz | 8 kHz | 12 kHz | 16 kHz |
+|---|---|---|---|---|---|---|---|---|---|
+| -50 | Presence | 0.9 | 4.2 | 7.9 | 11.2 | 12.8 | 12.9 | 12.7 | 12.3 |
+| -50 | Silk | 0.1 | 0.4 | 1.0 | 2.3 | 5.8 | 10.6 | 12.8 | 12.8 |
+| -25 | Presence | 0.9 | 3.1 | 3.6 | 4.2 | 4.7 | 4.7 | 4.5 | 4.1 |
+| -25 | Silk | 0.1 | 0.4 | 1.0 | 2.2 | 3.1 | 3.9 | 4.3 | 4.2 |
+
+The lowest value is -0.1 dB. Not compared with hardware or judged by ear either.

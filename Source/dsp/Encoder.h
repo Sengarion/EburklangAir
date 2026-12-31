@@ -87,16 +87,16 @@ public:
     }
 
     // use: how much of each band signal is added (1 = as the hardware)
-    // fill: not in the hardware. Below their corners bands 3 and 4 are turned by more than 90 degrees and take away from the main path,
+    // fill, for bands 3 and 4: not in the hardware. Below their corners bands 3 and 4 are turned by more than 90 degrees and take away from the main path,
     // which bands 1 and 2 normally cover. This adds some of the same filters' band-pass, times the gain of the band's compressor, which
     // doesn't hear it. Q times the band-pass is the least that keeps the level from falling below the main path at any gain.
-    double process (double x, const std::array<double, 4>& use, double fill = 0) noexcept
+    double process (double x, const std::array<double, 4>& use, const std::array<double, 2>& fill = {}) noexcept
     {
         x = coupling.process (x).hp;
         const double h = (x - topS) * topG; x = topS + h; topS = x + h;
         const auto f3 = high3.process (x), f4 = high4.process (x); const double b1 = low.process (x).lp, b3 = f3.hp, b4 = f4.hp;
         const Vec y = compress (Vec { float (b1), float (x - 1.0327 * (b1 + b3)), float (b3), float (b4) }); // R280 / R282 / 2
-        if (fill > 0) x += fill * (q3 * double (cell[2]) * f3.bp + q4 * double (cell[3]) * f4.bp);
+        if (fill[0] + fill[1] > 0) x += fill[0] * (q3 * double (cell[2]) * f3.bp) + fill[1] * (q4 * double (cell[3]) * f4.bp);
         return mainGain * (x + (use[0] * double (y[0]) + use[1] * double (y[1])) + (use[2] * double (y[2]) + use[3] * double (y[3])));
     }
     double control (int band) const noexcept { return double (v2[band]); }

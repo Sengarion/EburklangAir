@@ -12,5 +12,5 @@
 8. **The dip in the high-band configuration** ([Measurements](MEASUREMENTS.md)). Is it in modified hardware, and is it wanted? A
    recording of a modified card would settle the first.
 9. **Two voicings?** The units differ mainly in the second smoother and in distortion. One frame each isn't enough to call it a design difference.
-10. **How Air and Air Smooth sound.** Both were judged by calculation only. Does the dip matter on vocals, and does Air Smooth lift too much between 1 and
+10. **How Air, Air Smooth, Presence and Silk sound.** All four were judged by calculation only. Does the dip matter on vocals, and does Air Smooth lift too much between 1 and
     5 kHz? Half the fill would leave a dip of 0.1 to 0.3 dB and lift less there.

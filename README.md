@@ -7,7 +7,7 @@ noise reduction encoder that engineers used without its decoder to add air to vo
 
 | Control | What it does |
 |---|---|
-| Mode | Full: all four bands, as the hardware. Air: only the two high bands. Nobody recorded hardware modified that way, so Air is a prediction. Air Smooth: Air without its dip near 1.3 kHz, which also lifts more from 1 to 8 kHz; not in any hardware |
+| Mode | Full: all four bands, as the hardware. Air: only the two high bands. Nobody recorded hardware modified that way, so Air is a prediction. Air Smooth: Air without its dip near 1.3 kHz, which also lifts more from 1 to 8 kHz. Presence: only the band from 3 kHz up. Silk: only the band from 9.6 kHz up. The last three are not in any hardware |
 | Model | Vintage or Modern: fitted to one unit of each of two generations. They differ little |
 | Amount | how much of the band signals is added. At 0% the sound passes unprocessed, apart from a slight roll-off at the very top and bottom |
 | Calibration | level at which the compressors work, without changing the output level. Up: less lift. At 0 dB, +4 dBu is -12 dBFS RMS; for -18 dBFS set +6 |

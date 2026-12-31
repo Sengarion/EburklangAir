@@ -8,7 +8,7 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout()
     const auto id = [] (const char* name) { return ParameterID { name, 1 }; };
     const auto decibels = [] { return AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction ([] (float v, int) { return String (v, 1); }); };
     AudioProcessorValueTreeState::ParameterLayout l;
-    l.add (std::make_unique<AudioParameterChoice> (id ("mode"), "Mode", StringArray { "Full", "Air", "Air Smooth" }, 0),
+    l.add (std::make_unique<AudioParameterChoice> (id ("mode"), "Mode", StringArray { "Full", "Air", "Air Smooth", "Presence", "Silk" }, 0),
            std::make_unique<AudioParameterChoice> (id ("model"), "Model", StringArray { "Vintage", "Modern" }, 0),
            std::make_unique<AudioParameterFloat> (id ("amount"), "Amount", NormalisableRange<float> (0, 100, 0.1f), 100.0f,
                 AudioParameterFloatAttributes().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return String (v, 1); })),
@@ -31,7 +31,7 @@ lustre::air::Engine::Controls LustreAirProcessor::controls() const noexcept
 {
     // 0 dB comes back from the host's 0-to-1 scale as a few millionths of a dB: make that exactly 1.
     const auto gain = [] (float decibels) { return std::abs (decibels) < 1e-4f ? 1.0 : std::pow (10.0, double (decibels) / 20); };
-    return { .mode = lustre::air::Engine::Mode (std::clamp (juce::roundToInt (mode->load()), 0, 2)), .model = model->load() > 0.5f ? 1 : 0, .amount = double (amount->load()) / 100,
+    return { .mode = lustre::air::Engine::Mode (std::clamp (juce::roundToInt (mode->load()), 0, 4)), .model = model->load() > 0.5f ? 1 : 0, .amount = double (amount->load()) / 100,
              .calibration = gain (calibration->load()), .output = gain (output->load()), .bypass = bypass->load() > 0.5f };
 }
 

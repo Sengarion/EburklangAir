@@ -28,6 +28,8 @@ With input x after the coupling high-pass and the input roll-off, band signals b
 - Air Smooth, a creative extension, also adds Q times the band-pass of band 3's and band 4's filters, times the gain of that band's gain cell. The
   compressors don't hear it. For a filter N/D with N = s² + α(w₀/Q)s, α = Q² is the least that keeps |1 + c N/D| from falling below 1 for every gain c.
   Both bands need it: with band 3 held down, band 4 alone would take away near 5 kHz.
+- Presence is band 3 with its fill, Silk band 4 with its fill. The compressors run the same in every mode, so the two add up to Air Smooth exactly; a
+  test checks it.
 - Fitted per unit to levels and phase: M, wₙ, sₙ, v₀ₙ, k, the bend, clip level, five numbers for the first smoother's charge and discharge and the second's
   small falls, drop and resistance of two diode paths, input and band roll-off, the discharge of band 1. That is 28 numbers, plus the scale of R435 for the 363.
 - Set separately: the FETs' signal term from the third harmonic, the coupling high-pass from the phase below 100 Hz.
@@ -49,7 +51,7 @@ With input x after the coupling high-pass and the input roll-off, band signals b
 - **Amount** scales u₁…u₄ and Mode sets u₁ = u₂ = 0 or adds the fill. The compressors keep working in all bands, so neither needs a separate dry path or clicks.
 - **Calibration** acts at the oversampled rate, sample by sample, so it cancels while it moves.
 - **Changing Model** runs both for 0.3 s: the new one settles unheard for 0.25 s and fades in over 0.05 s. Other controls take 20 ms.
-- **Channels** are independent, as in the hardware. There is no stereo link, automatic gain, Presence or Silk mode yet.
+- **Channels** are independent, as in the hardware. There is no stereo link or automatic gain yet.
 - **Input** that isn't a number becomes silence, and is limited to 60 dB over full scale. Processing never allocates memory; a test counts.
 - The CLAP wrapper tells the host that loading succeeded even when the data was damaged. The settings then stay as they were. clap-validator
   warns about this.

@@ -89,6 +89,22 @@ TEST_CASE ("Air Smooth keeps the level up when band 3 works and band 4 doesn't")
     CHECK (quiet (Engine::Mode::airSmooth) > quiet (Engine::Mode::air) + 1); CHECK (quiet (Engine::Mode::airSmooth) > 0);
 }
 
+TEST_CASE ("Presence and Silk are the two halves of Air Smooth, and neither takes anything away")
+{
+    // The compressors work the same in every mode, so what the two add must sum to what Air Smooth adds, sample by sample.
+    const int model = GENERATE (0, 1); const double amount = GENERATE (1.0, 0.4); const auto x = noise (-30, 20000);
+    const auto play = [&] (Engine::Mode mode, double a) { auto e = make ({ .mode = mode, .model = model, .amount = a }); auto y = x; run (e, y); return y; };
+    const auto both = play (Engine::Mode::airSmooth, amount), presence = play (Engine::Mode::presence, amount), silk = play (Engine::Mode::silk, amount), direct = play (Engine::Mode::full, 0);
+    float worst = 0; for (size_t i = 0; i < x.size(); ++i) worst = std::max (worst, std::abs (presence[i] + silk[i] - direct[i] - both[i]));
+    CHECK (worst < 1e-6f);
+
+    for (const auto mode : { Engine::Mode::presence, Engine::Mode::silk }) for (const double dbfs : { -60.0, -30.0, -10.0 })
+        for (const double hz : { 100.0, 600.0, 1300.0, 2300.0, 4000.0, 6000.0, 9000.0 }) { CAPTURE (hz, dbfs); CHECK (gainDb ({ .mode = mode, .model = model, .amount = amount }, hz, dbfs) > -0.3); } // the input's roll-off
+    const Engine::Controls p { .mode = Engine::Mode::presence, .model = model }, s { .mode = Engine::Mode::silk, .model = model };
+    CHECK (gainDb (p, 4000, -50) > gainDb (s, 4000, -50) + 5); // Presence starts at 3 kHz, Silk at 9.6 kHz
+    CHECK (gainDb (s, 1000, -50) < 1); CHECK (gainDb (s, 14000, -50) > 8);
+}
+
 TEST_CASE ("Half the amount adds half of the band signals")
 {
     // 40 Hz lies in band 1 almost in phase with the main path, so the amplitudes add up. Quiet, the gain cells stand still.
@@ -130,7 +146,7 @@ TEST_CASE ("Moving a control doesn't click")
 {
     // A 200 Hz sine has nothing above 6 kHz, so what a steep difference filter lets through is the click.
     struct Move { const char* name; Engine::Controls from, to; };
-    const auto m = GENERATE (Move { "mode", {}, { .mode = Engine::Mode::air } }, Move { "smooth", { .mode = Engine::Mode::air }, { .mode = Engine::Mode::airSmooth } }, Move { "model", {}, { .model = 1 } }, Move { "amount", {}, { .amount = 0 } },
+    const auto m = GENERATE (Move { "mode", {}, { .mode = Engine::Mode::air } }, Move { "smooth", { .mode = Engine::Mode::air }, { .mode = Engine::Mode::airSmooth } }, Move { "presence to silk", { .mode = Engine::Mode::presence }, { .mode = Engine::Mode::silk } }, Move { "model", {}, { .model = 1 } }, Move { "amount", {}, { .amount = 0 } },
                              Move { "calibration", {}, { .calibration = 8 } }, Move { "output", {}, { .output = 0.1 } }, Move { "bypass", {}, { .bypass = true } });
     auto e = make (m.from); auto x = sine (200, -30, 2); Sound first (x.begin(), x.begin() + 48000), second (x.begin() + 48000, x.end());
     run (e, first); e.set (m.to); run (e, second); x = first; x.insert (x.end(), second.begin(), second.end());
@@ -145,7 +161,7 @@ TEST_CASE ("Moving a control doesn't click")
 TEST_CASE ("The controls can change in the middle of a change of model")
 {
     auto e = make ({}); auto x = noise (-30, 48000);
-    for (size_t i = 0; i + 100 <= x.size(); i += 100) { float* io[] { &x[i] }; e.set ({ .mode = Engine::Mode (i / 700 % 3), .model = int (i / 3000) % 2, .amount = double (i % 1100) / 1100 }); e.process (io, 1, 100); }
+    for (size_t i = 0; i + 100 <= x.size(); i += 100) { float* io[] { &x[i] }; e.set ({ .mode = Engine::Mode (i / 700 % 5), .model = int (i / 3000) % 2, .amount = double (i % 1100) / 1100 }); e.process (io, 1, 100); }
     for (const float v : x) REQUIRE (std::abs (v) < 1);
 }
 
