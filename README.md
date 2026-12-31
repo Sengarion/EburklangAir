@@ -3,7 +3,7 @@
 Working title. A free, open-source dynamic high-frequency enhancement processor in C++20, modelled on a classic four-band
 noise reduction encoder that engineers used without its decoder to add air to vocals.
 
-**Early plugin, VST3 and CLAP, no release yet.** It has no interface of its own: the host shows a plain list of controls. Names, ranges and saved settings can still change.
+**Early plugin, VST3 and CLAP, no release yet.** It has no interface of its own: the host shows a plain list of controls. Two [sketches](docs/design/interface_sketches.html) show where it may go. Names, ranges and saved settings can still change.
 
 | Control | What it does |
 |---|---|
@@ -23,7 +23,9 @@ noise reduction encoder that engineers used without its decoder to add air to vo
 
 ## Build and test
 
-You need CMake 3.22 or later, Ninja and Clang. The first configure downloads JUCE, the CLAP wrapper and Catch2. Only macOS has been tried.
+You need CMake 3.22 or later, Ninja and Clang. The first configure downloads JUCE, the CLAP wrapper and Catch2.
+Every change to the code is built, tested, packed and validated on GitHub for macOS, Windows and Linux ([build.yml](.github/workflows/build.yml)); the
+packages are under the run's Artifacts for 14 days. Only macOS has been tried in a host.
 
 ```bash
 cmake -S . -B build -G Ninja
