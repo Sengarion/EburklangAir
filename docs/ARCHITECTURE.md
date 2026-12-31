@@ -68,7 +68,7 @@ With input x after the coupling high-pass and the input roll-off, band signals b
   atomics, without locks; the window reads them about 30 times a second and eases towards the curve they give. Without new blocks for 0.25 s it moves to the curve for
   silence. Gains of two neighbouring blocks can mix for one picture. What doesn't change is kept as an image: a window picture at double size takes about 0.8 ms, near 2.5% of
   one core of an M5 Max (drawn in software, without the host's own work).
-- **Fonts** are the system's: DIN Alternate on macOS, Bahnschrift on Windows, otherwise the default sans-serif. Lettering can differ slightly.
+- **The lettering** is Barlow SemiBold, which is part of the plugin, so it is the same on every system. A test checks the font and the width of a line. Until 0.0.3 it was a font of the system.
 - **Input** that isn't a number becomes silence, and is limited to 60 dB over full scale. Processing never allocates memory; a test counts.
 - **After a restart** the controls jump to the settings that arrive before the first sound. Hosts clear the plugin when playback or a render starts and send the
   settings along with the first block; gliding to them would start every render with the old ones.

@@ -19,4 +19,7 @@ Original manuals and schematics at the [Richard Hess archive](https://richardhes
 and [CLAP](https://github.com/free-audio/clap), MIT, for the CLAP version. Their source isn't included here. They and the libraries inside JUCE end up in the plugin; their licences are in
 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt), which every download contains.
 
+The panel's lettering is [Barlow](https://github.com/jpt/barlow) SemiBold by the Barlow Project Authors, SIL Open Font License 1.1
+([licence](Source/plugin/font/OFL.txt)). The font is part of the plugin.
+
 [Catch2](https://github.com/catchorg/Catch2), Boost Software License 1.0, for the tests.

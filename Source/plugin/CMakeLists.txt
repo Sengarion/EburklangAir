@@ -15,11 +15,13 @@ clap_juce_extensions_plugin(TARGET EburklangAir
     CLAP_PROCESS_EVENTS_RESOLUTION_SAMPLES 16
     CLAP_USE_JUCE_PARAMETER_RANGES DISCRETE
     DO_COPY FALSE)
+juce_add_binary_data(EburklangAirLettering HEADER_NAME Lettering.h NAMESPACE Lettering SOURCES font/Barlow-SemiBold.ttf)
+set_target_properties(EburklangAirLettering PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_sources(EburklangAir PRIVATE Processor.cpp Editor.cpp)
 target_include_directories(EburklangAir PUBLIC ..)
 target_compile_definitions(EburklangAir PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 target_link_libraries(EburklangAir
-    PRIVATE juce::juce_audio_utils
+    PRIVATE juce::juce_audio_utils EburklangAirLettering
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
 if (APPLE)

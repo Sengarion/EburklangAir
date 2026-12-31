@@ -89,6 +89,13 @@ TEST_CASE ("The panel keeps its shape at any size, and the size is kept")
     o.e.reset(); o.e.reset (dynamic_cast<EburklangAirEditor*> (o.p.createEditor())); CHECK (o.e->getWidth() == width);
 }
 
+TEST_CASE ("The lettering is the plugin's own font, the same on every system")
+{
+    Open o; const auto f = eburklangair::air::panel::lettering (100, 0); CHECK (f.getTypefacePtr()->getName() == "Barlow"); CHECK (f.getTypefacePtr()->getStyle() == "SemiBold");
+    juce::GlyphArrangement a; a.addLineOfText (f, "EBURKLANG AIR +18 dB", 0, 0); juce::Path p; a.createPath (p);
+    INFO (p.getBounds().toString().toStdString()); CHECK (std::abs (p.getBounds().getWidth() - 1016.2f) < 1.0f); CHECK (std::abs (p.getBounds().getHeight() - 72.0f) < 1.0f);
+}
+
 TEST_CASE ("Everything has a name and can be reached with the Tab key")
 {
     Open o; int reached = 0;

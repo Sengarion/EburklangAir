@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Holtackers
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "Editor.h"
+#include "Lettering.h"
 
 namespace eburklangair::air::panel
 {
@@ -40,16 +41,10 @@ static void line (Graphics& g, Point<float> a, Point<float> b, Colour c, float t
 }
 static void ring (Graphics& g, Box b, float corner) { g.setColour (sun.darker (0.25f)); g.drawRoundedRectangle (b, corner, 2); }
 
-// A narrow engraving face that the system has. size is the size of the letters' square, as in the sketch.
-static juce::Font lettering (float size, float spacing)
+Face::Face() : typeface (juce::Typeface::createSystemTypefaceFor (Lettering::BarlowSemiBold_ttf, Lettering::BarlowSemiBold_ttfSize)) {}
+juce::Font lettering (float size, float spacing)
 {
-    static const String name = []
-    {
-        const auto all = juce::Font::findAllTypefaceNames();
-        for (const char* n : { "DIN Alternate", "Bahnschrift", "Avenir Next Condensed", "Liberation Sans Narrow", "DejaVu Sans Condensed", "Arial" }) if (all.contains (n)) return String (n);
-        return juce::Font::getDefaultSansSerifFontName();
-    }();
-    juce::Font f (juce::FontOptions (name, 12.0f, name == "DIN Alternate" ? juce::Font::plain : juce::Font::bold).withPointHeight (size));
+    const juce::SharedResourcePointer<Face> face; juce::Font f (juce::FontOptions (face->typeface).withPointHeight (size));
     f.setExtraKerningFactor (spacing * size / f.getHeight()); return f;
 }
 enum class Side { left, middle, right };

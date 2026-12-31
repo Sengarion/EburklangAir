@@ -19,7 +19,7 @@ def text(folder):
     files = [f for f in sorted(folder.iterdir()) if f.is_file() and any(w in f.name.lower() for w in ("licen", "copying", "patents"))] or [f for f in sorted(folder.iterdir()) if f.name.lower().startswith("readme")]
     assert files, folder; return "\n\n".join(f.read_text("utf-8", "replace").strip().replace("\r", "") for f in files)
 parts = [(p["name"], p["versionInfo"], p["licenseDeclared"], text(juce / p["sourceInfo"].split(" at ")[1].split(" in the JUCE")[0])) for p in sorted(found, key=lambda p: p["name"].lower()) if p["name"] not in LEFT_OUT]
-parts = [("clap-juce-extensions", "", "MIT", text(clap)), ("CLAP", "", "MIT", text(clap / "clap-libs/clap")), ("clap-helpers", "", "MIT", text(clap / "clap-libs/clap-helpers"))] + parts
+parts = [("Barlow SemiBold (font)", "1.408", "OFL-1.1", (root / "Source/plugin/font/OFL.txt").read_text("utf-8").strip()), ("clap-juce-extensions", "", "MIT", text(clap)), ("CLAP", "", "MIT", text(clap / "clap-libs/clap")), ("clap-helpers", "", "MIT", text(clap / "clap-libs/clap-helpers"))] + parts
 line = "=" * 100
 out = f"""Eburklang Air: software by others in the plugin
 

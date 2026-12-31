@@ -10,6 +10,8 @@
 namespace eburklangair::air::panel
 {
 constexpr int width = 1000, height = 400;
+struct Face { Face(); const juce::Typeface::Ptr typeface; }; // Barlow SemiBold, from the plugin itself. Every open panel shares it
+juce::Font lettering (float size, float spacing); // size is the size of the letters' square, as in the sketch
 
 // A parameter that is dragged up or down (Shift: finer), turned with the wheel or the arrow keys, and reset by a double click.
 class Dial : public juce::Slider
@@ -96,7 +98,7 @@ private:
     void next (const char* id, int count);
     void follow (const char* id, std::function<void (int)>);
 
-    EburklangAirProcessor& air;
+    EburklangAirProcessor& air; const juce::SharedResourcePointer<eburklangair::air::panel::Face> lettering; // kept while the panel is open
     juce::Component face; eburklangair::air::panel::Plate plate;
     eburklangair::air::panel::Window curve; eburklangair::air::panel::Knob amount, side, calibration, output;
     std::vector<std::unique_ptr<Key>> keys;
