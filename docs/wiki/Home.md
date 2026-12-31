@@ -31,4 +31,4 @@ sounds hardly at all. It is modelled on the encoder of a classic four-band noise
 10. [Accuracy and limits](Accuracy-and-Limits.md): what was measured, what is calculated, what is still off
 11. [Problems and answers](Problems-and-Answers.md)
 
-These pages describe version 0.0.1, an early build without a release. Names, ranges and saved settings can still change.
+These pages describe version 0.0.2, an early build without a release. Ranges and saved settings can still change.
