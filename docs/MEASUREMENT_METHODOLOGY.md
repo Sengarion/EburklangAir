@@ -9,12 +9,17 @@ Levels of sines are dBFS peak, levels of noise dBFS RMS. Hardware gain is relati
 | Reference tone (+4 dBu), dBFS peak | -9.22 | -9.32 | -9.10 | -9.17 | |
 | Reference tone, dBFS RMS | -11.97 | -11.93 | -12.04 | -12.12 | |
 | Delay, samples | 0.99 | 1.00 | 0.63 | 0.63 | 0.22 |
+| Noise floor, dBFS RMS, 20 Hz to 20 kHz | -89 | -89 | -86 | -87 | -116 |
 
 The converters lose 0.13 dB up to 10 kHz and 0.15 dB from 10 to 18 kHz. Above that they cut steeply: 2 dB at 19 kHz, 20 dB at 20 kHz. Their
 filter turns the phase by 90 degrees near 18 kHz.
 
 The noise recordings' inputs go up to 22 kHz, which the hardware never received. The model therefore gets them with half of the converters' cut (in dB) applied.
 That half of it lies before the hardware is assumed. None or all of it fits slightly worse.
+
+**Noise floor and uncertainty** (`tools/measurement/floor_and_response.py`). The floor was taken next to a tone at -60 dBFS, so it includes the 10 to 15 dB by which the
+hardware lifts quiet sound. Settled gain scatters by 0.002 to 0.003 dB between windows of 0.25 s. What limits the figures is something else: two channels of one unit
+differ by 0.06 to 0.21 dB, and the share of the converters' cut above 18 kHz is assumed. Every recording exists once, so how well a repeat would agree isn't known.
 
 ## Scores
 

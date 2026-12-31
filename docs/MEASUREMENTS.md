@@ -16,6 +16,17 @@ slightly flattering. The one-time [final test](FINAL_TEST.md) on six unopened no
 
 Two channels of one unit differ by 0.06 to 0.21 dB RMS.
 
+## Hardware: gain over frequency on slow noise, dB, mean of both channels (362 / 363)
+
+| Input, dBFS RMS | 50 Hz | 200 Hz | 1.2 kHz | 3 kHz | 6.5 kHz | 12 kHz | 17.5 kHz |
+|---|---|---|---|---|---|---|---|
+| -53 | 10.2 / 10.2 | 10.1 / 10.0 | 9.8 / 9.7 | 9.7 / 9.3 | 10.7 / 10.3 | 14.3 / 14.3 | 15.1 / 15.2 |
+| -33 | 9.2 / 9.2 | 5.4 / 5.5 | 5.9 / 6.0 | 5.6 / 5.5 | 5.4 / 5.2 | 8.4 / 8.3 | 9.1 / 9.0 |
+| -16 | 6.5 / 6.1 | -0.1 / 0.1 | 1.2 / 1.2 | 1.1 / 1.1 | 0.7 / 0.7 | 1.3 / 1.2 | 1.5 / 1.3 |
+
+Two channels of one unit differ by 0.11 dB (362) and 0.09 dB (363) RMS over five levels and eleven frequencies, the two units by 0.14 dB. In settled gain the units are
+therefore hardly more different than two channels. They do differ in recovery and distortion.
+
 ## Hardware: timing
 
 - After a step up, the gain falls within 1 to 2 ms at 5 kHz.

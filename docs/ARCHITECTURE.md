@@ -68,6 +68,7 @@ The model runs at 176.4 kHz or more: 4x at 44.1 and 48 kHz, 2x at 88.2 and 96 kH
 
 - **Why:** rectifier and clipper make new frequencies ([aliasing](MEASUREMENTS.md)), and the filters keep their shape. At 88.2 kHz the gain at 18 kHz
   would be up to 0.4 dB off on loud signals. The model was fitted at 176.4 kHz.
+- **Same at every rate:** 48, 88.2, 96, 176.4 and 192 kHz give the gain of 44.1 kHz within 0.07 dB, for all modes and both models, from 40 Hz to 18 kHz and -50 to -15 dBFS.
 - **Why not 8x:** twice the work. Only short, 30 dB jumps above 10 kHz gain from it.
 - **Filters:** half-band, linear phase, flat within 0.01 dB to 20 kHz, 90 dB rejection below 20 kHz.
 - **Latency:** 72 samples at 44.1 and 48 kHz (1.6 and 1.5 ms), 64 samples at 88.2 and 96 kHz (0.7 ms), none above. The dry sound needs no separate path: the
