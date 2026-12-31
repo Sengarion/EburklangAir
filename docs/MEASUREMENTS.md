@@ -1,7 +1,7 @@
 # Measurements
 
 Third model, 2026-12-31. "Held out" wasn't used for fitting. The validation split was used to choose between versions, so its scores are
-slightly flattering. The test split hasn't been opened.
+slightly flattering. The one-time [final test](FINAL_TEST.md) on six unopened noise recordings gave 0.14 dB (362) and 0.14 dB (363).
 
 ![Hardware and model](figures/hardware_and_model.png)
 

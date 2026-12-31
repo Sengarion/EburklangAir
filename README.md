@@ -28,7 +28,7 @@ Measuring and fitting need Python 3.12 with NumPy, SciPy, SoundFile, PyArrow and
 ## Documents
 
 [Code structure and model](docs/ARCHITECTURE.md), [circuit](docs/CIRCUIT.md), [recordings](docs/DATASET_SOURCE.md),
-[methods](docs/MEASUREMENT_METHODOLOGY.md), [measurements](docs/MEASUREMENTS.md), [open questions](docs/RESEARCH.md).
+[methods](docs/MEASUREMENT_METHODOLOGY.md), [measurements](docs/MEASUREMENTS.md), [final test](docs/FINAL_TEST.md), [open questions](docs/RESEARCH.md).
 
 ## Licence
 

@@ -9,7 +9,7 @@
 | Analysis probes: input, both units' two channels, converters only | 126 | measuring, fitting; 10 ms bursts and channel 2 held out |
 | Training probes, training split, 12 inputs | 24 | fitting (4 for the 362, 8 for the 363) |
 | Training probes, validation split, 4 inputs | 8 | choosing between models |
-| Training probes, test split, 6 inputs | 12 | **not opened yet**; for one final check |
+| Training probes, test split, 6 inputs | 12 | the one-time [final test](FINAL_TEST.md), 2026-12-31 |
 
 The combined subset gives each input to one unit only. Its recordings don't say which channel was used.
 
