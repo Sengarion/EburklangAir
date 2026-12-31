@@ -4,7 +4,7 @@
 #pragma once
 #include "Encoder.h"
 
-namespace orlumeair::air
+namespace eburklangair::air
 {
 inline constexpr Params fitted362 {
     0.92314895, { 2.6855976, 2.4849849, 3.2948629, 2.8363702 }, { 36.619566, 49.487764, 31.95593, 40.661638 }, { 0.86206512, 0.93780537, 0.89957365, 0.91478523 },

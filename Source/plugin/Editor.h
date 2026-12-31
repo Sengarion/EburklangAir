@@ -7,7 +7,7 @@
 
 // The interface: a rack panel with the live curve in its window, after the first sketch in docs/design/interface_sketches.html.
 // Everything is laid out on 1000 x 400 points; the whole panel is scaled to the size of the window.
-namespace orlumeair::air::panel
+namespace eburklangair::air::panel
 {
 constexpr int width = 1000, height = 400;
 
@@ -49,14 +49,14 @@ class Window : public Dial
 public:
     static constexpr int points = 121;
     struct Curves { std::array<float, points> main {}, sides {}, quiet {}; float at12k = 0; bool sidesToo = false, bypassed = false; };
-    explicit Window (OrlumeAirProcessor&);
+    explicit Window (EburklangAirProcessor&);
     void paint (juce::Graphics&) override;
     void drawStill (float scale);
     void tick (double seconds); // moves on to the present
     const Curves& curves() const noexcept { return now; }
     const juce::String& readout() const noexcept { return said; }
 private:
-    OrlumeAirProcessor& processor; Curves now; Engine::View view; juce::uint32 lastBlock = 0; double idle = 1; juce::String said, written; double sinceSaid = 1; juce::Image number;
+    EburklangAirProcessor& processor; Curves now; Engine::View view; juce::uint32 lastBlock = 0; double idle = 1; juce::String said, written; double sinceSaid = 1; juce::Image number;
     juce::Image behind, front; float drawnAt = 0; // what never changes, at the size of the screen's pixels
 };
 
@@ -81,26 +81,26 @@ public:
 };
 }
 
-class OrlumeAirEditor : public juce::AudioProcessorEditor
+class EburklangAirEditor : public juce::AudioProcessorEditor
 {
 public:
-    explicit OrlumeAirEditor (OrlumeAirProcessor&);
+    explicit EburklangAirEditor (EburklangAirProcessor&);
     void resized() override;
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xffb1c4b5)); }
-    orlumeair::air::panel::Window& window() noexcept { return curve; }
+    eburklangair::air::panel::Window& window() noexcept { return curve; }
 
 private:
-    using Key = orlumeair::air::panel::Key;
+    using Key = eburklangair::air::panel::Key;
     Key& key (const juce::String& id, const juce::String& title, juce::Rectangle<int> bounds, Key::Draw, std::function<void()> pressed);
     void choose (const char* id, int value); // as one step for the host
     void next (const char* id, int count);
     void follow (const char* id, std::function<void (int)>);
 
-    OrlumeAirProcessor& air;
-    juce::Component face; orlumeair::air::panel::Plate plate;
-    orlumeair::air::panel::Window curve; orlumeair::air::panel::Knob amount, side, calibration, output;
+    EburklangAirProcessor& air;
+    juce::Component face; eburklangair::air::panel::Plate plate;
+    eburklangair::air::panel::Window curve; eburklangair::air::panel::Knob amount, side, calibration, output;
     std::vector<std::unique_ptr<Key>> keys;
     std::vector<std::unique_ptr<juce::ParameterAttachment>> attachments;
     juce::VBlankAttachment screen; double lastTime = 0;
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OrlumeAirEditor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EburklangAirEditor)
 };

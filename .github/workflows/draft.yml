@@ -22,14 +22,14 @@ jobs:
       - name: Collect the packages and make the draft
         run: |
           set -euo pipefail
-          version=$(sed -nE 's/^project\(OrlumeAir VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
+          version=$(sed -nE 's/^project\(EburklangAir VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
           run=$(gh run list --workflow build.yml --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId')
           [ -n "$run" ] || { echo "build.yml has not passed for $GITHUB_SHA"; exit 1; }
-          gh run download "$run" --pattern 'OrlumeAir-*' --dir in
+          gh run download "$run" --pattern 'EburklangAir-*' --dir in
           mkdir files
-          find in -type f -name "OrlumeAir-$version-*" -exec cp {} files/ \;
+          find in -type f -name "EburklangAir-$version-*" -exec cp {} files/ \;
           sed "s/VERSION/$version/g" .github/release_text.md > notes.md
           cd files
           [ "$(ls | wc -l)" = 3 ] || { echo "expected 3 packages:"; ls; exit 1; }
           { echo; echo "SHA-256:"; echo '```'; sha256sum *; echo '```'; } | tee -a ../notes.md
-          gh release create "v$version" * --draft --prerelease --target "$GITHUB_SHA" --title "Orlume Air $version" --notes-file ../notes.md
+          gh release create "v$version" * --draft --prerelease --target "$GITHUB_SHA" --title "Eburklang Air $version" --notes-file ../notes.md

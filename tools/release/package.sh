@@ -15,7 +15,7 @@ mkdir -p "$1"
 output=$(cd "$1" && pwd)
 shift
 temporary=${RUNNER_TEMP:-${TMPDIR:-/tmp}}
-options=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DORLUMEAIR_INSTALL=OFF)
+options=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DEBURKLANGAIR_INSTALL=OFF)
 display=()
 
 case $(uname -s) in
@@ -33,11 +33,11 @@ case $(uname -s) in
     *) echo "unknown system"; exit 2 ;;
 esac
 
-work=$(mktemp -d "$temporary/orlumeair.XXXXXX")
+work=$(mktemp -d "$temporary/eburklangair.XXXXXX")
 trap 'rm -rf "$work"' EXIT
-version=$(sed -nE 's/^project\(OrlumeAir VERSION ([0-9.]+).*/\1/p' "$root/CMakeLists.txt")
+version=$(sed -nE 's/^project\(EburklangAir VERSION ([0-9.]+).*/\1/p' "$root/CMakeLists.txt")
 commit=$(git -C "$root" rev-parse --short HEAD)
-name="OrlumeAir-$version-$platform"
+name="EburklangAir-$version-$platform"
 
 { cmake -S "$root" -B "$work/build" "${options[@]}" "$@" && cmake --build "$work/build" -- -k 0; } > "$work/log" 2>&1 \
     || { "$root/tools/release/ci_error.sh" "Build failed" "$work/log"; exit 1; }
@@ -47,7 +47,7 @@ ${display[@]+"${display[@]}"} ctest --test-dir "$work/build" -j4 --output-on-fai
 grep "tests passed" "$work/tests"
 if [ $platform = macOS-universal ] && [ "$(uname -m)" = arm64 ] && arch -x86_64 /usr/bin/true 2>/dev/null; then
     for suite in DSP Plugin; do
-        arch -x86_64 "$work/build/Tests/OrlumeAir${suite}Tests" > "$work/intel" 2>&1 \
+        arch -x86_64 "$work/build/Tests/EburklangAir${suite}Tests" > "$work/intel" 2>&1 \
             || { "$root/tools/release/ci_error.sh" "Intel $suite tests failed" "$work/intel"; exit 1; }
         echo "Intel, $suite: $(grep "All tests passed" "$work/intel")"
     done
@@ -56,21 +56,21 @@ fi
 blocked=""
 if [ $platform = macOS-universal ]; then blocked="
 If macOS blocks it: the plugins are not notarized by Apple. Open System Settings > Privacy & Security, click
-Open Anyway next to Orlume Air, and scan again.
+Open Anyway next to Eburklang Air, and scan again.
 "; fi
 
 folder="$work/$name"
 mkdir "$folder"
-for format in VST3 CLAP; do cp -R "$work/build/Source/plugin/OrlumeAir_artefacts/Release/$format/Orlume Air".* "$folder/"; done
-[ -e "$folder/Orlume Air.vst3" ] && [ -e "$folder/Orlume Air.clap" ] || { echo "a plugin is missing"; exit 1; }
+for format in VST3 CLAP; do cp -R "$work/build/Source/plugin/EburklangAir_artefacts/Release/$format/Eburklang Air".* "$folder/"; done
+[ -e "$folder/Eburklang Air.vst3" ] && [ -e "$folder/Eburklang Air.clap" ] || { echo "a plugin is missing"; exit 1; }
 juce=$(sed -nE 's/.*JUCE\.git GIT_TAG ([0-9.]+).*/\1/p' "$root/CMakeLists.txt")
 grep -qF "built with JUCE $juce," "$root/THIRD_PARTY_NOTICES.txt" || { echo "run tools/release/notices.py: the notices are for another JUCE than $juce"; exit 1; }
 cp "$root"/{LICENSE,CREDITS}.md "$root/THIRD_PARTY_NOTICES.txt" "$folder/"
 cat > "$folder/INSTALL.txt" <<TEXT
-Orlume Air $version, built from commit $commit. VST3 and CLAP. Needs $needs.
+Eburklang Air $version, built from commit $commit. VST3 and CLAP. Needs $needs.
 
-Copy "Orlume Air.vst3" to $vst3
-or "Orlume Air.clap" to $clap
+Copy "Eburklang Air.vst3" to $vst3
+or "Eburklang Air.clap" to $clap
 and let your host scan for new plugins. To uninstall, delete it there.
 $blocked
 Free software under the GNU Affero General Public License, version 3 (LICENSE.md), without any warranty.
@@ -79,9 +79,9 @@ TEXT
 
 cd "$work"
 if [ $platform = macOS-universal ]; then
-    for bundle in "$folder/Orlume Air".{vst3,clap}; do
+    for bundle in "$folder/Eburklang Air".{vst3,clap}; do
         codesign --verify --deep --strict "$bundle"
-        [ "$(lipo -archs "$bundle/Contents/MacOS/Orlume Air" | tr " " "\n" | sort | xargs)" = "arm64 x86_64" ] || { echo "not a universal build"; exit 1; }
+        [ "$(lipo -archs "$bundle/Contents/MacOS/Eburklang Air" | tr " " "\n" | sort | xargs)" = "arm64 x86_64" ] || { echo "not a universal build"; exit 1; }
     done
     ditto -c -k --norsrc --noextattr --keepParent "$folder" "$output/$name.zip"
 elif [ $platform = Windows-x64 ]; then

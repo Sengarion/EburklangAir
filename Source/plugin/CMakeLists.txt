@@ -1,37 +1,37 @@
 # Permanent since the rename of 2026-12-31, before any release: hosts find the plugin by these codes and IDs.
-# The plugin code must differ from the other Orlume plugins' (Lopt, Lstx, LtxD, Llev).
-juce_add_plugin(OrlumeAir
-    PRODUCT_NAME "Orlume Air"
+# The plugin code must differ from the other Eburklang plugins' (Lopt, Lstx, LtxD, Llev).
+juce_add_plugin(EburklangAir
+    PRODUCT_NAME "Eburklang Air"
     COMPANY_NAME "Holtackers Audio"
     PLUGIN_MANUFACTURER_CODE Hlta
-    PLUGIN_CODE Oair
-    BUNDLE_ID ch.holtackers.orlumeair
+    PLUGIN_CODE Eair
+    BUNDLE_ID ch.holtackers.eburklangair
     FORMATS VST3
     VST3_CATEGORIES Fx Dynamics
     COPY_PLUGIN_AFTER_BUILD FALSE)
-clap_juce_extensions_plugin(TARGET OrlumeAir
-    CLAP_ID "ch.holtackers.orlumeair"
+clap_juce_extensions_plugin(TARGET EburklangAir
+    CLAP_ID "ch.holtackers.eburklangair"
     CLAP_FEATURES audio-effect compressor stereo mono
     CLAP_PROCESS_EVENTS_RESOLUTION_SAMPLES 16
     CLAP_USE_JUCE_PARAMETER_RANGES DISCRETE
     DO_COPY FALSE)
-target_sources(OrlumeAir PRIVATE Processor.cpp Editor.cpp)
-target_include_directories(OrlumeAir PUBLIC ..)
-target_compile_definitions(OrlumeAir PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
-target_link_libraries(OrlumeAir
+target_sources(EburklangAir PRIVATE Processor.cpp Editor.cpp)
+target_include_directories(EburklangAir PUBLIC ..)
+target_compile_definitions(EburklangAir PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+target_link_libraries(EburklangAir
     PRIVATE juce::juce_audio_utils
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
 if (APPLE)
     foreach (format VST3 CLAP)
         string(TOLOWER ${format} ending)
-        add_custom_command(TARGET OrlumeAir_${format} POST_BUILD
-            COMMAND xcrun codesign --force --sign - "$<TARGET_BUNDLE_DIR:OrlumeAir_${format}>" VERBATIM)
-        if (ORLUMEAIR_INSTALL)
-            set(installed "$ENV{HOME}/Library/Audio/Plug-Ins/${format}/Orlume Air.${ending}")
-            add_custom_command(TARGET OrlumeAir_${format} POST_BUILD
+        add_custom_command(TARGET EburklangAir_${format} POST_BUILD
+            COMMAND xcrun codesign --force --sign - "$<TARGET_BUNDLE_DIR:EburklangAir_${format}>" VERBATIM)
+        if (EBURKLANGAIR_INSTALL)
+            set(installed "$ENV{HOME}/Library/Audio/Plug-Ins/${format}/Eburklang Air.${ending}")
+            add_custom_command(TARGET EburklangAir_${format} POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E rm -rf "${installed}"
-                COMMAND ${CMAKE_COMMAND} -E copy_directory "$<TARGET_BUNDLE_DIR:OrlumeAir_${format}>" "${installed}" VERBATIM)
+                COMMAND ${CMAKE_COMMAND} -E copy_directory "$<TARGET_BUNDLE_DIR:EburklangAir_${format}>" "${installed}" VERBATIM)
         endif()
     endforeach()
 endif()

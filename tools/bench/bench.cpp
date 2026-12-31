@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <random>
 
-using namespace orlumeair::air;
+using namespace eburklangair::air;
 int main()
 {
     constexpr int length = 1 << 17, block = 256;

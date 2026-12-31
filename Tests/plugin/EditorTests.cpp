@@ -10,8 +10,8 @@ namespace
 {
 struct Open
 {
-    juce::ScopedJuceInitialiser_GUI gui; OrlumeAirProcessor p; std::unique_ptr<OrlumeAirEditor> e;
-    Open() { p.setPlayConfigDetails (2, 2, 48000, 512); p.prepareToPlay (48000, 512); e.reset (dynamic_cast<OrlumeAirEditor*> (p.createEditor())); REQUIRE (e != nullptr); }
+    juce::ScopedJuceInitialiser_GUI gui; EburklangAirProcessor p; std::unique_ptr<EburklangAirEditor> e;
+    Open() { p.setPlayConfigDetails (2, 2, 48000, 512); p.prepareToPlay (48000, 512); e.reset (dynamic_cast<EburklangAirEditor*> (p.createEditor())); REQUIRE (e != nullptr); }
     template <typename T = juce::Component> T& find (const juce::String& id)
     {
         juce::Component* found = nullptr; const std::function<void (juce::Component&)> look = [&] (juce::Component& c) { if (c.getComponentID() == id) found = &c; for (auto* k : c.getChildren()) look (*k); };
@@ -58,7 +58,7 @@ TEST_CASE ("Every switch sets its parameter in one step, and shows what the host
 
 TEST_CASE ("Knobs and the window follow the mouse and the keys")
 {
-    Open o; Gestures g; const char* id = GENERATE ("amount", "side", "calibration", "output", "curve"); INFO (id); auto& k = o.find<orlumeair::air::panel::Dial> (id); const char* q = juce::String (id) == "curve" ? "amount" : id;
+    Open o; Gestures g; const char* id = GENERATE ("amount", "side", "calibration", "output", "curve"); INFO (id); auto& k = o.find<eburklangair::air::panel::Dial> (id); const char* q = juce::String (id) == "curve" ? "amount" : id;
     const float range = float (k.getMaximum() - k.getMinimum()), first = float (k.getMinimum()) + range / 2; o.set (q, first); CHECK (std::abs (k.getValue() - double (first)) < 0.051);
     o.p.addListener (&g); o.drag (k, 40); CHECK (std::abs (o.value (q) - (first + range / 5)) < 0.11f); CHECK (g.began == 1); CHECK (g.ended == 1);
     o.drag (k, -40, juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::shiftModifier); CHECK (std::abs (o.value (q) - (first + range / 5 - range / 25)) < 0.11f);
@@ -74,9 +74,9 @@ TEST_CASE ("The curve is the engine's, rests without sound, and is flat in bypas
 {
     Open o; o.set ("mode", float (GENERATE (0, 1, 2))); auto& w = o.e->window(); const auto mean = [] (const auto& a) { float s = 0; for (float v : a) s += v; return s / float (a.size()); };
     w.tick (1); CHECK (std::abs (mean (w.curves().main) - mean (w.curves().quiet)) < 0.05f);
-    o.play (0.25f); const auto c = o.p.controls(); CHECK (std::abs (w.curves().at12k - float (orlumeair::air::Engine::lift (c, o.p.shown(), 12000))) < 0.1f); CHECK (w.curves().at12k < w.curves().quiet[111] - 3);
+    o.play (0.25f); const auto c = o.p.controls(); CHECK (std::abs (w.curves().at12k - float (eburklangair::air::Engine::lift (c, o.p.shown(), 12000))) < 0.1f); CHECK (w.curves().at12k < w.curves().quiet[111] - 3);
     for (int i = 0; i < 60; ++i) w.tick (1 / 60.0);
-    CHECK (std::abs (w.curves().at12k - float (orlumeair::air::Engine::quietLift (c, 12000))) < 0.1f); CHECK (std::abs (w.readout().getFloatValue() - w.curves().at12k) < 0.11f); // the host has stopped
+    CHECK (std::abs (w.curves().at12k - float (eburklangair::air::Engine::quietLift (c, 12000))) < 0.1f); CHECK (std::abs (w.readout().getFloatValue() - w.curves().at12k) < 0.11f); // the host has stopped
     o.set ("bypass", 1); w.tick (1 / 60.0); CHECK (w.curves().bypassed); CHECK (w.readout() == "Bypassed"); CHECK (std::abs (mean (w.curves().main)) < 1e-6f);
     o.set ("bypass", 0); o.set ("channels", 3); w.tick (1 / 60.0); CHECK (w.curves().sidesToo); o.set ("side", 0); w.tick (1 / 60.0); CHECK (std::abs (mean (w.curves().sides)) < 0.01f);
 }
@@ -86,7 +86,7 @@ TEST_CASE ("The panel keeps its shape at any size, and the size is kept")
     Open o; const int width = GENERATE (650, 1000, 1500, 2000); o.e->setSize (width, width * 2 / 5); CHECK (o.p.editorWidth == width);
     const auto k = o.e->getLocalArea (&o.find ("output"), o.find ("output").getLocalBounds()).toFloat(); CHECK (std::abs (k.getCentreX() / float (width) - 0.892f) < 0.003f);
     const auto image = o.e->createComponentSnapshot (o.e->getLocalBounds()); CHECK (image.getWidth() == width); CHECK (image.getPixelAt (width / 4, width / 5).getBrightness() > 0.05f);
-    o.e.reset(); o.e.reset (dynamic_cast<OrlumeAirEditor*> (o.p.createEditor())); CHECK (o.e->getWidth() == width);
+    o.e.reset(); o.e.reset (dynamic_cast<EburklangAirEditor*> (o.p.createEditor())); CHECK (o.e->getWidth() == width);
 }
 
 TEST_CASE ("Everything has a name and can be reached with the Tab key")
@@ -98,9 +98,9 @@ TEST_CASE ("Everything has a name and can be reached with the Tab key")
     CHECK (order.joinIntoString (",") == "amount,side,difference,mode 0,mode 1,mode 2,mode 3,mode 4,calibration,output,channels,channels 0,channels 1,channels 2,channels 3,model,autogain,bypass");
 }
 
-TEST_CASE ("Pictures", "[.pictures]") // OrlumeAirPluginTests "[.pictures]" with a folder in ORLUMEAIR_PICTURES
+TEST_CASE ("Pictures", "[.pictures]") // EburklangAirPluginTests "[.pictures]" with a folder in EBURKLANGAIR_PICTURES
 {
-    const juce::File folder (juce::String (std::getenv ("ORLUMEAIR_PICTURES"))); REQUIRE (folder.isDirectory()); Open o;
+    const juce::File folder (juce::String (std::getenv ("EBURKLANGAIR_PICTURES"))); REQUIRE (folder.isDirectory()); Open o;
     const auto save = [&] (const char* name, float scale) { const auto f = folder.getChildFile (name); f.deleteFile(); juce::FileOutputStream s (f); juce::PNGImageFormat().writeImageToStream (o.e->createComponentSnapshot (o.e->getLocalBounds(), true, scale), s); };
     o.set ("mode", 1); o.play (0.036f); save ("air.png", 2); save ("air_small.png", 0.65f);
     o.set ("mode", 0); o.set ("channels", 3); o.set ("side", 60); o.set ("amount", 72); o.set ("difference", 1); o.set ("model", 1); o.set ("autogain", 1); o.set ("calibration", 6); o.play (0.036f); save ("full_ms.png", 2);

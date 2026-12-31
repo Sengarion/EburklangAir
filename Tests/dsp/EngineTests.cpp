@@ -7,7 +7,7 @@
 #include <limits>
 #include <random>
 
-using namespace orlumeair::air;
+using namespace eburklangair::air;
 using Catch::Matchers::WithinAbs;
 namespace
 {

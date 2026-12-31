@@ -1,4 +1,4 @@
-# Builds, tests, packs and validates Orlume Air for macOS, Windows and Linux. The downloads are under the run's Artifacts.
+# Builds, tests, packs and validates Eburklang Air for macOS, Windows and Linux. The downloads are under the run's Artifacts.
 name: Build
 
 on:
@@ -60,7 +60,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: OrlumeAir-${{ matrix.name }}
+          name: EburklangAir-${{ matrix.name }}
           path: out/
           if-no-files-found: error
           retention-days: 14

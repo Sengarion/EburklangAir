@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 #include "Editor.h"
 
-namespace orlumeair::air::panel
+namespace eburklangair::air::panel
 {
 using juce::Colour, juce::Graphics, juce::Path, juce::Point, juce::String;
 using Box = juce::Rectangle<float>;
@@ -113,7 +113,7 @@ void Knob::paint (Graphics& g)
 }
 
 //==============================================================================
-Window::Window (OrlumeAirProcessor& p) : Dial (*p.parameters.getParameter ("amount"), "Amount, in the curve"), processor (p), view (p.shown())
+Window::Window (EburklangAirProcessor& p) : Dial (*p.parameters.getParameter ("amount"), "Amount, in the curve"), processor (p), view (p.shown())
 {
     setComponentID ("curve"); setOpaque (true); setBounds (glass.toNearestInt()); setMouseCursor (juce::MouseCursor::UpDownResizeCursor); setWantsKeyboardFocus (false); tick (0);
 }
@@ -207,7 +207,7 @@ void Plate::paint (Graphics& g)
     }
     const auto frame = glass.expanded (9); g.setColour (dark); g.fillRoundedRectangle (frame, 9); g.setColour (Colour (0xffe8f0e8).withAlpha (0.4f)); g.drawRoundedRectangle (frame.reduced (0.5f), 9, 1);
 
-    g.setColour (ink); text (g, "ORLUME AIR", 70, 44, 21, Side::left, 0.1f);
+    g.setColour (ink); text (g, "EBURKLANG AIR", 140, 44, 18, Side::middle, 0.1f, 156); // over the Amount knob, clear of the window's frame at 227
     const auto ends = [&] (float x, float y, float r, const char* a, const char* b) { text (g, String (juce::CharPointer_UTF8 (a)), x - 0.92f * r, y + r + 20, 10); text (g, b, x + 0.92f * r, y + r + 20, 10); };
     ends (140, 172, 52, "0", "100"); ends (140, 330, 22, "0", "100"); ends (784, 96, 26, "\xe2\x88\x92" "24", "+24"); ends (892, 96, 26, "\xe2\x88\x92" "24", "+24");
     text (g, "CHANNELS", 838, 168, 13);
@@ -244,9 +244,9 @@ static void lever (Graphics& g, const Key& k) // up when on
 }
 
 //==============================================================================
-using namespace orlumeair::air::panel;
+using namespace eburklangair::air::panel;
 
-OrlumeAirEditor::OrlumeAirEditor (OrlumeAirProcessor& p)
+EburklangAirEditor::EburklangAirEditor (EburklangAirProcessor& p)
     : AudioProcessorEditor (p), air (p), curve (p),
       amount (*p.parameters.getParameter ("amount"), "Amount", 140, 172, 52), side (*p.parameters.getParameter ("side"), "Side Amount", 140, 330, 22),
       calibration (*p.parameters.getParameter ("calibration"), "Calibration", 784, 96, 26), output (*p.parameters.getParameter ("output"), "Output", 892, 96, 26),
@@ -301,21 +301,21 @@ OrlumeAirEditor::OrlumeAirEditor (OrlumeAirProcessor& p)
     resizableCorner->setAlpha (0.45f);
     setSize (w, juce::roundToInt (w * double (height) / width));
 }
-void OrlumeAirEditor::resized()
+void EburklangAirEditor::resized()
 {
     face.setTransform (juce::AffineTransform::scale (float (getWidth()) / width, float (getHeight()) / height)); air.editorWidth = getWidth();
 }
-Key& OrlumeAirEditor::key (const juce::String& id, const juce::String& title, juce::Rectangle<int> bounds, Key::Draw draw, std::function<void()> pressed)
+Key& EburklangAirEditor::key (const juce::String& id, const juce::String& title, juce::Rectangle<int> bounds, Key::Draw draw, std::function<void()> pressed)
 {
     auto& k = *keys.emplace_back (std::make_unique<Key> (title, bounds, std::move (draw))); k.setComponentID (id); k.onClick = std::move (pressed); face.addAndMakeVisible (k); return k;
 }
-void OrlumeAirEditor::choose (const char* id, int value)
+void EburklangAirEditor::choose (const char* id, int value)
 {
     auto* p = air.parameters.getParameter (id); const float to = p->convertTo0to1 (float (value)); if (juce::approximatelyEqual (p->getValue(), to)) return;
     p->beginChangeGesture(); p->setValueNotifyingHost (to); p->endChangeGesture();
 }
-void OrlumeAirEditor::next (const char* id, int count) { choose (id, (juce::roundToInt (air.parameters.getRawParameterValue (id)->load()) + 1) % count); }
-void OrlumeAirEditor::follow (const char* id, std::function<void (int)> show)
+void EburklangAirEditor::next (const char* id, int count) { choose (id, (juce::roundToInt (air.parameters.getRawParameterValue (id)->load()) + 1) % count); }
+void EburklangAirEditor::follow (const char* id, std::function<void (int)> show)
 {
     auto& a = *attachments.emplace_back (std::make_unique<juce::ParameterAttachment> (*air.parameters.getParameter (id), [then = std::move (show)] (float v) { then (juce::roundToInt (v)); })); a.sendInitialUpdate();
 }

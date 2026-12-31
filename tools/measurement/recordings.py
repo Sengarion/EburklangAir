@@ -6,7 +6,7 @@ import numpy as np, pyarrow.parquet as pq, soundfile as sf
 from numpy.lib.stride_tricks import sliding_window_view
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-DATA = pathlib.Path(os.environ.get("ORLUMEAIR_DATA", ROOT.parent / "OrlumeAir-data"))  # never inside the source tree
+DATA = pathlib.Path(os.environ.get("EBURKLANGAIR_DATA", ROOT.parent / "EburklangAir-data"))  # never inside the source tree
 RAW = DATA / "raw"
 FS = 44100
 CHANNELS = ("362_ch1", "362_ch2", "363_ch1", "363_ch2")

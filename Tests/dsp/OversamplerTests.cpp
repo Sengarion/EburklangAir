@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <complex>
 
-using namespace orlumeair::air;
+using namespace eburklangair::air;
 using Catch::Matchers::WithinAbs;
 namespace
 {

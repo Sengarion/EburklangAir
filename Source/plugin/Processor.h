@@ -4,11 +4,11 @@
 #include "dsp/Engine.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 
-// The plugin around orlumeair::air::Engine: parameters, saved state, and what the interface (Editor.h) needs to know.
-class OrlumeAirProcessor : public juce::AudioProcessor
+// The plugin around eburklangair::air::Engine: parameters, saved state, and what the interface (Editor.h) needs to know.
+class EburklangAirProcessor : public juce::AudioProcessor
 {
 public:
-    OrlumeAirProcessor();
+    EburklangAirProcessor();
     void prepareToPlay (double sampleRate, int) override;
     void releaseResources() override {}
     void reset() override { engine.reset(); }
@@ -32,20 +32,20 @@ public:
     void setStateInformation (const void*, int) override;
 
     juce::AudioProcessorValueTreeState parameters;
-    orlumeair::air::Engine::Controls controls() const noexcept;
+    eburklangair::air::Engine::Controls controls() const noexcept;
 
     // For the interface, from any thread: the gains after the latest block, and how many blocks there have been. A read during a block may mix
     // two neighbouring blocks, which nobody can see.
-    orlumeair::air::Engine::View shown() const noexcept;
+    eburklangair::air::Engine::View shown() const noexcept;
     juce::uint32 blocks() const noexcept { return blockCount; }
     std::atomic<int> editorWidth { 1000 }; // saved with the settings
 
 private:
     void show (int channelCount) noexcept;
-    orlumeair::air::Engine engine;
+    eburklangair::air::Engine engine;
     std::array<std::array<std::atomic<float>, 4>, 2> seen {};
     std::atomic<int> seenModel { 0 };
     std::atomic<juce::uint32> blockCount { 0 };
     std::atomic<float> *mode, *model, *calibration, *amount, *output, *channels, *side, *autoGain, *difference, *bypass;
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OrlumeAirProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EburklangAirProcessor)
 };

@@ -22,9 +22,9 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout()
     return l;
 }
 
-OrlumeAirProcessor::OrlumeAirProcessor()
+EburklangAirProcessor::EburklangAirProcessor()
     : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo()).withOutput ("Output", juce::AudioChannelSet::stereo())),
-      parameters (*this, nullptr, "OrlumeAirState", layout()),
+      parameters (*this, nullptr, "EburklangAirState", layout()),
       mode (parameters.getRawParameterValue ("mode")), model (parameters.getRawParameterValue ("model")),
       calibration (parameters.getRawParameterValue ("calibration")), amount (parameters.getRawParameterValue ("amount")),
       output (parameters.getRawParameterValue ("output")), channels (parameters.getRawParameterValue ("channels")), side (parameters.getRawParameterValue ("side")), autoGain (parameters.getRawParameterValue ("autogain")), difference (parameters.getRawParameterValue ("difference")), bypass (parameters.getRawParameterValue ("bypass"))
@@ -32,26 +32,26 @@ OrlumeAirProcessor::OrlumeAirProcessor()
     show (2);
 }
 
-orlumeair::air::Engine::Controls OrlumeAirProcessor::controls() const noexcept
+eburklangair::air::Engine::Controls EburklangAirProcessor::controls() const noexcept
 {
     // 0 dB comes back from the host's 0-to-1 scale as a few millionths of a dB: make that exactly 1.
     const auto gain = [] (float decibels) { return std::abs (decibels) < 1e-4f ? 1.0 : std::pow (10.0, double (decibels) / 20); };
-    using E = orlumeair::air::Engine; const auto choice = [] (const std::atomic<float>* p, int last) { return std::clamp (juce::roundToInt (p->load()), 0, last); };
+    using E = eburklangair::air::Engine; const auto choice = [] (const std::atomic<float>* p, int last) { return std::clamp (juce::roundToInt (p->load()), 0, last); };
     return { .mode = E::Mode (choice (mode, 4)), .channels = E::Channels (choice (channels, 3)), .model = model->load() > 0.5f ? 1 : 0, .amount = double (amount->load()) / 100, .side = double (side->load()) / 100,
              .calibration = gain (calibration->load()), .output = gain (output->load()), .autoGain = autoGain->load() > 0.5f, .difference = difference->load() > 0.5f, .bypass = bypass->load() > 0.5f };
 }
 
-void OrlumeAirProcessor::prepareToPlay (double sampleRate, int)
+void EburklangAirProcessor::prepareToPlay (double sampleRate, int)
 {
     engine.set (controls()); engine.prepare (sampleRate); setLatencySamples (engine.latency()); show (2);
 }
 
-bool OrlumeAirProcessor::isBusesLayoutSupported (const BusesLayout& l) const
+bool EburklangAirProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 {
     const auto in = l.getMainInputChannelSet(); return in == l.getMainOutputChannelSet() && (in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo());
 }
 
-void OrlumeAirProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer&)
+void EburklangAirProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer&)
 {
     const juce::ScopedNoDenormals noDenormals;
     const int count = std::min ({ audio.getNumChannels(), getTotalNumInputChannels(), 2 });
@@ -59,27 +59,27 @@ void OrlumeAirProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Mi
     if (count > 0) { engine.process (audio.getArrayOfWritePointers(), count, audio.getNumSamples()); show (count); ++blockCount; }
 }
 
-void OrlumeAirProcessor::show (int channelCount) noexcept
+void EburklangAirProcessor::show (int channelCount) noexcept
 {
     const auto v = engine.view(); seenModel = v.model;
     for (size_t c = 0; c < 2; ++c) for (size_t b = 0; b < 4; ++b) seen[c][b].store (float (v.gains[channelCount == 2 ? c : 0][b]), std::memory_order_relaxed);
 }
 
-orlumeair::air::Engine::View OrlumeAirProcessor::shown() const noexcept
+eburklangair::air::Engine::View EburklangAirProcessor::shown() const noexcept
 {
-    orlumeair::air::Engine::View v; v.model = seenModel;
+    eburklangair::air::Engine::View v; v.model = seenModel;
     for (size_t c = 0; c < 2; ++c) for (size_t b = 0; b < 4; ++b) v.gains[c][b] = double (seen[c][b].load (std::memory_order_relaxed));
     return v;
 }
 
-juce::AudioProcessorEditor* OrlumeAirProcessor::createEditor() { return new OrlumeAirEditor (*this); }
+juce::AudioProcessorEditor* EburklangAirProcessor::createEditor() { return new EburklangAirEditor (*this); }
 
-void OrlumeAirProcessor::getStateInformation (juce::MemoryBlock& data)
+void EburklangAirProcessor::getStateInformation (juce::MemoryBlock& data)
 {
     if (const auto xml = parameters.copyState().createXml()) { xml->setAttribute ("editorWidth", editorWidth.load()); copyXmlToBinary (*xml, data); }
 }
 
-void OrlumeAirProcessor::setStateInformation (const void* data, int size)
+void EburklangAirProcessor::setStateInformation (const void* data, int size)
 {
     if (const auto xml = getXmlFromBinary (data, size); xml != nullptr && xml->hasTagName (parameters.state.getType()))
     {
@@ -89,4 +89,4 @@ void OrlumeAirProcessor::setStateInformation (const void* data, int size)
     }
 }
 
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new OrlumeAirProcessor(); }
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new EburklangAirProcessor(); }
