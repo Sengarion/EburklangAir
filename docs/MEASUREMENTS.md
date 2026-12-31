@@ -87,7 +87,7 @@ The figures near -90 dB include what the model hasn't finished settling. The bas
 ## Model: speed
 
 Two channels on an Apple M5 Max, as a share of one core: 0.57% at 44.1 kHz, 0.64% at 96 kHz, 0.58% at 192 kHz (`build/LustreAirBench`). Oversampling
-takes 0.05 to 0.07% of that. The second model took 1.11% without oversampling.
+takes 0.05 to 0.07% of that. The plugin's whole engine takes 0.60, 0.68 and 0.63%. The second model took 1.11% without oversampling.
 
 ## One model or two?
 
@@ -100,4 +100,5 @@ differs. One frame of each was recorded, so this may be these two units and not 
 ![Prediction](figures/air_prediction.png)
 
 With bands 1 and 2 off, the model predicts a dip of 4 to 5 dB near 1.2 to 1.3 kHz on sines: below its corner, band 3's filter turns the phase
-so far that it subtracts from the main path. **Nobody recorded modified hardware, so this isn't a measurement.**
+so far that it subtracts from the main path. **Nobody recorded modified hardware, so this isn't a measurement.** The plugin's Air mode keeps the dip. There, relative to the main path, it is 4 dB for quiet
+and 2 dB for loud sines, and the lift for quiet sines is 8 dB at 3 kHz, 12 dB at 5 kHz and 16 dB at 12 kHz.

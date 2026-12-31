@@ -1,0 +1,145 @@
+// SPDX-FileCopyrightText: 2026 Holtackers
+// SPDX-License-Identifier: AGPL-3.0-only
+#include "dsp/Engine.h"
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <limits>
+#include <random>
+
+using namespace lustre::air;
+using Catch::Matchers::WithinAbs;
+namespace
+{
+using Sound = std::vector<float>;
+double gain (double decibels) { return std::pow (10.0, decibels / 20); }
+Sound sine (double hz, double dbfs, double seconds, double fs = 48000)
+{
+    Sound x (size_t (seconds * fs)); for (size_t i = 0; i < x.size(); ++i) x[i] = float (gain (dbfs) * std::sin (2 * 3.141592653589793 * hz * double (i) / fs));
+    return x;
+}
+Sound noise (double dbfs, size_t n, unsigned seed = 1)
+{
+    std::mt19937 random (seed); std::normal_distribution<float> d (0, float (gain (dbfs))); Sound x (n); for (auto& v : x) v = d (random); return x;
+}
+double level (const Sound& x, double last = 0.1) // dB RMS of the end
+{
+    const size_t n = size_t (last * double (x.size())); double s = 0; for (size_t i = x.size() - n; i < x.size(); ++i) s += double (x[i]) * double (x[i]);
+    return 10 * std::log10 (s / double (n));
+}
+void run (Engine& e, Sound& l, Sound* r = nullptr, int block = 100)
+{
+    for (size_t i = 0; i < l.size(); i += size_t (block))
+    {
+        float* io[2] { &l[i], r ? &(*r)[i] : nullptr }; e.process (io, r ? 2 : 1, int (std::min (size_t (block), l.size() - i)));
+    }
+}
+Engine make (const Engine::Controls& c, double fs = 48000) { Engine e; e.set (c); e.prepare (fs); return e; }
+double gainDb (const Engine::Controls& c, double hz, double dbfs) { auto e = make (c); auto x = sine (hz, dbfs, 1); const double in = level (x); run (e, x); return level (x) - in; }
+}
+
+TEST_CASE ("Full at 100 % is exactly the tested model, whatever the block size")
+{
+    const int model = GENERATE (0, 1), block = GENERATE (1, 37, 256, 1000); const double fs = GENERATE (44100.0, 96000.0, 192000.0);
+    const auto& p = model == 0 ? fitted362 : fitted363; const auto x = noise (-30, 6000);
+
+    auto e = make ({ .model = model }, fs); auto y = x; run (e, y, nullptr, block);
+
+    const int factor = Oversampler::factorFor (fs), n = int (x.size()); Oversampler o; o.prepare (factor, n); Encoder reference; reference.prepare (fs * factor, p);
+    float* fast = o.up (x.data(), n); for (int i = 0; i < factor * n; ++i) fast[i] = float (reference.process (double (fast[i]), { 1, 1, 1, 1 }) / p.mainGain);
+    Sound expected (x.size()); o.down (expected.data(), n);
+    float worst = 0; for (size_t i = 0; i < x.size(); ++i) worst = std::max (worst, std::abs (y[i] - expected[i]));
+    CAPTURE (model, block, fs); CHECK (worst < 1e-6f);
+}
+
+TEST_CASE ("Amount 0 returns the input at 0 dB")
+{
+    for (const int model : { 0, 1 }) for (const double hz : { 100.0, 1000.0, 5000.0 })
+        for (const double dbfs : { -50.0, -6.0 }) CHECK_THAT (gainDb ({ .model = model, .amount = 0 }, hz, dbfs), WithinAbs (0, 0.2)); // the input's roll-off takes 0.14 dB at 5 kHz
+}
+
+TEST_CASE ("Air leaves the lows alone and lifts quiet highs more than loud ones")
+{
+    for (const int model : { 0, 1 })
+    {
+        const Engine::Controls air { .air = true, .model = model };
+        CHECK_THAT (gainDb (air, 100, -50), WithinAbs (0, 0.1));
+        CHECK (gainDb (air, 12000, -50) > 10); CHECK (gainDb (air, 12000, -50) > gainDb (air, 12000, -15) + 6);
+    }
+}
+
+TEST_CASE ("Half the amount adds half of the band signals")
+{
+    // 40 Hz lies in band 1 almost in phase with the main path, so the amplitudes add up. Quiet, the gain cells stand still.
+    const double full = gain (gainDb ({}, 40, -70)) - 1, half = gain (gainDb ({ .amount = 0.5 }, 40, -70)) - 1;
+    CHECK_THAT (half / full, WithinAbs (0.5, 0.03));
+}
+
+TEST_CASE ("Calibration moves the level at which the model works, not the level that comes out")
+{
+    const double db = GENERATE (-12.0, 12.0);
+    CHECK_THAT (gainDb ({ .calibration = gain (db) }, 5000, -30), WithinAbs (gainDb ({}, 5000, -30 + db), 0.01));
+}
+
+TEST_CASE ("Output changes the level by what it says")
+{
+    CHECK_THAT (gainDb ({ .output = gain (-9) }, 1000, -30) - gainDb ({}, 1000, -30), WithinAbs (-9, 0.001));
+}
+
+TEST_CASE ("Sound comes out as late as latency() says, and bypass is the input that much later")
+{
+    const double fs = GENERATE (44100.0, 48000.0, 88200.0, 96000.0, 176400.0, 192000.0); CAPTURE (fs);
+    auto e = make ({ .amount = 0 }, fs); const auto late = size_t (e.latency()); CHECK (late == (fs < 50e3 ? 72u : fs < 100e3 ? 64u : 0u));
+    Sound x (1000); x[300] = 1; run (e, x); size_t peak = 0; for (size_t i = 0; i < x.size(); ++i) if (std::abs (x[i]) > std::abs (x[peak])) peak = i;
+    CHECK (peak >= 300 + late); CHECK (double (peak - 300 - late) / fs < 6e-6); // the input's roll-off adds 1 / (2 pi 35 kHz) = 4.5 us, one sample at the highest rates
+
+    auto b = make ({ .output = 2, .bypass = true }, fs); const auto in = noise (-20, 5000); auto out = in; run (b, out);
+    bool same = true; for (size_t i = late; i < in.size(); ++i) same &= out[i] == in[i - late];
+    CHECK (same);
+}
+
+TEST_CASE ("Channels don't touch each other, and mono is the same as one of two")
+{
+    const auto a = noise (-20, 20000, 1), b = noise (-45, 20000, 2); auto l = a, r = b, m = b;
+    auto two = make ({}), one = make ({}); run (two, l, &r); run (one, m);
+    CHECK (r == m); CHECK (l != r);
+}
+
+TEST_CASE ("Moving a control doesn't click")
+{
+    // A 200 Hz sine has nothing above 6 kHz, so what a steep difference filter lets through is the click.
+    struct Move { const char* name; Engine::Controls from, to; };
+    const auto m = GENERATE (Move { "mode", {}, { .air = true } }, Move { "model", {}, { .model = 1 } }, Move { "amount", {}, { .amount = 0 } },
+                             Move { "calibration", {}, { .calibration = 8 } }, Move { "output", {}, { .output = 0.1 } }, Move { "bypass", {}, { .bypass = true } });
+    auto e = make (m.from); auto x = sine (200, -30, 2); Sound first (x.begin(), x.begin() + 48000), second (x.begin() + 48000, x.end());
+    run (e, first); e.set (m.to); run (e, second); x = first; x.insert (x.end(), second.begin(), second.end());
+    double worst = 0; for (size_t i = 24000; i + 6 < x.size(); ++i) // sixth difference
+        worst = std::max (worst, std::abs (double (x[i]) - 6 * double (x[i + 1]) + 15 * double (x[i + 2]) - 20 * double (x[i + 3]) + 15 * double (x[i + 4]) - 6 * double (x[i + 5]) + double (x[i + 6])));
+    CAPTURE (m.name); CHECK (20 * std::log10 (worst / 64) < -80); // 64: the filter's gain at half the sample rate. Without smoothing these changes measure -44 to -75
+
+    auto settled = make (m.to); auto y = sine (200, -30, 2); run (settled, y); // and it ends where that setting belongs
+    CHECK_THAT (level (x), WithinAbs (level (y), 0.02));
+}
+
+TEST_CASE ("The controls can change in the middle of a change of model")
+{
+    auto e = make ({}); auto x = noise (-30, 48000);
+    for (size_t i = 0; i + 100 <= x.size(); i += 100) { float* io[] { &x[i] }; e.set ({ .air = i % 700 == 0, .model = int (i / 3000) % 2, .amount = double (i % 1100) / 1100 }); e.process (io, 1, 100); }
+    for (const float v : x) REQUIRE (std::abs (v) < 1);
+}
+
+TEST_CASE ("Bad samples don't stay")
+{
+    auto e = make ({ .calibration = 16 }); Sound x (4800); const float bad[] { std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity(), 1e30f, -1e30f };
+    for (size_t i = 0; i < x.size(); ++i) x[i] = bad[i % 4];
+    run (e, x); for (const float v : x) REQUIRE (std::isfinite (v));
+    auto after = sine (1000, -30, 4); run (e, after);
+    CHECK_THAT (level (after, 0.02), WithinAbs (-33.01 + gainDb ({ .calibration = 16 }, 1000, -30), 0.05));
+}
+
+TEST_CASE ("reset() forgets the sound and keeps the controls")
+{
+    const Engine::Controls c { .air = true, .model = 1, .amount = 0.7 }; auto used = make ({}), fresh = make (c);
+    auto x = noise (-10, 9000); run (used, x); used.set (c); used.reset();
+    auto a = noise (-30, 9000, 3), b = a; run (used, a); run (fresh, b); CHECK (a == b);
+}

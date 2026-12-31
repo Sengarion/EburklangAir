@@ -4,7 +4,9 @@
 Source/dsp/Encoder.h          the model: header-only C++20, no framework, no allocation
 Source/dsp/Oversampler.h      2x and 4x, linear phase
 Source/dsp/FittedConstants.h  GENERATED from tools/fit/params
-Tests/dsp/                    Catch2 tests
+Source/dsp/Engine.h           all the plugin does to the sound, without a plugin framework
+Source/plugin/                VST3 and CLAP shell: parameters, saved state, the host's plain list of controls
+Tests/dsp/, Tests/plugin/     Catch2 tests; the first without JUCE
 tools/dataset/                download script and checksums
 tools/measurement/            calibration, settled gain, attack and recovery
 tools/fit/                    fitting; runs the C++ model through capi.cpp
@@ -34,6 +36,20 @@ With input x after the coupling high-pass and the input roll-off, band signals b
 - Every smoothing step moves part of the way to its target, so it can't overshoot at any rate.
 - Silence in gives exact silence out.
 - No `-ffast-math`.
+
+## Plugin
+
+`Engine` runs input → oversampling → calibration gain → encoder → the same gain taken out → downsampling → output gain → bypass.
+
+- **Level:** the main path's fitted gain (-0.6 dB in the 362, -0.5 dB in the 363) is taken out, so Amount 0 is 0 dB and both models agree. Otherwise
+  Full at 100% is exactly the tested model; a test compares them.
+- **Amount** scales u₁…u₄ and Mode sets u₁ = u₂ = 0. The compressors keep working in all bands, so neither needs a separate dry path or clicks.
+- **Calibration** acts at the oversampled rate, sample by sample, so it cancels while it moves.
+- **Changing Model** runs both for 0.3 s: the new one settles unheard for 0.25 s and fades in over 0.05 s. Other controls take 20 ms.
+- **Channels** are independent, as in the hardware. There is no stereo link, automatic gain, Presence or Silk mode yet.
+- **Input** that isn't a number becomes silence, and is limited to 60 dB over full scale. Processing never allocates memory; a test counts.
+- The CLAP wrapper tells the host that loading succeeded even when the data was damaged. The settings then stay as they were. clap-validator
+  warns about this.
 
 ## Sample rate
 

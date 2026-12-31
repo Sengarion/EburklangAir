@@ -1,0 +1,95 @@
+// SPDX-FileCopyrightText: 2026 Holtackers
+// SPDX-License-Identifier: AGPL-3.0-only
+// What the sound should be is tested in Tests/dsp. This is about the shell: parameters, state, buses, delay, memory.
+#include "plugin/Processor.h"
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+#include <cstdlib>
+#include <new>
+#include <random>
+
+static std::atomic<bool> counting { false };
+static std::atomic<int> allocations { 0 };
+void* operator new (std::size_t n) { if (counting) ++allocations; if (void* p = std::malloc (n ? n : 1)) return p; throw std::bad_alloc(); }
+void* operator new[] (std::size_t n) { return operator new (n); }
+void operator delete (void* p) noexcept { if (counting) ++allocations; std::free (p); }
+void operator delete[] (void* p) noexcept { operator delete (p); }
+void operator delete (void* p, std::size_t) noexcept { operator delete (p); }
+void operator delete[] (void* p, std::size_t) noexcept { operator delete (p); }
+
+namespace
+{
+using Audio = juce::AudioBuffer<float>;
+Audio noise (int channels, int length)
+{
+    std::mt19937 random (1); std::normal_distribution<float> d (0, 0.03f); Audio a (channels, length);
+    for (int c = 0; c < channels; ++c) for (int i = 0; i < length; ++i) a.setSample (c, i, d (random));
+    return a;
+}
+void set (LustreAirProcessor& p, const char* id, float value) { auto* q = p.parameters.getParameter (id); q->setValueNotifyingHost (q->convertTo0to1 (value)); }
+void process (LustreAirProcessor& p, Audio& a, int block)
+{
+    juce::MidiBuffer midi;
+    for (int i = 0; i < a.getNumSamples(); i += block)
+    {
+        Audio part (a.getArrayOfWritePointers(), a.getNumChannels(), i, std::min (block, a.getNumSamples() - i)); p.processBlock (part, midi);
+    }
+}
+void start (LustreAirProcessor& p, int channels, double fs, int block)
+{
+    p.setPlayConfigDetails (channels, channels, fs, block); p.prepareToPlay (fs, block);
+}
+bool same (const Audio& a, const Audio& b)
+{
+    for (int c = 0; c < a.getNumChannels(); ++c) for (int i = 0; i < a.getNumSamples(); ++i) if (! juce::exactlyEqual (a.getSample (c, i), b.getSample (c, i))) return false;
+    return true;
+}
+}
+
+TEST_CASE ("Every control reaches the engine")
+{
+    lustre::air::Engine::Controls c; const char* id = GENERATE ("defaults", "mode", "model", "amount", "calibration", "output", "bypass");
+    LustreAirProcessor p; const juce::String name (id); CAPTURE (id);
+    if (name == "mode") { set (p, id, 1); c.air = true; }
+    if (name == "model") { set (p, id, 1); c.model = 1; }
+    if (name == "amount") { set (p, id, 50); c.amount = 0.5; }
+    if (name == "calibration") { set (p, id, -24); c.calibration = std::pow (10.0, -24 / 20.0); }
+    if (name == "output") { set (p, id, 24); c.output = std::pow (10.0, 24 / 20.0); }
+    if (name == "bypass") { set (p, id, 1); c.bypass = true; }
+    auto a = noise (2, 5000), b = a; start (p, 2, 48000, 128); process (p, a, 128);
+    lustre::air::Engine e; e.set (c); e.prepare (48000); e.process (b.getArrayOfWritePointers(), 2, 5000);
+    CHECK (same (a, b));
+}
+
+TEST_CASE ("The host gets the delay and the bypass switch")
+{
+    LustreAirProcessor p; start (p, 2, 48000, 512); CHECK (p.getLatencySamples() == 72); start (p, 2, 96000, 512); CHECK (p.getLatencySamples() == 64);
+    start (p, 2, 192000, 512); CHECK (p.getLatencySamples() == 0); CHECK (p.getBypassParameter() == p.parameters.getParameter ("bypass"));
+}
+
+TEST_CASE ("Mono and stereo only, with as many channels out as in")
+{
+    LustreAirProcessor p; using Set = juce::AudioChannelSet; const auto ok = [&] (Set in, Set out) { juce::AudioProcessor::BusesLayout l; l.inputBuses.add (in); l.outputBuses.add (out); return p.checkBusesLayoutSupported (l); };
+    CHECK (ok (Set::mono(), Set::mono())); CHECK (ok (Set::stereo(), Set::stereo())); CHECK_FALSE (ok (Set::mono(), Set::stereo())); CHECK_FALSE (ok (Set::create5point1(), Set::create5point1()));
+    auto a = noise (1, 2000); start (p, 1, 48000, 64); process (p, a, 64); CHECK (a.getMagnitude (0, 2000) > 0.01f);
+}
+
+TEST_CASE ("Saved settings come back, and foreign data changes nothing")
+{
+    LustreAirProcessor a, b; const std::pair<const char*, float> values[] { { "mode", 1 }, { "model", 1 }, { "amount", 37.5f }, { "calibration", 6 }, { "output", -3 }, { "bypass", 1 } };
+    for (const auto& [id, v] : values) set (a, id, v);
+    juce::MemoryBlock data; a.getStateInformation (data); b.setStateInformation (data.getData(), int (data.getSize()));
+    const auto check = [&] { for (const auto& [id, v] : values) { CAPTURE (id); CHECK (std::abs (b.parameters.getRawParameterValue (id)->load() - v) < 1e-3f); } };
+    check(); const char junk[] = "not a saved state"; b.setStateInformation (junk, sizeof junk); b.setStateInformation (nullptr, 0); check();
+}
+
+TEST_CASE ("Processing asks for no memory, whatever the block size and while controls move")
+{
+    const int block = GENERATE (1, 63, 512, 5000); LustreAirProcessor p; start (p, 2, 48000, 512); juce::MidiBuffer midi; auto a = noise (2, block);
+    for (int i = 0; i < 40; ++i)
+    {
+        set (p, "mode", float (i / 3 % 2)); set (p, "model", float (i / 10 % 2)); set (p, "amount", float (i)); set (p, "calibration", float (i % 24)); set (p, "bypass", float (i / 7 % 2));
+        counting = true; p.processBlock (a, midi); counting = false;
+    }
+    CHECK (allocations == 0);
+}

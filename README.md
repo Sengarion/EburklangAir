@@ -3,7 +3,16 @@
 Working title. A free, open-source dynamic high-frequency enhancement processor in C++20, modelled on a classic four-band
 noise reduction encoder that engineers used without its decoder to add air to vocals.
 
-**There is no plugin yet.** This is a first offline model with its tests, measuring and fitting tools. A VST3 and CLAP plugin is planned.
+**Early plugin, VST3 and CLAP, no release yet.** It has no interface of its own: the host shows a plain list of controls. Names, ranges and saved settings can still change.
+
+| Control | What it does |
+|---|---|
+| Mode | Full: all four bands, as the hardware. Air: only the two high bands. Nobody recorded hardware modified that way, so Air is a prediction |
+| Model | Vintage or Modern: fitted to one unit of each of two generations. They differ little |
+| Amount | how much of the band signals is added. At 0% the sound passes unprocessed, apart from a slight roll-off at the very top and bottom |
+| Calibration | level at which the compressors work, without changing the output level. Up: less lift. At 0 dB, +4 dBu is -12 dBFS RMS; for -18 dBFS set +6 |
+| Output | level at the end |
+| Bypass | the input, equally delayed |
 
 - **Structure and filters** from the original schematics: [Circuit](docs/CIRCUIT.md).
 - **Gain and timing** fitted to recordings of two units: [Measurements](docs/MEASUREMENTS.md).
@@ -11,7 +20,7 @@ noise reduction encoder that engineers used without its decoder to add air to vo
 
 ## Build and test
 
-You need CMake 3.22 or later, Ninja and Clang. The first configure downloads Catch2.
+You need CMake 3.22 or later, Ninja and Clang. The first configure downloads JUCE, the CLAP wrapper and Catch2. Only macOS has been tried.
 
 ```bash
 cmake -S . -B build -G Ninja
@@ -22,6 +31,9 @@ cmake --build build
 ```bash
 ctest --test-dir build
 ```
+
+The plugins end up in `build/Source/plugin/LustreAir_artefacts`. `-DLUSTREAIR_INSTALL=ON` also copies them to `~/Library/Audio/Plug-Ins`;
+`-DLUSTREAIR_BUILD_PLUGIN=OFF` builds only the model and its tests.
 
 Measuring and fitting need Python 3.12 with NumPy, SciPy, SoundFile, PyArrow and Matplotlib: [Methods](docs/MEASUREMENT_METHODOLOGY.md).
 

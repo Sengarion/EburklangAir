@@ -1,0 +1,115 @@
+// SPDX-FileCopyrightText: 2026 Holtackers
+// SPDX-License-Identifier: AGPL-3.0-only
+#pragma once
+#include "FittedConstants.h"
+#include "Oversampler.h"
+
+// Everything the plugin does to the sound, without a plugin framework: one or two channels, oversampling, the encoder,
+// controls that move without clicks, and a bypass with the same delay. Only prepare() allocates.
+namespace lustre::air
+{
+class Engine
+{
+public:
+    struct Controls
+    {
+        bool air = false;        // only bands 3 and 4 are added
+        int model = 0;           // 0: fitted362, 1: fitted363
+        double amount = 1;       // 0 to 1, how much of the band signals is added; 1 as the hardware
+        double calibration = 1;  // gain into the model, taken out again after it
+        double output = 1;       // gain at the end
+        bool bypass = false;
+    };
+    static constexpr int most = 256; // samples worked on in one go
+
+    void prepare (double fs)
+    {
+        factor = Oversampler::factorFor (fs);
+        for (int m = 0; m < 2; ++m) for (auto& e : encoders[m]) e.prepare (fs * factor, models[m]);
+        for (auto& o : over) o.prepare (factor, most);
+        for (auto& d : dry) d.assign (size_t (latency() + most), 0);
+        ramp = std::max (1, int (0.02 * fs)); settle = std::max (1, int (0.25 * fs)); fade = std::max (1, int (0.05 * fs));
+        reset();
+    }
+    // Forgets the sound so far; the controls jump to where they were going.
+    void reset() noexcept
+    {
+        for (auto& pair : encoders) for (auto& e : pair) e.reset();
+        for (auto& o : over) o.reset();
+        for (auto& d : dry) std::fill (d.begin(), d.end(), 0.0f);
+        for (auto* r : { &lows, &highs, &drive, &output, &bypass }) { r->value = r->goal; r->left = 0; }
+        model = wanted; moving = 0;
+    }
+    void set (const Controls& c) noexcept
+    {
+        lows.go (c.air ? 0 : c.amount, ramp); highs.go (c.amount, ramp);
+        drive.go (c.calibration, ramp); output.go (c.output, ramp); bypass.go (c.bypass ? 1 : 0, ramp);
+        wanted = c.model == 1 ? 1 : 0;
+    }
+    int latency() const noexcept { return over[0].latency(); }
+
+    void process (float* const* io, int channels, int count) noexcept // in place; one or two channels
+    {
+        for (int done = 0; done < count; done += most)
+        {
+            float* part[2] { io[0] + done, channels > 1 ? io[1] + done : nullptr }; const int n = std::min (most, count - done);
+            channels > 1 ? run<2> (part, n) : run<1> (part, n);
+        }
+    }
+
+private:
+    struct Ramp
+    {
+        double value = 0, goal = 0, step = 0; int left = 0;
+        void go (double to, int samples) noexcept { if (to < goal || to > goal) { goal = to; left = samples; step = (to - value) / samples; } }
+        double next() noexcept { if (left > 0) value = --left == 0 ? goal : value + step; return value; }
+    };
+
+    template <int channels> void run (float* const* io, int n) noexcept
+    {
+        float* fast[channels]; const size_t delay = size_t (latency()), count = size_t (n);
+        for (int c = 0; c < channels; ++c)
+        {
+            // Bad samples would stay in the filters forever. 60 dB over full scale is enough for anything else.
+            for (int i = 0; i < n; ++i) { const float x = io[c][i]; io[c][i] = std::isfinite (x) ? std::clamp (x, -1000.0f, 1000.0f) : 0.0f; }
+            std::memcpy (dry[c].data() + delay, io[c], count * sizeof (float));
+            fast[c] = over[c].up (io[c], n);
+        }
+        // A new model starts from silence, so it runs along unheard until its filters and gains have settled. Then it fades in.
+        if (moving == 0 && wanted != model) { for (auto& e : encoders[1 - model]) e.reset(); moving = settle + fade; }
+        for (int i = 0, j = 0; i < n; ++i)
+        {
+            const double lo = lows.next(), hi = highs.next(), in = drive.next(); const std::array<double, 4> use { lo, lo, hi, hi };
+            const double back = 1 / (in * models[model].mainGain); // the main path comes out at 0 dB with both models
+            if (moving == 0)
+                for (int k = 0; k < factor; ++k, ++j)
+                    for (int c = 0; c < channels; ++c) fast[c][j] = float (back * encoders[model][c].process (in * double (fast[c][j]), use));
+            else
+            {
+                const double w = std::min (1.0, double (--moving) / fade), next = 1 / (in * models[1 - model].mainGain);
+                for (int k = 0; k < factor; ++k, ++j)
+                    for (int c = 0; c < channels; ++c)
+                    {
+                        const double x = in * double (fast[c][j]);
+                        fast[c][j] = float (w * back * encoders[model][c].process (x, use) + (1 - w) * next * encoders[1 - model][c].process (x, use));
+                    }
+                if (moving == 0) model = 1 - model;
+            }
+        }
+        for (int c = 0; c < channels; ++c) over[c].down (io[c], n);
+        for (int i = 0; i < n; ++i)
+        {
+            const double gain = output.next(), b = bypass.next();
+            for (int c = 0; c < channels; ++c) io[c][i] = float ((1 - b) * gain * double (io[c][i]) + b * double (dry[c][size_t (i)]));
+        }
+        for (int c = 0; c < channels; ++c) std::memmove (dry[c].data(), dry[c].data() + count, delay * sizeof (float));
+    }
+
+    static constexpr Params models[2] { fitted362, fitted363 };
+    Encoder encoders[2][2]; // model, channel
+    Oversampler over[2];
+    std::vector<float> dry[2];
+    Ramp lows { 1, 1 }, highs { 1, 1 }, drive { 1, 1 }, output { 1, 1 }, bypass;
+    int factor = 1, ramp = 1, settle = 1, fade = 1, model = 0, wanted = 0, moving = 0;
+};
+}

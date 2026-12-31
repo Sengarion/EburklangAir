@@ -1,0 +1,72 @@
+// SPDX-FileCopyrightText: 2026 Holtackers
+// SPDX-License-Identifier: AGPL-3.0-only
+#include "Processor.h"
+
+static juce::AudioProcessorValueTreeState::ParameterLayout layout()
+{
+    using namespace juce;
+    const auto id = [] (const char* name) { return ParameterID { name, 1 }; };
+    const auto decibels = [] { return AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction ([] (float v, int) { return String (v, 1); }); };
+    AudioProcessorValueTreeState::ParameterLayout l;
+    l.add (std::make_unique<AudioParameterChoice> (id ("mode"), "Mode", StringArray { "Full", "Air" }, 0),
+           std::make_unique<AudioParameterChoice> (id ("model"), "Model", StringArray { "Vintage", "Modern" }, 0),
+           std::make_unique<AudioParameterFloat> (id ("amount"), "Amount", NormalisableRange<float> (0, 100, 0.1f), 100.0f,
+                AudioParameterFloatAttributes().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return String (v, 1); })),
+           std::make_unique<AudioParameterFloat> (id ("calibration"), "Calibration", NormalisableRange<float> (-24, 24, 0.1f), 0.0f, decibels()),
+           std::make_unique<AudioParameterFloat> (id ("output"), "Output", NormalisableRange<float> (-24, 24, 0.1f), 0.0f, decibels()),
+           std::make_unique<AudioParameterBool> (id ("bypass"), "Bypass", false));
+    return l;
+}
+
+LustreAirProcessor::LustreAirProcessor()
+    : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo()).withOutput ("Output", juce::AudioChannelSet::stereo())),
+      parameters (*this, nullptr, "LustreAirState", layout()),
+      mode (parameters.getRawParameterValue ("mode")), model (parameters.getRawParameterValue ("model")),
+      calibration (parameters.getRawParameterValue ("calibration")), amount (parameters.getRawParameterValue ("amount")),
+      output (parameters.getRawParameterValue ("output")), bypass (parameters.getRawParameterValue ("bypass"))
+{
+}
+
+lustre::air::Engine::Controls LustreAirProcessor::controls() const noexcept
+{
+    // 0 dB comes back from the host's 0-to-1 scale as a few millionths of a dB: make that exactly 1.
+    const auto gain = [] (float decibels) { return std::abs (decibels) < 1e-4f ? 1.0 : std::pow (10.0, double (decibels) / 20); };
+    return { .air = mode->load() > 0.5f, .model = model->load() > 0.5f ? 1 : 0, .amount = double (amount->load()) / 100,
+             .calibration = gain (calibration->load()), .output = gain (output->load()), .bypass = bypass->load() > 0.5f };
+}
+
+void LustreAirProcessor::prepareToPlay (double sampleRate, int)
+{
+    engine.set (controls()); engine.prepare (sampleRate); setLatencySamples (engine.latency());
+}
+
+bool LustreAirProcessor::isBusesLayoutSupported (const BusesLayout& l) const
+{
+    const auto in = l.getMainInputChannelSet(); return in == l.getMainOutputChannelSet() && (in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo());
+}
+
+void LustreAirProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer&)
+{
+    const juce::ScopedNoDenormals noDenormals;
+    const int channels = std::min (audio.getNumChannels(), getTotalNumInputChannels());
+    engine.set (controls());
+    if (channels > 0) engine.process (audio.getArrayOfWritePointers(), std::min (channels, 2), audio.getNumSamples());
+}
+
+juce::AudioProcessorEditor* LustreAirProcessor::createEditor() { return new juce::GenericAudioProcessorEditor (*this); }
+
+void LustreAirProcessor::getStateInformation (juce::MemoryBlock& data)
+{
+    if (const auto xml = parameters.copyState().createXml()) copyXmlToBinary (*xml, data);
+}
+
+void LustreAirProcessor::setStateInformation (const void* data, int size)
+{
+    if (const auto xml = getXmlFromBinary (data, size); xml != nullptr && xml->hasTagName (parameters.state.getType()))
+    {
+        parameters.replaceState (juce::ValueTree::fromXml (*xml));
+        updateHostDisplay (ChangeDetails().withParameterInfoChanged (true)); // CLAP hosts read the new values only when told
+    }
+}
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new LustreAirProcessor(); }

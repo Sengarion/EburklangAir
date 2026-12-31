@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: 2026 Holtackers
+// SPDX-License-Identifier: AGPL-3.0-only
+#pragma once
+#include "dsp/Engine.h"
+#include <juce_audio_processors/juce_audio_processors.h>
+
+// The plugin around lustre::air::Engine: parameters, saved state, and the host's own list of controls as an interface.
+class LustreAirProcessor : public juce::AudioProcessor
+{
+public:
+    LustreAirProcessor();
+    void prepareToPlay (double sampleRate, int) override;
+    void releaseResources() override {}
+    void reset() override { engine.reset(); }
+    bool isBusesLayoutSupported (const BusesLayout&) const override;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    using AudioProcessor::processBlock;
+    juce::AudioProcessorParameter* getBypassParameter() const override { return parameters.getParameter ("bypass"); }
+
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+    const juce::String getName() const override { return JucePlugin_Name; }
+    bool acceptsMidi() const override { return false; }
+    bool producesMidi() const override { return false; }
+    double getTailLengthSeconds() const override { return 0; }
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram (int) override {}
+    const juce::String getProgramName (int) override { return {}; }
+    void changeProgramName (int, const juce::String&) override {}
+    void getStateInformation (juce::MemoryBlock&) override;
+    void setStateInformation (const void*, int) override;
+
+    juce::AudioProcessorValueTreeState parameters;
+
+private:
+    lustre::air::Engine::Controls controls() const noexcept;
+    lustre::air::Engine engine;
+    std::atomic<float> *mode, *model, *calibration, *amount, *output, *bypass;
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LustreAirProcessor)
+};
