@@ -1,4 +1,4 @@
-Lustre Air is a free, open-source plugin (VST3 and CLAP) that adds high frequencies depending on how loud they already are: quiet detail is lifted a lot, loud
+Orlume Air is a free, open-source plugin (VST3 and CLAP) that adds high frequencies depending on how loud they already are: quiet detail is lifted a lot, loud
 sounds hardly at all. It is modelled on the encoder of a classic four-band noise reduction unit, which engineers used without its decoder to add air to vocals.
 
 ![The panel in Air mode](../figures/panel.jpg)

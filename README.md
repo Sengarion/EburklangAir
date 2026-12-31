@@ -1,4 +1,4 @@
-# Lustre Air
+# Orlume Air
 
 Working title. A free, open-source dynamic high-frequency enhancement processor in C++20, modelled on a classic four-band
 noise reduction encoder that engineers used without its decoder to add air to vocals.
@@ -48,8 +48,8 @@ cmake --build build
 ctest --test-dir build
 ```
 
-The plugins end up in `build/Source/plugin/LustreAir_artefacts`. `-DLUSTREAIR_INSTALL=ON` also copies them to `~/Library/Audio/Plug-Ins`;
-`-DLUSTREAIR_BUILD_PLUGIN=OFF` builds only the model and its tests.
+The plugins end up in `build/Source/plugin/OrlumeAir_artefacts`. `-DORLUMEAIR_INSTALL=ON` also copies them to `~/Library/Audio/Plug-Ins`;
+`-DORLUMEAIR_BUILD_PLUGIN=OFF` builds only the model and its tests.
 
 Measuring and fitting need Python 3.12 with NumPy, SciPy, SoundFile, PyArrow and Matplotlib: [Methods](docs/MEASUREMENT_METHODOLOGY.md).
 
