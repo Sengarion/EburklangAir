@@ -59,6 +59,11 @@ With input x after the coupling high-pass and the input roll-off, band signals b
 - **Auto gain** compares the weighted power of input and output over up to 1.5 s, both channels together, and moves its gain with 0.75 s once settled. After a change of
   setting it starts from the last 0.2 s. Below -70 dB it holds, within ±24 dB it corrects. It depends on what was played before, so two renders can differ.
 - **Input** that isn't a number becomes silence, and is limited to 60 dB over full scale. Processing never allocates memory; a test counts.
+- **After a restart** the controls jump to the settings that arrive before the first sound. Hosts clear the plugin when playback or a render starts and send the
+  settings along with the first block; gliding to them would start every render with the old ones.
+- **Steps in automation** land on the exact sample in CLAP. JUCE's VST3 layer applies them once per block, so up to one block early (10 ms at 512 samples).
+- **With the host's sound device closed**, a change made from the host reaches the plugin only with the next audio. Saving before that keeps the old value. This comes
+  from the VST3 and CLAP layers.
 - The CLAP wrapper tells the host that loading succeeded even when the data was damaged. The settings then stay as they were. clap-validator
   warns about this.
 

@@ -147,6 +147,23 @@ The lowest value is -0.1 dB. Not compared with hardware or judged by ear either.
 | Air, Dual Mono | 4.2 | 7.3 | 11.2 |
 | Any, Stereo | 6.0 | 12.0 | 20.0 |
 
+## In REAPER
+
+REAPER 7.86 on macOS, VST3 and CLAP, 2026-12-31. Renders of noise with level jumps, compared with the engine run outside the host.
+
+| Render | Difference, dB against the signal |
+|---|---|
+| Seven settings, saved and reopened, mono recording, 44.1 and 96 kHz | -140 or lower |
+| 192 kHz | -128 |
+| Bypassed, against the same recording upside down on a second track | nothing left |
+| Glides of Amount, Calibration and Output by automation | -45 to -57: the host sends steps |
+| Steps of Mode, Model and Bypass by automation, CLAP | -217 or lower |
+| The same, VST3 | -38 to -66: up to one block early |
+
+Rendering twice gives the same file, also after reopening the project (without auto gain). With the sound device running: changes survive saving, undo, redo, copying and
+taking the plugin offline; the controls follow automation, and moves are written as automation. Before the fix of the restart, the first 20 to 300 ms
+of a render still used the old settings.
+
 ## Mid/Side, calculated: lift of middle and side, dB
 
 8 kHz sines, the middle at -20 dBFS peak, the side 12 dB lower, 362 model, Amount 100%.

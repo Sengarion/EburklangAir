@@ -40,14 +40,14 @@ public:
         match.prepare (fs); ramp = std::max (1, int (0.02 * fs)); settle = std::max (1, int (0.25 * fs)); fade = std::max (1, int (0.05 * fs));
         reset();
     }
-    // Forgets the sound so far; the controls jump to where they were going.
+    // Forgets the sound so far. The controls jump to where they were going, and to any set() before the next sound: hosts send the settings
+    // along with the first block.
     void reset() noexcept
     {
         for (auto& pair : encoders) for (auto& e : pair) e.reset();
         for (auto& o : over) o.reset();
         for (auto& d : dry) std::fill (d.begin(), d.end(), 0.0f);
-        for (auto* r : { &lows, &band3, &band4, &filled, &amounts[0], &amounts[1], &drive, &output, &tie, &sum, &turn, &bypass }) { r->value = r->goal; r->left = 0; }
-        model = wanted; moving = 0; copy.value = copy.goal = sum.goal; copy.left = 0; match.reset(); matching = matched;
+        arrive(); fresh = true;
     }
     void set (const Controls& c) noexcept
     {
@@ -58,11 +58,13 @@ public:
         wanted = c.model == 1 ? 1 : 0; matched = c.autoGain;
         const std::array now { double (c.mode), double (c.channels), double (wanted), c.amount, ms ? c.side : 0, c.calibration };
         if (now != last) { last = now; match.changed(); }
+        if (fresh) arrive();
     }
     int latency() const noexcept { return over[0].latency(); }
 
     void process (float* const* io, int channels, int count) noexcept // in place; one or two channels
     {
+        if (count > 0) fresh = false;
         for (int done = 0; done < count; done += most)
         {
             float* part[2] { io[0] + done, channels > 1 ? io[1] + done : nullptr }; const int n = std::min (most, count - done);
@@ -71,6 +73,11 @@ public:
     }
 
 private:
+    void arrive() noexcept
+    {
+        for (auto* r : { &lows, &band3, &band4, &filled, &amounts[0], &amounts[1], &drive, &output, &tie, &sum, &turn, &bypass }) { r->value = r->goal; r->left = 0; }
+        model = wanted; moving = 0; copy.value = copy.goal = sum.goal; copy.left = 0; match.reset(); matching = matched;
+    }
     struct Ramp
     {
         double value = 0, goal = 0, step = 0; int left = 0;
@@ -157,6 +164,7 @@ private:
     std::vector<float> dry[2];
     Ramp lows { 1, 1 }, band3 { 1, 1 }, band4 { 1, 1 }, filled, amounts[2] { { 1, 1 }, { 1, 1 } }, drive { 1, 1 }, output { 1, 1 }, tie { 1, 1 }, sum, copy, turn, bypass;
     AutoGain match; bool matched = false, matching = false; // wanted; at work
+    bool fresh = true; // no sound since the last reset()
     std::array<double, 6> last {};
     int factor = 1, ramp = 1, settle = 1, fade = 1, model = 0, wanted = 0, moving = 0;
 };

@@ -266,6 +266,17 @@ TEST_CASE ("reset() forgets the sound and keeps the controls")
     auto a = noise (-30, 9000, 3), b = a; run (used, a); run (fresh, b); CHECK (a == b);
 }
 
+TEST_CASE ("Controls that arrive after a restart, but before any sound, count from the first sample")
+{
+    // Hosts clear the plugin when playback or a render starts, and send the settings along with the first block.
+    const Engine::Controls old { .mode = Engine::Mode::silk, .channels = Engine::Channels::mono, .model = 1, .amount = 0.2, .calibration = 4, .output = 0.5, .bypass = true };
+    const Engine::Controls now { .mode = Engine::Mode::airSmooth, .channels = Engine::Channels::midSide, .amount = 0.9, .side = 0.3, .calibration = 0.5, .output = 2, .autoGain = true };
+    const auto l = noise (-20, 24000), r = noise (-26, 24000, 2); auto a = l, b = r, c = l, d = r, f = l, g = r;
+    auto expected = make (now); run (expected, a, &b);
+    auto first = make (old); first.set (now); run (first, c, &d); CHECK (a == c); CHECK (b == d);
+    auto again = make (old); Sound x = l, y = r; run (again, x, &y); again.reset(); again.set (now); run (again, f, &g); CHECK (a == f); CHECK (b == g);
+}
+
 TEST_CASE ("The loudness weighting is the one in ITU-R BS.1770")
 {
     Weighting w; w.prepare (48000); // the standard's own numbers, for 48 kHz
