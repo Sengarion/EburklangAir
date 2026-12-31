@@ -22,9 +22,9 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout()
     return l;
 }
 
-LustreAirProcessor::LustreAirProcessor()
+OrlumeAirProcessor::OrlumeAirProcessor()
     : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo()).withOutput ("Output", juce::AudioChannelSet::stereo())),
-      parameters (*this, nullptr, "LustreAirState", layout()),
+      parameters (*this, nullptr, "OrlumeAirState", layout()),
       mode (parameters.getRawParameterValue ("mode")), model (parameters.getRawParameterValue ("model")),
       calibration (parameters.getRawParameterValue ("calibration")), amount (parameters.getRawParameterValue ("amount")),
       output (parameters.getRawParameterValue ("output")), channels (parameters.getRawParameterValue ("channels")), side (parameters.getRawParameterValue ("side")), autoGain (parameters.getRawParameterValue ("autogain")), difference (parameters.getRawParameterValue ("difference")), bypass (parameters.getRawParameterValue ("bypass"))
@@ -32,26 +32,26 @@ LustreAirProcessor::LustreAirProcessor()
     show (2);
 }
 
-lustre::air::Engine::Controls LustreAirProcessor::controls() const noexcept
+orlumeair::air::Engine::Controls OrlumeAirProcessor::controls() const noexcept
 {
     // 0 dB comes back from the host's 0-to-1 scale as a few millionths of a dB: make that exactly 1.
     const auto gain = [] (float decibels) { return std::abs (decibels) < 1e-4f ? 1.0 : std::pow (10.0, double (decibels) / 20); };
-    using E = lustre::air::Engine; const auto choice = [] (const std::atomic<float>* p, int last) { return std::clamp (juce::roundToInt (p->load()), 0, last); };
+    using E = orlumeair::air::Engine; const auto choice = [] (const std::atomic<float>* p, int last) { return std::clamp (juce::roundToInt (p->load()), 0, last); };
     return { .mode = E::Mode (choice (mode, 4)), .channels = E::Channels (choice (channels, 3)), .model = model->load() > 0.5f ? 1 : 0, .amount = double (amount->load()) / 100, .side = double (side->load()) / 100,
              .calibration = gain (calibration->load()), .output = gain (output->load()), .autoGain = autoGain->load() > 0.5f, .difference = difference->load() > 0.5f, .bypass = bypass->load() > 0.5f };
 }
 
-void LustreAirProcessor::prepareToPlay (double sampleRate, int)
+void OrlumeAirProcessor::prepareToPlay (double sampleRate, int)
 {
     engine.set (controls()); engine.prepare (sampleRate); setLatencySamples (engine.latency()); show (2);
 }
 
-bool LustreAirProcessor::isBusesLayoutSupported (const BusesLayout& l) const
+bool OrlumeAirProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 {
     const auto in = l.getMainInputChannelSet(); return in == l.getMainOutputChannelSet() && (in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo());
 }
 
-void LustreAirProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer&)
+void OrlumeAirProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer&)
 {
     const juce::ScopedNoDenormals noDenormals;
     const int count = std::min ({ audio.getNumChannels(), getTotalNumInputChannels(), 2 });
@@ -59,27 +59,27 @@ void LustreAirProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Mi
     if (count > 0) { engine.process (audio.getArrayOfWritePointers(), count, audio.getNumSamples()); show (count); ++blockCount; }
 }
 
-void LustreAirProcessor::show (int channelCount) noexcept
+void OrlumeAirProcessor::show (int channelCount) noexcept
 {
     const auto v = engine.view(); seenModel = v.model;
     for (size_t c = 0; c < 2; ++c) for (size_t b = 0; b < 4; ++b) seen[c][b].store (float (v.gains[channelCount == 2 ? c : 0][b]), std::memory_order_relaxed);
 }
 
-lustre::air::Engine::View LustreAirProcessor::shown() const noexcept
+orlumeair::air::Engine::View OrlumeAirProcessor::shown() const noexcept
 {
-    lustre::air::Engine::View v; v.model = seenModel;
+    orlumeair::air::Engine::View v; v.model = seenModel;
     for (size_t c = 0; c < 2; ++c) for (size_t b = 0; b < 4; ++b) v.gains[c][b] = double (seen[c][b].load (std::memory_order_relaxed));
     return v;
 }
 
-juce::AudioProcessorEditor* LustreAirProcessor::createEditor() { return new LustreAirEditor (*this); }
+juce::AudioProcessorEditor* OrlumeAirProcessor::createEditor() { return new OrlumeAirEditor (*this); }
 
-void LustreAirProcessor::getStateInformation (juce::MemoryBlock& data)
+void OrlumeAirProcessor::getStateInformation (juce::MemoryBlock& data)
 {
     if (const auto xml = parameters.copyState().createXml()) { xml->setAttribute ("editorWidth", editorWidth.load()); copyXmlToBinary (*xml, data); }
 }
 
-void LustreAirProcessor::setStateInformation (const void* data, int size)
+void OrlumeAirProcessor::setStateInformation (const void* data, int size)
 {
     if (const auto xml = getXmlFromBinary (data, size); xml != nullptr && xml->hasTagName (parameters.state.getType()))
     {
@@ -89,4 +89,4 @@ void LustreAirProcessor::setStateInformation (const void* data, int size)
     }
 }
 
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new LustreAirProcessor(); }
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new OrlumeAirProcessor(); }

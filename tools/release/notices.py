@@ -21,9 +21,9 @@ def text(folder):
 parts = [(p["name"], p["versionInfo"], p["licenseDeclared"], text(juce / p["sourceInfo"].split(" at ")[1].split(" in the JUCE")[0])) for p in sorted(found, key=lambda p: p["name"].lower()) if p["name"] not in LEFT_OUT]
 parts = [("clap-juce-extensions", "", "MIT", text(clap)), ("CLAP", "", "MIT", text(clap / "clap-libs/clap")), ("clap-helpers", "", "MIT", text(clap / "clap-libs/clap-helpers"))] + parts
 line = "=" * 100
-out = f"""Lustre Air: software by others in the plugin
+out = f"""Orlume Air: software by others in the plugin
 
-Lustre Air itself is free software under the GNU Affero General Public License, version 3 (LICENSE.md).
+Orlume Air itself is free software under the GNU Affero General Public License, version 3 (LICENSE.md).
 It is built with JUCE {packages["SPDXRef-JUCE"]["versionInfo"]}, copyright (c) Raw Material Software Limited, used under the same licence: https://juce.com
 
 It also contains the software below, most of it as part of JUCE. Some of it may be left out of a

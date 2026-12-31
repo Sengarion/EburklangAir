@@ -9,7 +9,7 @@
 // Linear-phase oversampling to 176.4 kHz or more: 4x at 44.1 and 48 kHz, 2x at 88.2 and 96 kHz, nothing above.
 // Why that rate: docs/ARCHITECTURE.md. Half-band filters (windowed sinc, Kaiser), flat to 20 kHz; what they let through
 // of images and folded sound below 20 kHz is 90 dB down. One mono channel, no framework. Only prepare() allocates.
-namespace lustre::air
+namespace orlumeair::air
 {
 class HalfBand // one direction of a 2x stage
 {

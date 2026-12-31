@@ -1,6 +1,6 @@
-Lustre Air: software by others in the plugin
+Orlume Air: software by others in the plugin
 
-Lustre Air itself is free software under the GNU Affero General Public License, version 3 (LICENSE.md).
+Orlume Air itself is free software under the GNU Affero General Public License, version 3 (LICENSE.md).
 It is built with JUCE 9.0.5, copyright (c) Raw Material Software Limited, used under the same licence: https://juce.com
 
 It also contains the software below, most of it as part of JUCE. Some of it may be left out of a

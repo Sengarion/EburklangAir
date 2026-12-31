@@ -7,7 +7,7 @@
 
 // Everything the plugin does to the sound, without a plugin framework: one or two channels, oversampling, the encoder,
 // controls that move without clicks, and a bypass with the same delay. Only prepare() allocates.
-namespace lustre::air
+namespace orlumeair::air
 {
 class Engine
 {

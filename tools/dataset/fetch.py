@@ -17,7 +17,7 @@ import pyarrow.parquet as pq
 REPO = "datasets/bthomp23/Dolby_A_Dataset"
 REV = "46d650e85e9c07268791dd55794e53b2d17fc62e"
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-DATA = pathlib.Path(os.environ.get("LUSTRE_AIR_DATA", ROOT.parent / "LustreAir-data"))  # never inside the source tree
+DATA = pathlib.Path(os.environ.get("ORLUMEAIR_DATA", ROOT.parent / "OrlumeAir-data"))  # never inside the source tree
 RAW = DATA / "raw"
 MANIFEST = ROOT / "tools/dataset/manifest.json"
 

@@ -4,11 +4,11 @@
 #include "dsp/Engine.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 
-// The plugin around lustre::air::Engine: parameters, saved state, and what the interface (Editor.h) needs to know.
-class LustreAirProcessor : public juce::AudioProcessor
+// The plugin around orlumeair::air::Engine: parameters, saved state, and what the interface (Editor.h) needs to know.
+class OrlumeAirProcessor : public juce::AudioProcessor
 {
 public:
-    LustreAirProcessor();
+    OrlumeAirProcessor();
     void prepareToPlay (double sampleRate, int) override;
     void releaseResources() override {}
     void reset() override { engine.reset(); }
@@ -32,20 +32,20 @@ public:
     void setStateInformation (const void*, int) override;
 
     juce::AudioProcessorValueTreeState parameters;
-    lustre::air::Engine::Controls controls() const noexcept;
+    orlumeair::air::Engine::Controls controls() const noexcept;
 
     // For the interface, from any thread: the gains after the latest block, and how many blocks there have been. A read during a block may mix
     // two neighbouring blocks, which nobody can see.
-    lustre::air::Engine::View shown() const noexcept;
+    orlumeair::air::Engine::View shown() const noexcept;
     juce::uint32 blocks() const noexcept { return blockCount; }
     std::atomic<int> editorWidth { 1000 }; // saved with the settings
 
 private:
     void show (int channelCount) noexcept;
-    lustre::air::Engine engine;
+    orlumeair::air::Engine engine;
     std::array<std::array<std::atomic<float>, 4>, 2> seen {};
     std::atomic<int> seenModel { 0 };
     std::atomic<juce::uint32> blockCount { 0 };
     std::atomic<float> *mode, *model, *calibration, *amount, *output, *channels, *side, *autoGain, *difference, *bypass;
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LustreAirProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OrlumeAirProcessor)
 };

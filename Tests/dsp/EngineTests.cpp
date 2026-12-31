@@ -7,7 +7,7 @@
 #include <limits>
 #include <random>
 
-using namespace lustre::air;
+using namespace orlumeair::air;
 using Catch::Matchers::WithinAbs;
 namespace
 {

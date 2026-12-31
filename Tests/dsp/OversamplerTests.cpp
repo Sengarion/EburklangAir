@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <complex>
 
-using namespace lustre::air;
+using namespace orlumeair::air;
 using Catch::Matchers::WithinAbs;
 namespace
 {

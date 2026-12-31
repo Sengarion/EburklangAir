@@ -6,7 +6,7 @@
 #include <cmath>
 
 // Holds the output at the input's loudness, so that settings can be compared without the louder one winning. No framework, no allocation.
-namespace lustre::air
+namespace orlumeair::air
 {
 struct Biquad
 {

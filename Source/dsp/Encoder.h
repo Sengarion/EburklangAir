@@ -10,7 +10,7 @@
 // Filters, band construction and the resistors and capacitors of the control circuit come from the CAT 22 schematic;
 // everything in Params is fitted or measured. Part numbers in comments are band 4's.
 // One mono channel, no framework, no allocation. Run it at 176.4 kHz or more: detector, clipper and FETs are nonlinear.
-namespace lustre::air
+namespace orlumeair::air
 {
 struct Params
 {

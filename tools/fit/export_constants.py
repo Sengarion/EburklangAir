@@ -8,7 +8,7 @@ root = pathlib.Path(__file__).resolve().parents[2]; out = """// SPDX-FileCopyrig
 #pragma once
 #include "Encoder.h"
 
-namespace lustre::air
+namespace orlumeair::air
 {
 """
 for unit in ("362", "363"):

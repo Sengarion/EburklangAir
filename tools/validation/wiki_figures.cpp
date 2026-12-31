@@ -4,7 +4,7 @@
 #include "../../Source/dsp/Engine.h"
 #include <cstdio>
 #include <vector>
-using lustre::air::Engine;
+using orlumeair::air::Engine;
 static constexpr double fs = 48000, pi = 3.14159265358979323846;
 static double db (double g) { return 20 * std::log10 (g); }
 // The level of the sine of that frequency from sample a to b
