@@ -3,7 +3,7 @@
 Working title. A free, open-source dynamic high-frequency enhancement processor in C++20, modelled on a classic four-band
 noise reduction encoder that engineers used without its decoder to add air to vocals.
 
-**Early plugin, VST3 and CLAP, no release yet.** It has no interface of its own: the host shows a plain list of controls. Two [sketches](docs/design/interface_sketches.html) show where it may go. Names, ranges and saved settings can still change.
+**Early plugin, VST3 and CLAP, no release yet.** It has no interface of its own: the host shows a plain list of controls. [Sketches](docs/design/interface_sketches.html) show where it may go. Names, ranges and saved settings can still change.
 
 | Control | What it does |
 |---|---|
