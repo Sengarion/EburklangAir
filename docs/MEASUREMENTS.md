@@ -126,16 +126,24 @@ compared with hardware or judged by ear.
 
 The lowest value is -0.1 dB. Not compared with hardware or judged by ear either.
 
-## Stereo link, calculated: how far apart two channels come out, dB
+## Channels, calculated: how far apart two channels come out, dB
 
 5 kHz sines, the louder at -20 dBFS peak, 362 model.
 
-| Mode, link | in 6 | in 12 | in 20 |
+| Mode | in 6 | in 12 | in 20 |
 |---|---|---|---|
-| Full, 0% | 4.6 | 8.3 | 12.2 |
-| Full, 50% | 4.9 | 9.1 | 14.2 |
-| Full, 100% | 6.0 | 12.0 | 20.0 |
-| Air, 0% | 4.2 | 7.3 | 11.2 |
-| Air, 100% | 6.0 | 12.0 | 20.0 |
+| Full, Dual Mono | 4.6 | 8.3 | 12.2 |
+| Air, Dual Mono | 4.2 | 7.3 | 11.2 |
+| Any, Stereo | 6.0 | 12.0 | 20.0 |
 
-The control isn't even: most of its effect comes above 50%. At 100% the engine takes 0.67% of a core instead of 0.63%.
+## Auto gain, calculated with pink noise: how much louder each mode is without it, dB
+
+| Input, dBFS RMS | | Full | Air | Air Smooth | Presence | Silk |
+|---|---|---|---|---|---|---|
+| -40 | weighted | 11.3 | 10.9 | 13.2 | 9.9 | 7.7 |
+| -40 | plain level | 9.7 | 7.7 | 9.9 | 6.9 | 4.8 |
+| -20 | weighted | 2.9 | 2.3 | 3.7 | 2.1 | 1.6 |
+| -20 | plain level | 2.0 | 0.7 | 1.6 | 0.6 | 0.2 |
+
+With it, less than 0.1 dB is left. A plain level match would leave the high-band modes louder. Speed for two channels at 44.1 kHz: Dual Mono 0.66% of a core, Stereo
+0.73%, with auto gain 0.95%.

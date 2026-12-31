@@ -4,6 +4,7 @@
 Source/dsp/Encoder.h          the model: header-only C++20, no framework, no allocation
 Source/dsp/Oversampler.h      2x and 4x, linear phase
 Source/dsp/FittedConstants.h  GENERATED from tools/fit/params
+Source/dsp/AutoGain.h         loudness weighting and automatic gain
 Source/dsp/Engine.h           all the plugin does to the sound, without a plugin framework
 Source/plugin/                VST3 and CLAP shell: parameters, saved state, the host's plain list of controls
 Tests/dsp/, Tests/plugin/     Catch2 tests; the first without JUCE
@@ -51,9 +52,10 @@ With input x after the coupling high-pass and the input roll-off, band signals b
 - **Amount** scales u₁…u₄ and Mode sets u₁ = u₂ = 0 or adds the fill. The compressors keep working in all bands, so neither needs a separate dry path or clicks.
 - **Calibration** acts at the oversampled rate, sample by sample, so it cancels while it moves.
 - **Changing Model** runs both for 0.3 s: the new one settles unheard for 0.25 s and fades in over 0.05 s. Other controls take 20 ms.
-- **Channels** are independent, as in the hardware, unless Stereo Link is up. It moves the lower gate voltage of the two channels towards the higher one, per
-  band and sample. The capacitors keep their own voltages, so the louder channel works as if alone and equal channels don't change. Not in the hardware.
-- There is no automatic gain yet.
+- **Channels:** Dual Mono leaves both alone, as the hardware. Stereo moves the lower gate voltage of the two channels to the higher one, per band and
+  sample. The capacitors keep their own voltages, so the louder channel works as if alone and equal channels don't change. Mono feeds (L + R) / 2 to both.
+- **Auto gain** compares the weighted power of input and output over up to 1.5 s, both channels together, and moves its gain with 0.75 s once settled. After a change of
+  setting it starts from the last 0.2 s. Below -70 dB it holds, within ±24 dB it corrects. It depends on what was played before, so two renders can differ.
 - **Input** that isn't a number becomes silence, and is limited to 60 dB over full scale. Processing never allocates memory; a test counts.
 - The CLAP wrapper tells the host that loading succeeded even when the data was damaged. The settings then stay as they were. clap-validator
   warns about this.

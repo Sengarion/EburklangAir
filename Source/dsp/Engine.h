@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Holtackers
 // SPDX-License-Identifier: AGPL-3.0-only
 #pragma once
+#include "AutoGain.h"
 #include "FittedConstants.h"
 #include "Oversampler.h"
 
@@ -13,14 +14,17 @@ class Engine
 public:
     // All bands; only 3 and 4; the same without the dip below them (Encoder::process, fill); only 3 and only 4, without a dip
     enum class Mode { full, air, airSmooth, presence, silk };
+    // The compressors of both channels together; each alone, as the hardware; the middle of both on both outputs. One channel ignores this.
+    enum class Channels { stereo, dualMono, mono };
     struct Controls
     {
         Mode mode = Mode::full;
+        Channels channels = Channels::stereo;
         int model = 0;           // 0: fitted362, 1: fitted363
         double amount = 1;       // 0 to 1, how much of the band signals is added; 1 as the hardware
         double calibration = 1;  // gain into the model, taken out again after it
         double output = 1;       // gain at the end
-        double link = 0;         // 0 to 1, how far the quieter channel's compressors follow the louder one's
+        bool autoGain = false;   // the output as loud as the input, before output
         bool bypass = false;
     };
     static constexpr int most = 256; // samples worked on in one go
@@ -31,7 +35,7 @@ public:
         for (int m = 0; m < 2; ++m) for (auto& e : encoders[m]) e.prepare (fs * factor, models[m]);
         for (auto& o : over) o.prepare (factor, most);
         for (auto& d : dry) d.assign (size_t (latency() + most), 0);
-        ramp = std::max (1, int (0.02 * fs)); settle = std::max (1, int (0.25 * fs)); fade = std::max (1, int (0.05 * fs));
+        match.prepare (fs); ramp = std::max (1, int (0.02 * fs)); settle = std::max (1, int (0.25 * fs)); fade = std::max (1, int (0.05 * fs));
         reset();
     }
     // Forgets the sound so far; the controls jump to where they were going.
@@ -40,15 +44,17 @@ public:
         for (auto& pair : encoders) for (auto& e : pair) e.reset();
         for (auto& o : over) o.reset();
         for (auto& d : dry) std::fill (d.begin(), d.end(), 0.0f);
-        for (auto* r : { &lows, &band3, &band4, &fill3, &fill4, &drive, &output, &tie, &bypass }) { r->value = r->goal; r->left = 0; }
-        model = wanted; moving = 0;
+        for (auto* r : { &lows, &band3, &band4, &fill3, &fill4, &drive, &output, &tie, &sum, &bypass }) { r->value = r->goal; r->left = 0; }
+        model = wanted; moving = 0; copy.value = copy.goal = sum.goal; copy.left = 0; match.reset(); matching = matched;
     }
     void set (const Controls& c) noexcept
     {
         const double three = c.mode == Mode::silk ? 0 : c.amount, four = c.mode == Mode::presence ? 0 : c.amount; const bool filled = c.mode != Mode::full && c.mode != Mode::air;
         lows.go (c.mode == Mode::full ? c.amount : 0, ramp); band3.go (three, ramp); band4.go (four, ramp); fill3.go (filled ? three : 0, ramp); fill4.go (filled ? four : 0, ramp);
-        drive.go (c.calibration, ramp); output.go (c.output, ramp); tie.go (c.link, ramp); bypass.go (c.bypass ? 1 : 0, ramp);
-        wanted = c.model == 1 ? 1 : 0;
+        drive.go (c.calibration, ramp); output.go (c.output, ramp); tie.go (c.channels == Channels::dualMono ? 0 : 1, ramp); sum.go (c.channels == Channels::mono ? 1 : 0, ramp); bypass.go (c.bypass ? 1 : 0, ramp);
+        wanted = c.model == 1 ? 1 : 0; matched = c.autoGain;
+        const std::array now { double (c.mode), double (c.channels), double (wanted), c.amount, c.calibration };
+        if (now != last) { last = now; match.changed(); }
     }
     int latency() const noexcept { return over[0].latency(); }
 
@@ -77,8 +83,14 @@ private:
             // Bad samples would stay in the filters forever. 60 dB over full scale is enough for anything else.
             for (int i = 0; i < n; ++i) { const float x = io[c][i]; io[c][i] = std::isfinite (x) ? std::clamp (x, -1000.0f, 1000.0f) : 0.0f; }
             std::memcpy (dry[c].data() + delay, io[c], count * sizeof (float));
-            fast[c] = over[c].up (io[c], n);
         }
+        if (channels == 2 && (sum.left > 0 || sum.value > 0))
+            for (int i = 0; i < n; ++i)
+            {
+                const double mixed = sum.next(), l = double (io[0][i]), r = double (io[1][i]), m = mixed * 0.5 * (l + r);
+                io[0][i] = float ((1 - mixed) * l + m); io[1][i] = float ((1 - mixed) * r + m);
+            }
+        for (int c = 0; c < channels; ++c) fast[c] = over[c].up (io[c], n);
         // A new model starts from silence, so it runs along unheard until its filters and gains have settled. Then it fades in.
         if (moving == 0 && wanted != model) { for (auto& e : encoders[1 - model]) e.reset(); moving = settle + fade; }
         for (int i = 0, j = 0; i < n; ++i)
@@ -108,10 +120,18 @@ private:
             }
         }
         for (int c = 0; c < channels; ++c) over[c].down (io[c], n);
+        // Once both encoders hear the middle, the second fades to the first: it remembers other sound for a while.
+        copy.go (sum.value >= 1 ? 1 : 0, ramp);
+        if (channels == 2 && (copy.left > 0 || copy.value > 0))
+            for (int i = 0; i < n; ++i) { const double c = copy.next(); io[1][i] = float ((1 - c) * double (io[1][i]) + c * double (io[0][i])); }
+        if (matched && ! matching) match.reset();
+        matching = matched || ! match.idle();
         for (int i = 0; i < n; ++i)
         {
-            const double gain = output.next(), b = bypass.next();
-            for (int c = 0; c < channels; ++c) io[c][i] = float ((1 - b) * gain * double (io[c][i]) + b * double (dry[c][size_t (i)]));
+            const size_t k = size_t (i); double level = 1;
+            if (matching) level = match.process ({ double (dry[0][k]), channels == 2 ? double (dry[1][k]) : 0 }, { double (io[0][i]), channels == 2 ? double (io[1][i]) : 0 }, matched);
+            const double gain = level * output.next(), b = bypass.next();
+            for (int c = 0; c < channels; ++c) io[c][i] = float ((1 - b) * gain * double (io[c][i]) + b * double (dry[c][k]));
         }
         for (int c = 0; c < channels; ++c) std::memmove (dry[c].data(), dry[c].data() + count, delay * sizeof (float));
     }
@@ -120,7 +140,9 @@ private:
     Encoder encoders[2][2]; // model, channel
     Oversampler over[2];
     std::vector<float> dry[2];
-    Ramp lows { 1, 1 }, band3 { 1, 1 }, band4 { 1, 1 }, fill3, fill4, drive { 1, 1 }, output { 1, 1 }, tie, bypass;
+    Ramp lows { 1, 1 }, band3 { 1, 1 }, band4 { 1, 1 }, fill3, fill4, drive { 1, 1 }, output { 1, 1 }, tie { 1, 1 }, sum, copy, bypass;
+    AutoGain match; bool matched = false, matching = false; // wanted; at work
+    std::array<double, 5> last {};
     int factor = 1, ramp = 1, settle = 1, fade = 1, model = 0, wanted = 0, moving = 0;
 };
 }

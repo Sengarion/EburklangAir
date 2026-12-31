@@ -13,7 +13,8 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout()
            std::make_unique<AudioParameterChoice> (id ("model"), "Model", StringArray { "Vintage", "Modern" }, 0),
            std::make_unique<AudioParameterFloat> (id ("amount"), "Amount", NormalisableRange<float> (0, 100, 0.1f), 100.0f, percent()),
            std::make_unique<AudioParameterFloat> (id ("calibration"), "Calibration", NormalisableRange<float> (-24, 24, 0.1f), 0.0f, decibels()),
-           std::make_unique<AudioParameterFloat> (id ("link"), "Stereo Link", NormalisableRange<float> (0, 100, 0.1f), 0.0f, percent()),
+           std::make_unique<AudioParameterChoice> (id ("channels"), "Channels", StringArray { "Stereo", "Dual Mono", "Mono" }, 0),
+           std::make_unique<AudioParameterBool> (id ("autogain"), "Auto Gain", false),
            std::make_unique<AudioParameterFloat> (id ("output"), "Output", NormalisableRange<float> (-24, 24, 0.1f), 0.0f, decibels()),
            std::make_unique<AudioParameterBool> (id ("bypass"), "Bypass", false));
     return l;
@@ -24,7 +25,7 @@ LustreAirProcessor::LustreAirProcessor()
       parameters (*this, nullptr, "LustreAirState", layout()),
       mode (parameters.getRawParameterValue ("mode")), model (parameters.getRawParameterValue ("model")),
       calibration (parameters.getRawParameterValue ("calibration")), amount (parameters.getRawParameterValue ("amount")),
-      output (parameters.getRawParameterValue ("output")), link (parameters.getRawParameterValue ("link")), bypass (parameters.getRawParameterValue ("bypass"))
+      output (parameters.getRawParameterValue ("output")), channels (parameters.getRawParameterValue ("channels")), autoGain (parameters.getRawParameterValue ("autogain")), bypass (parameters.getRawParameterValue ("bypass"))
 {
 }
 
@@ -32,8 +33,9 @@ lustre::air::Engine::Controls LustreAirProcessor::controls() const noexcept
 {
     // 0 dB comes back from the host's 0-to-1 scale as a few millionths of a dB: make that exactly 1.
     const auto gain = [] (float decibels) { return std::abs (decibels) < 1e-4f ? 1.0 : std::pow (10.0, double (decibels) / 20); };
-    return { .mode = lustre::air::Engine::Mode (std::clamp (juce::roundToInt (mode->load()), 0, 4)), .model = model->load() > 0.5f ? 1 : 0, .amount = double (amount->load()) / 100,
-             .calibration = gain (calibration->load()), .output = gain (output->load()), .link = double (link->load()) / 100, .bypass = bypass->load() > 0.5f };
+    using E = lustre::air::Engine; const auto choice = [] (const std::atomic<float>* p, int last) { return std::clamp (juce::roundToInt (p->load()), 0, last); };
+    return { .mode = E::Mode (choice (mode, 4)), .channels = E::Channels (choice (channels, 2)), .model = model->load() > 0.5f ? 1 : 0, .amount = double (amount->load()) / 100,
+             .calibration = gain (calibration->load()), .output = gain (output->load()), .autoGain = autoGain->load() > 0.5f, .bypass = bypass->load() > 0.5f };
 }
 
 void LustreAirProcessor::prepareToPlay (double sampleRate, int)
@@ -49,9 +51,9 @@ bool LustreAirProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 void LustreAirProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer&)
 {
     const juce::ScopedNoDenormals noDenormals;
-    const int channels = std::min (audio.getNumChannels(), getTotalNumInputChannels());
+    const int count = std::min ({ audio.getNumChannels(), getTotalNumInputChannels(), 2 });
     engine.set (controls());
-    if (channels > 0) engine.process (audio.getArrayOfWritePointers(), std::min (channels, 2), audio.getNumSamples());
+    if (count > 0) engine.process (audio.getArrayOfWritePointers(), count, audio.getNumSamples());
 }
 
 juce::AudioProcessorEditor* LustreAirProcessor::createEditor() { return new juce::GenericAudioProcessorEditor (*this); }

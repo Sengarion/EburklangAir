@@ -141,39 +141,58 @@ TEST_CASE ("Sound comes out as late as latency() says, and bypass is the input t
     CHECK (same);
 }
 
-TEST_CASE ("Channels don't touch each other, and mono is the same as one of two")
+TEST_CASE ("Dual Mono: channels don't touch each other, and mono is the same as one of two")
 {
     const auto a = noise (-20, 20000, 1), b = noise (-45, 20000, 2); auto l = a, r = b, m = b;
-    auto two = make ({}), one = make ({}); run (two, l, &r); run (one, m);
+    auto two = make ({ .channels = Engine::Channels::dualMono }), one = make ({}); run (two, l, &r); run (one, m);
     CHECK (r == m); CHECK (l != r);
 }
 
-TEST_CASE ("Stereo link gives both channels the gain of the louder one")
+TEST_CASE ("Stereo gives both channels the gain of the louder one")
 {
     const int model = GENERATE (0, 1); const auto [mode, hz] = GENERATE (std::pair (Engine::Mode::full, 3500.0), std::pair (Engine::Mode::air, 3500.0), std::pair (Engine::Mode::air, 12000.0), std::pair (Engine::Mode::silk, 12000.0));
     const auto loud = sine (hz, -20, 1), quiet = sine (hz, -40, 1); struct Pair { double loud, quiet; }; const double tone = hz; const auto which = mode; CAPTURE (model, tone);
-    const auto play = [&] (double link, bool swapped) { auto e = make ({ .mode = which, .model = model, .link = link }); auto l = loud, q = quiet; swapped ? run (e, q, &l) : run (e, l, &q); return Pair { level (l) - level (loud), level (q) - level (quiet) }; };
-    const auto off = play (0, false), half = play (0.5, false), on = play (1, false), swapped = play (1, true);
-    CHECK (off.quiet > off.loud + 4); CHECK (half.quiet < off.quiet - 0.5); CHECK (half.quiet > on.quiet + 0.5);
+    const auto play = [&] (Engine::Channels channels, bool swapped) { auto e = make ({ .mode = which, .channels = channels, .model = model }); auto l = loud, q = quiet; swapped ? run (e, q, &l) : run (e, l, &q); return Pair { level (l) - level (loud), level (q) - level (quiet) }; };
+    const auto off = play (Engine::Channels::dualMono, false), on = play (Engine::Channels::stereo, false), swapped = play (Engine::Channels::stereo, true);
+    CHECK (off.quiet > off.loud + 4);
     CHECK_THAT (on.quiet, WithinAbs (on.loud, 0.25));      // what is left is the signal's own effect on the FETs
     CHECK_THAT (on.loud, WithinAbs (off.loud, 1e-6));      // the louder one works as if alone
     CHECK_THAT (swapped.quiet, WithinAbs (on.quiet, 1e-9)); CHECK_THAT (swapped.loud, WithinAbs (on.loud, 1e-9));
 }
 
-TEST_CASE ("Stereo link does nothing to equal channels, or to one channel")
+TEST_CASE ("Equal channels, and one channel, sound the same in Stereo, Dual Mono and Mono")
 {
-    const auto x = noise (-25, 20000); auto on = make ({ .link = 1 }), off = make ({}), mono = make ({ .link = 1 });
-    auto l = x, r = x, a = x, b = x, m = x; run (on, l, &r); run (off, a, &b); run (mono, m); CHECK (l == a); CHECK (r == b); CHECK (m == a);
+    const auto x = noise (-25, 20000); auto reference = x; auto one = make ({}); run (one, reference);
+    for (const auto channels : { Engine::Channels::stereo, Engine::Channels::dualMono, Engine::Channels::mono })
+    {
+        auto l = x, r = x, m = x; auto two = make ({ .channels = channels }), single = make ({ .channels = channels }); run (two, l, &r); run (single, m);
+        CHECK (l == reference); CHECK (r == reference); CHECK (m == reference);
+    }
 }
 
-TEST_CASE ("Stereo link moves without a click, also during a change of model")
+TEST_CASE ("Mono puts the middle on both outputs, exactly, also after a switch")
+{
+    const auto a = noise (-25, 96000, 1), b = noise (-35, 96000, 2); auto middle = a; for (size_t i = 0; i < a.size(); ++i) middle[i] = float (0.5 * (double (a[i]) + double (b[i])));
+    auto e = make ({ .channels = Engine::Channels::mono }), one = make ({}); auto l = a, r = b; run (e, l, &r); run (one, middle);
+    CHECK (l == r); CHECK (l == middle);
+    auto s = make ({}); l = a; r = b; float* io[] { l.data(), r.data() }; s.process (io, 2, 48000); s.set ({ .channels = Engine::Channels::mono }); float* rest[] { &l[48000], &r[48000] }; s.process (rest, 2, 48000);
+    CHECK (std::equal (l.begin() + 48000 + 2100, l.end(), r.begin() + 48000 + 2100)); // 40 ms and some blocks later
+    CHECK_FALSE (std::equal (l.begin(), l.begin() + 48000, r.begin()));
+}
+
+TEST_CASE ("Channel modes and auto gain change without a click, also during a change of model")
 {
     auto e = make ({}); auto l = sine (200, -15, 2), r = sine (200, -40, 2);
     for (size_t i = 0; i < l.size(); i += 100)
     {
-        if (i == 48000) e.set ({ .link = 1 });
-        if (i == 60000) e.set ({ .model = 1, .link = 1 });
-        if (i == 66000) e.set ({ .model = 1 });
+        using C = Engine::Channels; // 5000 samples are 104 ms
+        if (i == 30000) e.set ({ .channels = C::dualMono });
+        if (i == 35000) e.set ({ .channels = C::mono });
+        if (i == 40000) e.set ({ .channels = C::stereo, .model = 1 });
+        if (i == 45000) e.set ({ .channels = C::mono, .model = 1 });
+        if (i == 50000) e.set ({ .channels = C::dualMono, .model = 1 });
+        if (i == 60000) e.set ({ .channels = C::dualMono, .model = 1, .autoGain = true });
+        if (i == 80000) e.set ({ .channels = C::dualMono, .model = 1 });
         float* io[] { &l[i], &r[i] }; e.process (io, 2, 100);
     }
     CHECK (click (r) < -80); CHECK (click (l) < -80);
@@ -214,4 +233,57 @@ TEST_CASE ("reset() forgets the sound and keeps the controls")
     const Engine::Controls c { .mode = Engine::Mode::air, .model = 1, .amount = 0.7 }; auto used = make ({}), fresh = make (c);
     auto x = noise (-10, 9000); run (used, x); used.set (c); used.reset();
     auto a = noise (-30, 9000, 3), b = a; run (used, a); run (fresh, b); CHECK (a == b);
+}
+
+TEST_CASE ("The loudness weighting is the one in ITU-R BS.1770")
+{
+    Weighting w; w.prepare (48000); // the standard's own numbers, for 48 kHz
+    CHECK_THAT (w.shelf.b0, WithinAbs (1.53512485958697, 1e-9)); CHECK_THAT (w.shelf.b1, WithinAbs (-2.69169618940638, 1e-9)); CHECK_THAT (w.shelf.b2, WithinAbs (1.19839281085285, 1e-9));
+    CHECK_THAT (w.shelf.a1, WithinAbs (-1.69065929318241, 1e-9)); CHECK_THAT (w.shelf.a2, WithinAbs (0.73248077421585, 1e-9));
+    CHECK_THAT (w.high.a1, WithinAbs (-1.99004745483398, 1e-9)); CHECK_THAT (w.high.a2, WithinAbs (0.99007225036621, 1e-9));
+}
+
+namespace
+{
+double loudness (const Sound& x, size_t from) // weighted level, dB
+{
+    Weighting w; w.prepare (48000); double s = 0; for (size_t i = 0; i < x.size(); ++i) { const double y = w.process (double (x[i])); if (i >= from) s += y * y; } return 10 * std::log10 (s / double (x.size() - from));
+}
+}
+
+TEST_CASE ("Auto gain makes the output as loud as the input in every mode, and leaves the balance alone")
+{
+    const auto mode = Engine::Mode (GENERATE (0, 1, 2, 3, 4)); const double dbfs = GENERATE (-50.0, -25.0); const size_t n = 6 * 48000, from = 4 * 48000; CAPTURE (int (mode), dbfs);
+    const auto a = noise (dbfs, n, 1), b = noise (dbfs - 10, n, 2); auto l = a, r = b, pl = a, pr = b;
+    auto on = make ({ .mode = mode, .autoGain = true }), off = make ({ .mode = mode }); run (on, l, &r); run (off, pl, &pr);
+    const auto both = [&] (const Sound& x, const Sound& y) { return 10 * std::log10 (std::pow (10, loudness (x, from) / 10) + std::pow (10, loudness (y, from) / 10)); };
+    CHECK (both (pl, pr) > both (a, b) + 0.5); // there is something to correct
+    CHECK_THAT (both (l, r), WithinAbs (both (a, b), 0.2));
+    CHECK_THAT (loudness (l, from) - loudness (r, from), WithinAbs (loudness (pl, from) - loudness (pr, from), 0.05));
+}
+
+TEST_CASE ("Auto gain holds in silence and follows a change of setting quickly")
+{
+    AutoGain g; g.prepare (48000); const auto x = noise (-30, 5 * 48000); double now = 1;
+    const auto feed = [&] (size_t samples, double lift) { for (size_t i = 0; i < samples; ++i) { const double v = double (x[i]); now = g.process ({ v, 0 }, { lift * v, 0 }, true); } };
+    feed (5 * 48000, 4); CHECK_THAT (now, WithinAbs (0.25, 1e-3));
+    for (int i = 0; i < 20 * 48000; ++i) now = g.process ({}, {}, true);
+    CHECK_THAT (now, WithinAbs (0.25, 1e-3));
+    g.changed(); feed (72000, 1); CHECK_THAT (20 * std::log10 (now), WithinAbs (0, 1.5)); // 1.5 s after a setting took the lift away
+}
+
+TEST_CASE ("Auto gain doesn't pump: a loud burst after a quiet passage hardly moves it")
+{
+    // 100 ms, 20 dB louder, after 5 s. The lift differs by several dB between the two levels; the gain must not follow at once.
+    const auto quiet = noise (-40, 5 * 48000, 4), burst = noise (-20, 4800, 5); auto on = make ({ .autoGain = true }), off = make ({}); auto a = quiet, b = quiet; run (on, a); run (off, b);
+    auto c = burst, d = burst; run (on, c); run (off, d);
+    const auto gainAt = [&] (long i) { return level (Sound (c.begin() + i, c.begin() + i + 1000), 1) - level (Sound (d.begin() + i, d.begin() + i + 1000), 1); };
+    CHECK (std::abs (gainAt (3800) - gainAt (100)) < 1);
+}
+
+TEST_CASE ("Auto gain leaves Output alone, and is gone when switched off")
+{
+    auto e = make ({ .autoGain = true }), o = make ({ .output = 0.5, .autoGain = true }), never = make ({}); const auto x = noise (-30, 3 * 48000); auto a = x, b = x, c = x; run (e, a); run (o, b); run (never, c);
+    CHECK_THAT (level (b) - level (a), WithinAbs (20 * std::log10 (0.5), 1e-3));
+    e.set ({}); a = x; c = x; run (e, a); run (never, c); CHECK (std::equal (a.begin() + 72000, a.end(), c.begin() + 72000)); // 1.5 s later, to the last bit
 }
