@@ -78,7 +78,7 @@ void Dial::mouseDown (const juce::MouseEvent& e) { lastY = e.position.y; wanted 
 void Dial::mouseDrag (const juce::MouseEvent& e)
 {
     if (e.mods.isPopupMenu()) return;
-    if (! drag) { if (e.getDistanceFromDragStart() < 1) return; drag.emplace (*this); e.source.enableUnboundedMouseMovement (true); }
+    if (! drag) { if (e.getDistanceFromDragStart() < 1) return; drag.emplace (*this); } // JUCE's unbounded movement moves the pointer itself, which makes the value jump with a tablet or over remote desktop
     wanted = juce::jlimit (getMinimum(), getMaximum(), wanted + double (lastY - e.position.y) * (getMaximum() - getMinimum()) / 200 * (e.mods.isShiftDown() ? 0.2 : 1));
     lastY = e.position.y; setValue (wanted, juce::sendNotificationSync);
 }
@@ -213,7 +213,7 @@ void Plate::paint (Graphics& g)
     text (g, "CHANNELS", 838, 168, 13);
     for (float a : channelAngles) line (g, around ({ 838, 234 }, 29, a), around ({ 838, 234 }, 34, a), ink, 2);
     g.setColour (ink); const auto lever = [&] (float x, const char* name, const char* up, const char* down) { text (g, name, x, 299, 11, Side::middle, 0.07f, 64); text (g, up, x, 314, 9.5f); text (g, down, x, 375, 9.5f); };
-    lever (772, "MODEL", "VINTAGE", "MODERN"); lever (838, "AUTO GAIN", "ON", "OFF"); lever (904, "BYPASS", "IN", "OUT");
+    lever (772, "MODEL", "VINTAGE", "MODERN"); lever (838, "AUTO GAIN", "ON", "OFF"); lever (904, "BYPASS", "ON", "OFF");
 }
 
 //==============================================================================
@@ -254,7 +254,7 @@ LustreAirEditor::LustreAirEditor (LustreAirProcessor& p)
 {
     addAndMakeVisible (face); face.setBounds (0, 0, width, height); face.setInterceptsMouseClicks (false, true);
     for (auto* c : std::initializer_list<juce::Component*> { &plate, &amount, &side, &curve, &calibration, &output }) face.addAndMakeVisible (c);
-    amount.partner = &curve;
+    amount.partner = &curve; curve.onDragEnd = [this] { amount.repaint(); }; // its name comes back
 
     std::array<Key*, 5> caps {};
     for (int i = 0; i < 5; ++i) caps[size_t (i)] = &key ("mode " + juce::String (i), modes[i], { 234 + 98 * i, 318, 92, 42 }, cap (modes[i]), [this, i] { choose ("mode", i); });
@@ -284,11 +284,17 @@ LustreAirEditor::LustreAirEditor (LustreAirProcessor& p)
     });
 
     struct Lever { const char *id, *name, *off, *on; int x; bool upWhen; };
-    for (const auto& l : { Lever { "model", "Model", "Vintage", "Modern", 772, false }, Lever { "autogain", "Auto Gain", "off", "on", 838, true }, Lever { "bypass", "Bypass", "off", "on", 904, false } })
+    for (const auto& l : { Lever { "model", "Model", "Vintage", "Modern", 772, false }, Lever { "autogain", "Auto Gain", "off", "on", 838, true }, Lever { "bypass", "Bypass", "off", "on", 904, true } })
     {
         auto& k = key (l.id, l.name, { l.x - 32, 292, 64, 88 }, lever, [this, id = l.id] { next (id, 2); });
         follow (l.id, [&k, l] (int on) { k.setToggleState ((on == 1) == l.upWhen, juce::dontSendNotification); k.setTitle (juce::String (l.name) + ": " + (on == 1 ? l.on : l.off)); });
     }
+
+    int place = 0; for (auto* c : std::initializer_list<juce::Component*> { &amount, &side, &diff }) c->setExplicitFocusOrder (++place); // the Tab key goes from left to right
+    for (auto* c : caps) c->setExplicitFocusOrder (++place);
+    for (auto* c : std::initializer_list<juce::Component*> { &calibration, &output, turn }) c->setExplicitFocusOrder (++place);
+    for (auto* c : names) c->setExplicitFocusOrder (++place);
+    for (auto* id : { "model", "autogain", "bypass" }) for (auto& k : keys) if (k->getComponentID() == id) k->setExplicitFocusOrder (++place);
 
     const int w = std::clamp (air.editorWidth.load(), 650, 2000); // before the limits below change the size
     setResizable (true, true); getConstrainer()->setFixedAspectRatio (double (width) / height); setResizeLimits (650, 260, 2000, 800);

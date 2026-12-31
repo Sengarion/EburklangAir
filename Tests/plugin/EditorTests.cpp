@@ -49,7 +49,8 @@ TEST_CASE ("Every switch sets its parameter in one step, and shows what the host
     press ("mode 3", "mode", 3, true); press ("mode 1", "mode", 1, true); CHECK_FALSE (o.find<juce::Button> ("mode 3").getToggleState());
     press ("channels 3", "channels", 3, true); press ("channels", "channels", 0, false); press ("channels", "channels", 1, false); CHECK (o.find<juce::Button> ("channels 1").getToggleState());
     press ("difference", "difference", 1, true); press ("difference", "difference", 0, false); press ("autogain", "autogain", 1, true);
-    press ("model", "model", 1, false); press ("bypass", "bypass", 1, false); press ("bypass", "bypass", 0, true); // these two point down when set
+    press ("model", "model", 1, false); // points down when set
+    CHECK_FALSE (o.find<juce::Button> ("bypass").getToggleState()); press ("bypass", "bypass", 1, true); CHECK (o.find<juce::Button> ("bypass").getTitle() == "Bypass: on"); press ("bypass", "bypass", 0, false);
     g.clear(); o.find<juce::Button> ("mode 1").onClick(); CHECK (g.changes == 0); // already there
     o.set ("mode", 4); CHECK (o.find<juce::Button> ("mode 4").getToggleState()); o.set ("model", 0); CHECK (o.find<juce::Button> ("model").getTitle() == "Model: Vintage");
     o.p.removeListener (&g);
@@ -93,6 +94,8 @@ TEST_CASE ("Everything has a name and can be reached with the Tab key")
     Open o; int reached = 0;
     const std::function<void (juce::Component&)> look = [&] (juce::Component& c) { if (dynamic_cast<juce::Button*> (&c) != nullptr || dynamic_cast<juce::Slider*> (&c) != nullptr) { INFO (c.getComponentID()); CHECK (c.getTitle().isNotEmpty()); reached += c.getWantsKeyboardFocus() ? 1 : 0; CHECK_FALSE (c.getMouseClickGrabsKeyboardFocus()); } for (auto* k : c.getChildren()) look (*k); };
     look (*o.e); CHECK (reached == 18);
+    juce::StringArray order; for (auto* c : o.e->createKeyboardFocusTraverser()->getAllComponents (o.e.get())) if (c->getComponentID().isNotEmpty()) order.add (c->getComponentID()); // from left to right
+    CHECK (order.joinIntoString (",") == "amount,side,difference,mode 0,mode 1,mode 2,mode 3,mode 4,calibration,output,channels,channels 0,channels 1,channels 2,channels 3,model,autogain,bypass");
 }
 
 TEST_CASE ("Pictures", "[.pictures]") // LustreAirPluginTests "[.pictures]" with a folder in LUSTREAIR_PICTURES
