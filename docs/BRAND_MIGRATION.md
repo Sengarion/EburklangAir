@@ -14,7 +14,7 @@ permanent identifiers instead of keeping the old ones.
 | Root tag of the saved state | `LustreAirState` | `OrlumeAirState` |
 | Files | `Lustre Air.vst3`, `Lustre Air.clap` | `Orlume Air.vst3`, `Orlume Air.clap` |
 
-The new identifiers are final: the first release will use them, and hosts find the plugin in saved projects by them. Nothing in Orlume Air
+The new identifiers are final: the first release, 0.0.2, uses them, and hosts find the plugin in saved projects by them. Nothing in Orlume Air
 keeps the former name.
 
 **Test builds.** Hosts see Orlume Air as a different plugin than a Lustre Air test build. Both can be installed side by side, and a

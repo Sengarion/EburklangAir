@@ -53,6 +53,12 @@ if [ $platform = macOS-universal ] && [ "$(uname -m)" = arm64 ] && arch -x86_64 
     done
 fi
 
+blocked=""
+if [ $platform = macOS-universal ]; then blocked="
+If macOS blocks it: the plugins are not notarized by Apple. Open System Settings > Privacy & Security, click
+Open Anyway next to Orlume Air, and scan again.
+"; fi
+
 folder="$work/$name"
 mkdir "$folder"
 for format in VST3 CLAP; do cp -R "$work/build/Source/plugin/OrlumeAir_artefacts/Release/$format/Orlume Air".* "$folder/"; done
@@ -61,12 +67,12 @@ juce=$(sed -nE 's/.*JUCE\.git GIT_TAG ([0-9.]+).*/\1/p' "$root/CMakeLists.txt")
 grep -qF "built with JUCE $juce," "$root/THIRD_PARTY_NOTICES.txt" || { echo "run tools/release/notices.py: the notices are for another JUCE than $juce"; exit 1; }
 cp "$root"/{LICENSE,CREDITS}.md "$root/THIRD_PARTY_NOTICES.txt" "$folder/"
 cat > "$folder/INSTALL.txt" <<TEXT
-Orlume Air $version, test build of commit $commit. VST3 and CLAP. Needs $needs.
+Orlume Air $version, built from commit $commit. VST3 and CLAP. Needs $needs.
 
 Copy "Orlume Air.vst3" to $vst3
 or "Orlume Air.clap" to $clap
 and let your host scan for new plugins. To uninstall, delete it there.
-
+$blocked
 Free software under the GNU Affero General Public License, version 3 (LICENSE.md), without any warranty.
 Software by others in the plugins: THIRD_PARTY_NOTICES.txt.
 TEXT

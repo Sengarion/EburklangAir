@@ -1,11 +1,14 @@
 # Orlume Air
 
-Working title. A free, open-source dynamic high-frequency enhancement processor in C++20, modelled on a classic four-band
+A free, open-source dynamic high-frequency enhancement processor in C++20, modelled on a classic four-band
 noise reduction encoder that engineers used without its decoder to add air to vocals.
 
 ![The plugin's panel in Air mode, with the curve of the current lift in the window](docs/figures/panel.jpg)
 
-**Early plugin, VST3 and CLAP, no release yet.** Names, ranges and saved settings can still change.
+**[Download](https://github.com/Sengarion/OrlumeAir/releases)** for macOS, Windows and Linux (VST3 and CLAP).
+
+**This is an early version.** It passes its tests and two plugin validators, but listening tests haven't been done yet and nobody has used it in
+real projects. Its sound and the ranges of its controls can still change between versions. Reports are welcome under Issues.
 
 | Control | What it does |
 |---|---|
@@ -36,7 +39,7 @@ Mid/Side the sides have an orange line of their own.
 
 You need CMake 3.22 or later, Ninja and Clang. The first configure downloads JUCE, the CLAP wrapper and Catch2.
 Every change to the code is built, tested, packed and validated on GitHub for macOS, Windows and Linux ([build.yml](.github/workflows/build.yml)); the
-packages are under the run's Artifacts for 14 days. Only macOS has been tried in a host.
+packages are under the run's Artifacts for 14 days, and those of a version under Releases. Only macOS has been tried in a host.
 
 ```bash
 cmake -S . -B build -G Ninja
