@@ -40,9 +40,28 @@ compressor:  in ─ FET attenuator ─ amplifier ─ diode clipper ─┬─ out
 
 The scan is hard to read at R109, R209 and R309; the CAT 300's clear values support the reading.
 
+## Control circuit (S), read again on 2026-12-31
+
+| Part | Bands 1 and 2 | Bands 3 and 4 | What it does |
+|---|---|---|---|
+| R435 | 560k | 270k | discharges the first capacitor: the hold after a burst |
+| R436, R437 | 20k | 10k | charge the first capacitor |
+| C410 | 0.1 uF | 0.1 uF | first capacitor |
+| R440, C406 | 47k, 2.2 uF | 47k, 1 uF | second smoother |
+| R408 | 47k; **10k in band 2** | 47k | second half of the gain cell |
+
+Part numbers are band 4's. The first capacitor therefore discharges in 60 ms in the low bands and 29 ms in the high ones (C).
+
+- D404 + D405 bypass R436 while charging; D406 + D407 and D408 bypass R440 on large rises and falls.
+- C403 (330 pF) across R415 (18.2k) rolls bands 2 to 4 off at 26.5 kHz (C). Band 1 doesn't have it.
+- C406 doesn't go to ground but to the emitter of Q406, which carries about 5% of the band's output (C). So a little audio reaches the
+  FETs' gates, probably to lower their distortion (A). Not modelled.
+
 ## In the model but simplified
 
-- Two FET shunts driven by one control signal, with the schematic's resistors (S) and one fitted steepness (F).
+- Resistors, capacitors and C403 have the schematic's values (S). Diodes are a fixed drop with a resistance (F; D404 + D405: 1.2 V, A).
+- The FETs have one fitted steepness and one starting voltage for all bands (F), although the cards were trimmed per band.
 - The clipper is a smooth curve (A) at a fitted level (F).
-- Both smoothers are single time constants with faster paths for large changes. Times are fitted (F).
+- The 363's own part values are unknown. It uses the 362's, with R435 scaled by a fitted 0.60.
+- Left out because it made no difference to the fit: Q409 can't pull its output down.
 - Not modelled: the limiter on the summed band signals, transformers, coupling capacitors, input filter.

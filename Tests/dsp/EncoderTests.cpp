@@ -37,6 +37,27 @@ TEST_CASE ("Settled gain matches the recordings", "[hardware]")
     CHECK_THAT (gainDb (fitted363, r.hz, r.dbfs, all), WithinAbs (r.g363, 0.6));
 }
 
+TEST_CASE ("The gain holds and recovers after a burst as in the recordings", "[hardware]")
+{
+    // 5 kHz, 100 ms at -12 dBFS between -42 dBFS. Channel 1, relative to the converters, 1 ms window.
+    struct Row { double ms, g362, g363; };
+    const auto r = GENERATE (Row { 5, 0.3, 0.2 }, Row { 15, 0.2, 0.2 }, Row { 20, 0.3, 2.8 }, Row { 30, 3.9, 6.8 }, Row { 50, 8.2, 8.6 });
+    const double fs = 176400;
+    const auto gain = [&] (const Params& p)
+    {
+        Encoder e; e.prepare (fs, p); double in = 0, out = 0; const int on = int (0.5 * fs), off = int (0.6 * fs), mid = off + int (r.ms * fs / 1000), half = int (0.0005 * fs);
+        for (int i = 0; i < mid + half; ++i)
+        {
+            const double x = std::pow (10.0, (i >= on && i < off ? -12 : -42) / 20.0) * std::sin (2 * 3.141592653589793 * 5000 * i / fs), y = e.process (x, all);
+            if (i >= mid - half) { in += x * x; out += y * y; }
+        }
+        return 10 * std::log10 (out / in);
+    };
+    CAPTURE (r.ms);
+    CHECK_THAT (gain (fitted362), WithinAbs (r.g362, 0.6));
+    CHECK_THAT (gain (fitted363), WithinAbs (r.g363, 0.6));
+}
+
 TEST_CASE ("Silence in gives exact silence out")
 {
     Encoder e; e.prepare (96000, fitted362);

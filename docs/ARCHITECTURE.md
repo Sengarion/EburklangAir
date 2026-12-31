@@ -15,13 +15,14 @@ tools/validation/             scores and figures
 
 With input x, band signals b₁…b₄ ([Circuit](CIRCUIT.md)) and main gain M:
 
-    y = M (x + Σ uₙ cₙ),    cₙ = clip(wₙ A(v₂) bₙ)
-    A(v) = (1 + 0.248 q) / ((1 + q)(1 + 3.53 q)),    q = k · softplus(v − v₀)
-    e = max(0, sₙ |cₙ| − 1)
-    v₁ rises towards e, else falls towards 0;    v₂ follows v₁, faster for large differences
+    y = M (x + Σ uₙ cₙ),    cₙ = clip(roll-off(wₙ A(v₂) bₙ))
+    A(v): 10k into 3.3k + FET, then R408 into FET;    FET conductance = k · softplus(v₂ − v₀)
+    v₁: charges towards sₙ |cₙ| through R436 + R437, discharges through R435
+    v₂: follows v₁ through R440, and through diodes for large differences
 
 - uₙ is 1 in the hardware. The Air configuration sets u₁ = u₂ = 0. All else stays the same.
-- Fitted per unit, 21 numbers: M, wₙ, sₙ, k, v₀, clip level, times and thresholds of the smoothers. Filters aren't fitted.
+- Fitted per unit: M, wₙ, sₙ, k, v₀, the bend, clip level, drop and resistance of two diode paths: 17 numbers, plus the scale of R435 for
+  the 363. Filters, resistors and capacitors aren't fitted.
 
 ## Rules
 

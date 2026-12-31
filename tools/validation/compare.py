@@ -38,7 +38,7 @@ for r in (r for r in rows if r["probe_type"] == "sine_burst" and r["feature_leng
     x = read(r["audio_in_path"]); env = np.abs(x) > 10 ** (-27 / 20); idx = np.flatnonzero(env)
     st = idx[np.r_[True, np.diff(idx) > 0.1 * FS]]; st = st[st < len(x) - 1000]; w = int(max(0.003, 1 / r["frequency"]) * FS); out = []
     for u in Q:
-        h, y = read(r[f"encode_path_{u}_ch1"]) * CONVERTER, run(Q[u], x, 4)
+        h, y = read(r[f"encode_path_{u}_ch1"]) * 10 ** (LOSS[0] / 20), run(Q[u], x, 4)
         out.append(np.mean([db(np.abs(y[s:s + w]).max() / np.abs(h[s:s + w]).max()) for s in st]))
     print(f"  {r['frequency']:6.0f} Hz   362 {out[0]:+.2f}   363 {out[1]:+.2f}")
 

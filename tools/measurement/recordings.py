@@ -3,6 +3,7 @@
 """Shared reading and measuring helpers. Levels are dBFS peak for sines, RMS for noise."""
 import os, pathlib
 import numpy as np, pyarrow.parquet as pq, soundfile as sf
+from numpy.lib.stride_tricks import sliding_window_view
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DATA = pathlib.Path(os.environ.get("LUSTRE_AIR_DATA", ROOT.parent / "LustreAir-data"))  # never inside the source tree
@@ -27,8 +28,8 @@ def phasor(x, f, window, hop):
     w = np.hanning(window + 1)[:window]; w /= w.sum()
     n = np.arange(len(x))
     z = x * np.exp(-2j * np.pi * f * n / FS)
-    starts = np.arange(0, len(x) - window, hop)
-    return starts + window / 2, 2 * np.array([np.dot(w, z[s:s + window]) for s in starts])
+    frames = sliding_window_view(z, window)[:len(x) - window][::hop]
+    return np.arange(len(frames)) * hop + window / 2, 2 * (frames @ w)
 
 def delay_and_gain(x, y):
     """Fractional delay (samples) and gain of y against x, from the cross-spectrum below 15 kHz."""

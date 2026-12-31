@@ -7,9 +7,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/measurement"))
 lib = ctypes.CDLL(str(ROOT / "build/libair.dylib")); D = ctypes.POINTER(ctypes.c_double)
 lib.air_run.argtypes = [D, D, ctypes.c_double, D, D, ctypes.c_long]; lib.air_run.restype = None
-NAMES = ["main"] + [f"weight{b}" for b in "1234"] + [f"sense{b}" for b in "1234"] + ["fet", "pinch", "clip",
-         "release12", "release34", "smooth12", "smooth34", "attack", "upStart", "upGain", "downStart", "downGain"]
-START = np.array([0.94, 2.3, 2.2, 2.85, 2.65, 60, 60, 60, 60, 1, 0.3, 0.12, 0.03, 0.03, 0.1, 0.05, 0.001, 0.5, 20, 0.5, 5.0])
+NAMES = ["main"] + [f"weight{b}" for b in "1234"] + [f"sense{b}" for b in "1234"] + ["pinch", "fet", "soft", "clip", "up", "down", "upOhms", "downOhms", "hold"]
+START = np.array([0.9, 3.1, 2.8, 3.9, 3.6, 45, 55, 40, 60, 1.2, 4, 0.17, 0.14, 0.6, 0.7, 500, 4000, 1.0])
 
 def run_up(q, xu, factor, use=(1, 1, 1, 1), fs=44100):
     xu = np.ascontiguousarray(xu, dtype=np.float64); y = np.empty_like(xu); q = np.asarray(q, dtype=np.float64); u = np.asarray(use, dtype=np.float64)

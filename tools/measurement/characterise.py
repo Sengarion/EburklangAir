@@ -45,3 +45,10 @@ for r in (r for r in rows if r["probe_type"] == "sine_ramp"):
             print(f"         {u} channels differ by {np.sqrt(np.mean((got[u+'_ch1']-got[u+'_ch2'])**2)):.2f} dB RMS")
 (DATA / "results").mkdir(parents=True, exist_ok=True)
 (DATA / "results/characterise.json").write_text(json.dumps(out))
+
+# Loss per frequency range, from levels only. The gain above comes from a cross-spectrum and also counts phase shift as loss.
+ramp = next(r for r in probes() if r["probe_type"] == "mls_ramp"); edges = [30, 170, 700, 2000, 5000, 10000, 20000]
+def levels(x, n=4096):
+    m = len(x) // n; P = np.abs(np.fft.rfft(x[:m * n].reshape(m, n) * np.hanning(n), axis=1)) ** 2; f = np.fft.rfftfreq(n, 1 / FS)
+    return 10 * np.log10(np.stack([P[:, (f >= a) & (f < b)].sum(1) for a, b in zip(edges[:-1], edges[1:])], 1) + 1e-20)
+print("\nConverter loss per range, dB:", " ".join(f"{a}-{b} Hz {v:.2f}" for a, b, v in zip(edges[:-1], edges[1:], -np.median(levels(read(ramp["DA_AD_path"])) - levels(read(ramp["audio_in_path"])), 0))))
