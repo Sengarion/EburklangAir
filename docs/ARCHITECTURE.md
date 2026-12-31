@@ -2,31 +2,46 @@
 
 ```
 Source/dsp/Encoder.h          the model: header-only C++20, no framework, no allocation
+Source/dsp/Oversampler.h      2x and 4x, linear phase
 Source/dsp/FittedConstants.h  GENERATED from tools/fit/params
 Tests/dsp/                    Catch2 tests
 tools/dataset/                download script and checksums
 tools/measurement/            calibration, settled gain, attack and recovery
 tools/fit/                    fitting; runs the C++ model through capi.cpp
-tools/validation/             scores and figures
+tools/validation/             scores, figures, distortion and aliasing
+tools/bench/                  speed
 ../LustreAir-data/            recordings and results, outside the source tree (or set LUSTRE_AIR_DATA)
 ```
 
 ## Model
 
-With input x, band signals b₁…b₄ ([Circuit](CIRCUIT.md)) and main gain M:
+With input x after the coupling high-pass and the input roll-off, band signals b₁…b₄ ([Circuit](CIRCUIT.md)) and main gain M:
 
     y = M (x + Σ uₙ cₙ),    cₙ = clip(roll-off(wₙ A(v₂) bₙ))
-    A(v): 10k into 3.3k + FET, then R408 into FET;    FET conductance = k · softplus(v₂ − v₀)
-    v₁: charges towards sₙ |cₙ| through R436 + R437, discharges through R435
+    A(v): 10k into 3.3k + FET, then R408 into FET;    FET conductance = k · softplus(v₂ − v₀ₙ) + a part for the signal across it
+    v₁: charges towards sₙ |cₙ| through R436 + R437, discharges through R435 to a little below rest
     v₂: follows v₁ through R440, and through diodes for large differences
 
 - uₙ is 1 in the hardware. The Air configuration sets u₁ = u₂ = 0. All else stays the same.
-- Fitted per unit: M, wₙ, sₙ, k, v₀, the bend, clip level, drop and resistance of two diode paths: 17 numbers, plus the scale of R435 for
-  the 363. Filters, resistors and capacitors aren't fitted.
+- Fitted per unit to levels and phase: M, wₙ, sₙ, v₀ₙ, k, the bend, clip level, five numbers for the first smoother's charge and discharge and the second's
+  small falls, drop and resistance of two diode paths, input and band roll-off. That is 27 numbers, plus the scale of R435 for the 363.
+- Set separately: the FETs' signal term from the third harmonic, the coupling high-pass from the phase below 100 Hz.
+- The band filters and the capacitors aren't fitted.
+- The gates act one sample late (6 us), so that the processor can work on several samples at once.
 
 ## Rules
 
 - Every smoothing step moves part of the way to its target, so it can't overshoot at any rate.
 - Silence in gives exact silence out.
 - No `-ffast-math`.
-- Rectifier and clipper make new frequencies, so run it oversampled. Scores use 4x. The plugin's factor isn't decided.
+
+## Sample rate
+
+The model runs at 176.4 kHz or more: 4x at 44.1 and 48 kHz, 2x at 88.2 and 96 kHz, 1x above.
+
+- **Why:** rectifier and clipper make new frequencies ([aliasing](MEASUREMENTS.md)), and the filters keep their shape. At 88.2 kHz the gain at 18 kHz
+  would be up to 0.4 dB off on loud signals. The model was fitted at 176.4 kHz.
+- **Why not 8x:** twice the work. Only short, 30 dB jumps above 10 kHz gain from it.
+- **Filters:** half-band, linear phase, flat within 0.01 dB to 20 kHz, 90 dB rejection below 20 kHz.
+- **Latency:** 72 samples at 44.1 and 48 kHz (1.6 and 1.5 ms), 64 samples at 88.2 and 96 kHz (0.7 ms), none above. The dry sound needs no separate path: the
+  amount of each band is set inside the model.

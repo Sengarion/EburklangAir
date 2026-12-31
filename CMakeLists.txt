@@ -12,6 +12,8 @@ endif()
 add_compile_options(-Wall -Wextra -Wpedantic)
 
 add_library(air SHARED tools/fit/capi.cpp) # the model, for the Python tools
+add_executable(LustreAirBench tools/bench/bench.cpp) # how much of a processor core it takes
+target_include_directories(LustreAirBench PRIVATE Source)
 
 include(FetchContent)
 FetchContent_Declare(Catch2 GIT_REPOSITORY https://github.com/catchorg/Catch2.git GIT_TAG v3.16.1 GIT_SHALLOW TRUE)

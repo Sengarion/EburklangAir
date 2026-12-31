@@ -1,4 +1,4 @@
-add_executable(LustreAirDSPTests dsp/EncoderTests.cpp)
+add_executable(LustreAirDSPTests dsp/EncoderTests.cpp dsp/OversamplerTests.cpp)
 target_include_directories(LustreAirDSPTests PRIVATE ../Source)
 target_link_libraries(LustreAirDSPTests PRIVATE Catch2::Catch2WithMain)
 include(Catch)

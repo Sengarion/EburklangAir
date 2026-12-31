@@ -47,7 +47,7 @@ for r in (r for r in rows if r["probe_type"] == "sine_ramp"):
 (DATA / "results/characterise.json").write_text(json.dumps(out))
 
 # Loss per frequency range, from levels only. The gain above comes from a cross-spectrum and also counts phase shift as loss.
-ramp = next(r for r in probes() if r["probe_type"] == "mls_ramp"); edges = [30, 170, 700, 2000, 5000, 10000, 20000]
+ramp = next(r for r in probes() if r["probe_type"] == "mls_ramp"); edges = [30, 170, 700, 2000, 5000, 10000, 18000]
 def levels(x, n=4096):
     m = len(x) // n; P = np.abs(np.fft.rfft(x[:m * n].reshape(m, n) * np.hanning(n), axis=1)) ** 2; f = np.fft.rfftfreq(n, 1 / FS)
     return 10 * np.log10(np.stack([P[:, (f >= a) & (f < b)].sum(1) for a, b in zip(edges[:-1], edges[1:])], 1) + 1e-20)

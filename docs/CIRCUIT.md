@@ -59,9 +59,18 @@ Part numbers are band 4's. The first capacitor therefore discharges in 60 ms in 
 
 ## In the model but simplified
 
-- Resistors, capacitors and C403 have the schematic's values (S). Diodes are a fixed drop with a resistance (F; D404 + D405: 1.2 V, A).
-- The FETs have one fitted steepness and one starting voltage for all bands (F), although the cards were trimmed per band.
+- Filters, resistors and capacitors have the schematic's values (S), except as listed here. Diodes are a fixed drop with a resistance (F).
+- C403's roll-off is second order at 38 kHz, Q 0.74 (362) and 37 kHz, Q 1.06 (363) (F). The hardware's bands arrive as late as 26.5 kHz
+  first order would make them, but lose less level. Something besides C403 must delay them; what, isn't known.
+- The input rolls off at 35 kHz (362) and 28 kHz (363), first order (F).
+- Transformers and coupling capacitors are one second-order high-pass: 7.8 Hz, Q 0.57 (362) and 13.2 Hz, Q 0.64 (363) (F, from phase).
+- The signal across a FET changes its resistance a little (F, from the third harmonic).
+- While falling, the first smoother aims 0.3 V (362) or 1.0 V (363) below rest, and small falls of the second smoother are 0.69 or 0.91 times
+  as fast as its parts give (F). The recordings show both; no part has been found that explains them.
+- R436 + R437 act 1.3 times (362) or 0.9 times (363) as large while charging (F). In the 363's fit, D404 + D405 never conduct.
+- The FETs have one fitted steepness and an exponential start, and a starting voltage per band, as the cards were trimmed (F).
 - The clipper is a smooth curve (A) at a fitted level (F).
-- The 363's own part values are unknown. It uses the 362's, with R435 scaled by a fitted 0.60.
+- The 363's own part values are unknown. It uses the 362's, with R435 scaled by a fitted 1.37.
 - Left out because it made no difference to the fit: Q409 can't pull its output down.
-- Not modelled: the limiter on the summed band signals, transformers, coupling capacitors, input filter.
+- Tried without gain: a dead zone and a soft diode in the rectifier, a rectifier ahead of the roll-off, the clipper ahead of the roll-off.
+- Not modelled: the limiter on the summed band signals, transformer distortion, the second harmonic.

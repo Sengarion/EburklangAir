@@ -1,6 +1,6 @@
 # Measurements
 
-Second model, 2026-12-31. "Held out" wasn't used for fitting. The validation split was used to choose between versions, so its scores are
+Third model, 2026-12-31. "Held out" wasn't used for fitting. The validation split was used to choose between versions, so its scores are
 slightly flattering. The test split hasn't been opened.
 
 ![Hardware and model](figures/hardware_and_model.png)
@@ -24,37 +24,80 @@ Two channels of one unit differ by 0.06 to 0.21 dB RMS.
 - At 500 Hz the recovery takes 2.1 to 2.7 times as long as at 5 kHz.
 - After a 10 ms burst it comes 0.6 to 3.4 ms later than after 100 ms, and at 5 kHz it starts more gently. One smoother can't do that.
 
+## Hardware: distortion
+
+Third harmonic on slow sine ramps, dB below the fundamental, mean of both channels (362 / 363). The converters alone stay below -96 dB.
+
+| Input, dBFS peak | 40 Hz | 500 Hz | 5 kHz |
+|---|---|---|---|
+| -36 | -54 / -53 | -68 / -62 | -65 / -58 |
+| -30 | -50 / -48 | -68 / -62 | -63 / -56 |
+| -22 | -53 / -49 | -76 / -69 | -70 / -62 |
+| -14 | -65 / -63 | -87 / -81 | -82 / -76 |
+
+The second harmonic lies between -48 and -93 dB and differs by up to 16 dB between the two channels of one unit.
+
 ## Model: level error, dB RMS
 
-| | 362 first model | 362 now | 363 first model | 363 now |
-|---|---|---|---|---|
-| Settled gain | 0.19 | 0.20 | 0.20 | 0.22 |
-| Settled gain, channel 2, held out | 0.24 | 0.23 | 0.23 | 0.22 |
-| **Noise, validation split, held out** | 0.34 | **0.30** | 0.28 | **0.26** |
-| Attack, 1 to 10 ms, channel 2, held out | 0.62 | **0.25** | 0.65 | **0.30** |
-| Recovery, long bursts, channel 2, held out | 0.93 | **0.66** | 0.86 | **0.46** |
-| Recovery, 10 ms bursts, channel 2, held out | 1.88 | **0.91** | 0.85 | **0.47** |
+The second model was scored again with today's method, because corrections to the method change the scores by themselves.
 
-In the recovery the hardware's own two channels differ by 0.62 to 0.64 dB (362) and 0.34 to 0.37 dB (363), so a model fitted to channel 1
-can't do much better on channel 2. The validation figures rest on two recordings per unit.
+| | 362 second model | 362 now | 363 second model | 363 now |
+|---|---|---|---|---|
+| Settled gain | 0.21 | **0.07** | 0.23 | **0.09** |
+| Settled gain, channel 2, held out | 0.23 | **0.14** | 0.23 | **0.13** |
+| **Noise, validation split, held out** | 0.26 | **0.17** | 0.22 | **0.15** |
+| Attack, 1 to 10 ms, channel 2, held out | 0.23 | **0.17** | 0.28 | **0.08** |
+| Recovery, long bursts | 0.41 | **0.15** | 0.34 | **0.12** |
+| Recovery, long bursts, channel 2, held out | 0.67 | **0.59** | 0.45 | **0.38** |
+| Recovery, 10 ms bursts, channel 2, held out | 0.92 | **0.69** | 0.46 | **0.37** |
+
+The hardware's own two channels differ by 0.12 / 0.10 dB in settled gain and by 0.62 to 0.64 / 0.34 to 0.37 dB in recovery. A model fitted to
+channel 1 can't do much better on channel 2. The validation figures rest on two recordings per unit.
 
 ## Model: harder checks
 
-| | 362 | 363 |
-|---|---|---|
-| Waveform error on validation noise | -20.8 and -21.6 dB | -19.4 and -20.2 dB |
-| The same for the unprocessed input | -12.9 and -15.1 dB | -13.6 and -12.8 dB |
-| Peak in the first 3 ms after a step up: 40 Hz, 500 Hz, 5 kHz, 18 kHz | -0.8, -0.1, -0.4, -0.5 dB | -0.6, 0.0, -0.5, +0.3 dB |
+| | 362 second model | 362 now | 363 second model | 363 now |
+|---|---|---|---|---|
+| Waveform error on validation noise, dB | -21.0, -21.6 | **-28.3, -29.5** | -19.4, -20.2 | **-29.5, -30.0** |
+| Gain error over frequency and level, slow noise ramp, dB RMS | 0.30 | **0.13** | 0.25 | **0.14** |
+| Peak in the first 3 ms after a step up at 40 Hz, dB | -0.8 | -0.5 | -0.6 | -0.4 |
+| at 500 Hz | -0.1 | 0.0 | 0.0 | -0.1 |
+| at 5 kHz | -0.6 | 0.0 | -0.7 | -0.3 |
+| at 18 kHz | +0.3 | -0.1 | +1.1 | +0.3 |
+
+- The unprocessed input scores -12.8 to -15.1 dB in the waveform check.
+- The model's phase is within 4 degrees of the hardware's from 500 Hz to 19.5 kHz at every level, and within about 4 degrees down to 38 Hz.
+- Its third harmonic is within 3 dB of the hardware's at 5 kHz from -36 to -22 dBFS and up to 7 dB too high at -14. At 500 Hz it is up to 15 dB too low between -30 and
+  -18 dBFS. It makes no second harmonic.
+
+## Model: aliasing
+
+Everything that folds back below 20 kHz, taken together, in dB against the signal. Worse unit.
+
+| Signal | 1x | 2x | 4x | 8x |
+|---|---|---|---|---|
+| Steady sines, 2 to 18 kHz, 0 to -40 dBFS, worst case | -58 | -84 | -95 | -90 |
+| Two tones, 15 and 17.5 kHz, -30 dBFS each | -56 | -78 | -81 | -85 |
+| 4 ms bursts, 30 dB up, 5 kHz | -45 | -61 | -77 | -85 |
+| the same, 10 kHz | -34 | -48 | -68 | -82 |
+| the same, 15 kHz | -31 | -48 | -60 | -74 |
+
+The figures near -90 dB include what the model hasn't finished settling. The base rate is 44.1 kHz. **The choice is 4x**, see [Architecture](ARCHITECTURE.md).
+
+## Model: speed
+
+Two channels on an Apple M5 Max, as a share of one core: 0.57% at 44.1 kHz, 0.63% at 96 kHz, 0.58% at 192 kHz (`build/LustreAirBench`). Oversampling
+takes 0.05 to 0.07% of that. The second model took 1.11% without oversampling.
 
 ## One model or two?
 
-Most of the difference is one number: how long the first smoother holds. With the other unit's model the recovery is 2.4 to 2.5 dB off; with
-only that number changed, 0.8 to 0.9 dB; with its own model, 0.3 to 0.4 dB. Settled gain hardly differs. One frame of each was recorded, so this
-may be these two units and not the designs.
+With the other unit's model the recovery is 2.4 to 2.5 dB off. With only the second smoother's five numbers changed it is 0.39 to 0.45 dB; with
+its own model, 0.12 to 0.15 dB. The second difference is distortion: the 363's third harmonic is 6 to 8 dB higher at 500 Hz and 5 kHz. Settled gain hardly
+differs. One frame of each was recorded, so this may be these two units and not the designs.
 
 ## High bands only: a prediction
 
 ![Prediction](figures/air_prediction.png)
 
-With bands 1 and 2 off, the model predicts a dip of about 4 dB near 1.2 to 1.3 kHz on quiet sines: below its corner, band 3's filter turns the phase
+With bands 1 and 2 off, the model predicts a dip of 4 to 5 dB near 1.2 to 1.3 kHz on sines: below its corner, band 3's filter turns the phase
 so far that it subtracts from the main path. **Nobody recorded modified hardware, so this isn't a measurement.**

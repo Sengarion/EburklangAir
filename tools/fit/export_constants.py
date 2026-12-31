@@ -13,5 +13,6 @@ namespace lustre::air
 """
 for unit in ("362", "363"):
     q = [f"{v:.8g}" for v in json.loads((root / f"tools/fit/params/{unit}.json").read_text()).values()]
-    out += f"inline constexpr Params fitted{unit} {{\n    {q[0]}, {{ {', '.join(q[1:5])} }}, {{ {', '.join(q[5:9])} }},\n    {', '.join(q[9:])}\n}};\n"
+    four = ", ".join(f"{{ {', '.join(q[k:k + 4])} }}" for k in (1, 5, 9))
+    out += f"inline constexpr Params fitted{unit} {{\n    {q[0]}, {four},\n    {', '.join(q[13:])}\n}};\n"
 (root / "Source/dsp/FittedConstants.h").write_text(out + "}\n")

@@ -64,10 +64,28 @@ TEST_CASE ("Silence in gives exact silence out")
     for (int i = 0; i < 1000; ++i) REQUIRE (e.process (0.0, all) == 0.0);
 }
 
-TEST_CASE ("Without band signals only the main path is left")
+TEST_CASE ("Third harmonic at 5 kHz is close to the recordings")
 {
-    Encoder e; e.prepare (96000, fitted363);
-    for (int i = 0; i < 1000; ++i) { const double x = 0.3 * std::sin (0.1 * i); REQUIRE (e.process (x, none) == fitted363.mainGain * x); }
+    struct Row { double dbfs, h362, h363; }; const auto r = GENERATE (Row { -30, -62.5, -55.5 }, Row { -22, -69.5, -61.5 }); // mean of both channels
+    for (const auto& [p, expected] : { std::pair (fitted362, r.h362), std::pair (fitted363, r.h363) })
+    {
+        Encoder e; e.prepare (176400, p); double c[2] {}, s[2] {}; const double w = 2 * 3.141592653589793 * 5000 / 176400;
+        for (int i = 0; i < 88200 + 35280; ++i) // the last 0.2 s: 1000 whole cycles
+        {
+            const double y = e.process (std::pow (10.0, r.dbfs / 20) * std::sin (w * i), all);
+            if (i >= 88200) for (int k = 0; k < 2; ++k) { c[k] += y * std::cos ((2 * k + 1) * w * i); s[k] += y * std::sin ((2 * k + 1) * w * i); }
+        }
+        CAPTURE (r.dbfs); CHECK_THAT (20 * std::log10 (std::hypot (c[1], s[1]) / std::hypot (c[0], s[0])), WithinAbs (expected, 3.5));
+    }
+}
+
+TEST_CASE ("Without band signals the main path stays linear")
+{
+    // Expected from the parts that are left: the gain and the input's first-order roll-off.
+    const double hz = GENERATE (1000.0, 10000.0), roll = -10 * std::log10 (1 + std::pow (hz / fitted363.top, 2));
+    const double quiet = gainDb (fitted363, hz, -60, none), loud = gainDb (fitted363, hz, 0, none);
+    CHECK_THAT (loud, WithinAbs (quiet, 1e-6));
+    CHECK_THAT (loud, WithinAbs (20 * std::log10 (fitted363.mainGain) + roll, 0.1)); // at 176.4 kHz the filter is up to 0.1 dB off the analogue one
 }
 
 TEST_CASE ("Air configuration leaves the low end alone and lifts quiet highs")
@@ -78,9 +96,9 @@ TEST_CASE ("Air configuration leaves the low end alone and lifts quiet highs")
     CHECK (gainDb (fitted362, 12000, -50, air) > gainDb (fitted362, 12000, -15, air) + 6);
 }
 
-TEST_CASE ("Gain doesn't depend on the sample rate")
+TEST_CASE ("Gain doesn't depend on the sample rate, from 176.4 kHz up")
 {
-    const double fs = GENERATE (88200.0, 96000.0, 192000.0, 352800.0, 384000.0), hz = GENERATE (500.0, 5000.0);
+    const double fs = GENERATE (192000.0, 352800.0, 384000.0), hz = GENERATE (500.0, 5000.0);
     CHECK_THAT (gainDb (fitted362, hz, -30, all, fs), WithinAbs (gainDb (fitted362, hz, -30, all, 176400), 0.1));
 }
 
@@ -89,5 +107,5 @@ TEST_CASE ("Extreme input stays finite and recovers")
     Encoder e; e.prepare (88200, fitted363);
     for (int i = 0; i < 20000; ++i) REQUIRE (std::isfinite (e.process (i % 7 < 3 ? 1000.0 : -1000.0, all)));
     for (int i = 0; i < 88200 * 3; ++i) e.process (0.0, all);
-    for (size_t b = 0; b < 4; ++b) CHECK (e.control (b) < 0.05);
+    for (int b = 0; b < 4; ++b) CHECK (e.control (b) < 0.05);
 }

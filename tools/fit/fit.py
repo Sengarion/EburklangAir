@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Holtackers
 # SPDX-License-Identifier: AGPL-3.0-only
-"""fit.py UNIT [seconds] : fit the encoder to channel 1 of a unit (362 or 363).
+"""fit.py UNIT [seconds] : continue the fit of the encoder to channel 1 of a unit (362 or 363).
 Fits level against time, with extra weight on attack and recovery. Held out: channel 2, 1000 ms bursts, the validation and test splits."""
 import os; os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import concurrent.futures as cf, json, sys, time
@@ -9,9 +9,9 @@ from scipy.optimize import least_squares
 from model import *
 from recordings import DATA, FS, RAW, db, phasor, probes, read
 
-LOSS = np.array([0.13, 0.13, 0.13, 0.13, 0.13, 0.46])   # converter loss in dB for each range of EDGES, tools/measurement/characterise.py
-EDGES = np.array([30, 170, 700, 2000, 5000, 10000, 20000])
-FACTOR = 2
+LOSS = np.array([0.13, 0.13, 0.13, 0.13, 0.13, 0.15])   # converter loss in dB for each range of EDGES, tools/measurement/characterise.py
+EDGES = np.array([30, 170, 700, 2000, 5000, 10000, 18000])
+FACTOR = 4
 
 def bands(x):
     """Levels in dB, flat: 30-170 Hz from long frames, the rest from short ones. A 512-point frame has one
@@ -21,6 +21,17 @@ def bands(x):
         f = np.fft.rfftfreq(n, 1 / FS)
         return 10 * np.log10(np.stack([X[:, (f >= a) & (f < b)].sum(1) for a, b in zip(edges[:-1], edges[1:])], 1) + 1e-12)
     return np.concatenate([level(4096, EDGES[:2]).ravel(), level(512, EDGES[1:]).ravel()])
+
+def _cut():
+    """What the converters take off above 18 kHz, dB by frequency, from the recording made without the hardware."""
+    r = next(r for r in probes() if r["probe_type"] == "mls_ramp"); x, c = read(r["audio_in_path"]), read(r["DA_AD_path"]); n = 4096; w = np.hanning(n)
+    power = lambda s: np.mean([np.abs(np.fft.rfft(s[i:i + n] * w)) ** 2 for i in range(20 * FS, 29 * FS, n // 2)], 0)
+    f = np.fft.rfftfreq(n, 1 / FS); g = 10 * np.log10(power(c) / power(x)); g = np.minimum(g - np.mean(g[(f > 15000) & (f < 17500)]), 0); g[f < 17800] = 0; return f, g
+CUT = _cut()
+def cut_at(f): return np.interp(f, *CUT)
+def heard(x, share=0.5):
+    """The noise files go up to 22 kHz, but the hardware only got what the first converter let through. Assumed: half of the cut (in dB) is before it."""
+    n = next_fast_len(len(x) + 4096, real=True); return irfft(rfft(x, n) * 10 ** (cut_at(np.fft.rfftfreq(n, 1 / FS)) * share / 20), n)[:len(x)]
 
 def split_files(split, unit):
     t = pq.read_table(RAW / f"Metadata/Subsets/probes-362_363/{split}.parquet").to_pylist()
@@ -61,50 +72,79 @@ class Peak:
         s.target = db(np.abs(read(r[f"encode_path_{ch}"])[s.part]).max()) + LOSS[0]
     def error(s, y): return np.array([db(np.abs(y[s.part]).max()) - s.target])
 
+class Third:
+    """Third harmonic against the fundamental on the slow sine ramps, dB, where the hardware's is clear of the noise."""
+    def __init__(s, r, ch):
+        s.f = r["frequency"]; s.x = read(r["audio_in_path"]); w = s.w = 22050; hw = read(r[f"encode_path_{ch}"])
+        a = lambda f: np.abs(phasor(hw, f, w, w // 2)[1]); s.target = s.level(hw); s.input = db(phasor(s.x, s.f, w, w // 2)[1])
+        s.ok = db(a(3 * s.f) / np.sqrt((a(3 * s.f + 9.1) ** 2 + a(3 * s.f - 9.1) ** 2) / 2)) > 8
+    def level(s, y): return db(phasor(y, 3 * s.f, s.w, s.w // 2)[1] / phasor(y, s.f, s.w, s.w // 2)[1])
+    def error(s, y): return (s.level(y) - s.target)[s.ok]
+
 def timing(rows, ms, ch): return [Timing(r, ch) for r in rows if r["probe_type"] == "sine_burst" and r["frequency"] >= 500 and r["feature_length_ms"] == ms]
 def peaks(rows, ch): return [Peak(r, ch) for r in rows if r["probe_type"] == "sine_burst" and r["feature_length_ms"] == 100]
 
 class Noise:
     def __init__(s, pin, pout, seconds, start=2.0):
-        a, n = int(start * FS), int(FS * seconds); s.x = read(pin)[a:a + n]; hw = read(pout)[a:a + n]
+        a, n = int(start * FS), int(FS * seconds); s.x = heard(read(pin))[a:a + n]; hw = read(pout)[a:a + n]
         s.target = bands(hw) + np.r_[np.full(len(hw) // 4096, LOSS[0]), np.tile(LOSS[1:], len(hw) // 512)]; s.ok = (s.target > -65) & (bands(s.x) > -72)
         s.low = len(s.x) // 4096; s.ok[:2] = False; s.ok[s.low:s.low + 100] = False
         s.weight = 2.0 / np.sqrt(s.ok.sum())
     def error(s, y): return (bands(y) - s.target)[s.ok]
 
+class Phase:
+    """How the phase of the noise files turns between loud and quiet passages. Compared with the loudest passages, the converters and the
+    delay cancel out. In dB of error signal: 6.6 degrees are as far off as 1 dB."""
+    N, CENTRES = 1024, np.array([2000, 3000, 4500, 6500, 9000, 12000, 15000, 17000])
+    def __init__(s, pin, pout, seconds, start=2.0):
+        a, n = int(start * FS), int(FS * seconds); s.x = heard(read(pin))[a:a + n]; X = s.spectra(s.x); hw = s.spectra(read(pout)[a:a + n])
+        level = 10 * np.log10(np.sum(np.abs(X) ** 2, 1) / s.N ** 2 / 0.375 * 2 + 1e-12); s.groups = [(level > lo) & (level <= hi) for lo, hi in ((-60, -46), (-46, -39), (-39, -33), (-33, -27), (-20, 0))]
+        f = np.fft.rfftfreq(s.N, 1 / FS); s.bins = [(f > c / 1.1) & (f < c * 1.1) for c in s.CENTRES]; s.X = X; full = [g.sum() > 40 for g in s.groups]
+        s.ok = np.repeat(full[:4], len(s.CENTRES)) & full[4]; s.target = s.turn(hw); s.weight = 1.5 / np.sqrt(max(s.ok.sum(), 1))
+    def spectra(s, x): return np.fft.rfft(np.lib.stride_tricks.sliding_window_view(x, s.N)[::s.N // 2] * np.hanning(s.N))
+    def turn(s, Y):
+        cross = [(Y[g] * np.conj(s.X[g])).sum(0) for g in s.groups]; loud = cross[4]
+        return np.array([np.sum(c[b] * np.conj(loud[b])) for c in cross[:4] for b in s.bins])
+    def error(s, y): return np.degrees(np.angle(s.turn(s.spectra(y)) * np.conj(s.target)))[s.ok] / 6.6
+
 def prepare(items):
-    for i in items: i.up = resample_poly(i.x, FACTOR, 1)
+    for i in items: i.up = up(i.x, FACTOR)
     return items
-def simulate(q, i): return i.error(resample_poly(run_up(q, i.up, FACTOR), 1, FACTOR)[:len(i.x)])
+def simulate(q, i):
+    y = run_up(q, i.up, FACTOR)     # the phasors are narrow, so sines need no filter before every fourth sample is taken
+    return i.error(y[::FACTOR] if isinstance(i, (Sine, Timing)) else down(y, FACTOR))
+
+# Not fitted here. The coupling comes from the phase below 100 Hz (tools/validation/response.py), the swing from the third
+# harmonic (tools/validation/distortion.py swing): fitted with the levels, it would pull them off.
+FIXED = {"swing", "coupling", "couplingQ"}
+VOLTS = np.array([n.startswith("start") for n in NAMES])      # may move by volts, everything else by a factor
 
 if __name__ == "__main__":
     unit, budget = sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 45
     ch = f"{unit}_ch1"; rows = probes(); began = time.time()
     items = prepare([Sine(r, ch, 30) for r in rows if r["probe_type"] == "sine_ramp"]
         + [Sine(r, ch, 1.1) for r in rows if r["probe_type"] == "sine_burst" and r["feature_length_ms"] == 100]
-        + timing(rows, 10, ch) + timing(rows, 100, ch) + peaks(rows, ch) + [Noise(a, b, 6) for a, b in split_files("train", unit)[:4]])
+        + timing(rows, 10, ch) + timing(rows, 100, ch) + peaks(rows, ch) + [Noise(a, b, 6) for a, b in split_files("train", unit)[:4]]
+        + [Phase(a, b, 12) for a, b in split_files("train", unit)[:4]])
     pool = cf.ThreadPoolExecutor(7)
-    fitted = np.array([n != "hold" or unit != "362" for n in NAMES])     # the 362's value is on the schematic
-    def residuals(lp):
-        return np.concatenate([e * i.weight for e, i in zip(pool.map(lambda i: simulate(np.exp(lp), i), items), items)])
-    def jac(lp):
-        h = 1e-3; P = [lp] + [lp + h * np.eye(len(lp))[k] for k in np.flatnonzero(fitted)]
-        jobs = [[pool.submit(simulate, np.exp(p), i) for i in items] for p in P]
+    fitted = np.array([n not in FIXED and (n != "hold" or unit != "362") for n in NAMES])     # the 362's hold is on the schematic
+    file = ROOT / f"tools/fit/params/{unit}.json"; first = np.array([json.loads(file.read_text())[n] for n in NAMES])
+    def full(z):
+        change = np.zeros(len(first)); change[fitted] = z; return np.where(VOLTS, first + change, first * np.exp(change))
+    def residuals(z):
+        return np.concatenate([e * i.weight for e, i in zip(pool.map(lambda i: simulate(full(z), i), items), items)])
+    def jac(z):
+        h = 1e-3; jobs = [[pool.submit(simulate, full(p), i) for i in items] for p in [z] + [z + h * e for e in np.eye(len(z))]]
         R = [np.concatenate([j.result() * i.weight for j, i in zip(js, items)]) for js in jobs]
-        J = np.zeros((len(R[0]), len(lp))); J[:, fitted] = np.stack([(r - R[0]) / h for r in R[1:]], 1); return J
-    lo, hi = np.log(START / 200), np.log(START * 200); lo[0], hi[0] = np.log(0.8), np.log(1.1)
-    old = ROOT / f"tools/fit/params/{unit}.json"
-    first = np.array(list(json.loads(old.read_text()).values())) if old.exists() else START
-    best = [np.inf, np.clip(np.log(first), lo + 1e-6, hi - 1e-6)]
+        return np.stack([(r - R[0]) / h for r in R[1:]], 1)
+    best = [np.inf, np.zeros(int(fitted.sum()))]; costs = []
     class Done(Exception): pass
-    def tracked(lp):
-        r = residuals(lp); c = 2 * np.sum(np.sqrt(1 + r ** 2 / 1) - 1)
-        if c < best[0]: best[:] = [c, lp.copy()]
+    def tracked(z):
+        r = residuals(z); costs.append(2 * np.sum(np.sqrt(1 + r ** 2) - 1))
+        if costs[-1] < best[0]: best[:] = [costs[-1], z.copy()]
         if time.time() - began > budget: raise Done
         return r
-    try: least_squares(tracked, best[1], jac, bounds=(lo, hi), loss="soft_l1", x_scale=1.0, ftol=1e-4, max_nfev=60); why = "converged"
+    try: least_squares(tracked, best[1], jac, bounds=(-4, 4), loss="soft_l1", x_scale=0.3, ftol=1e-4, max_nfev=60); why = "converged"
     except Done: why = "time limit"
-    q = np.exp(best[1])
-    (ROOT / "tools/fit/params").mkdir(exist_ok=True)
-    (ROOT / f"tools/fit/params/{unit}.json").write_text(json.dumps(dict(zip(NAMES, q.tolist())), indent=1) + "\n")
-    print(unit, why, f"{time.time()-began:.0f} s cost {best[0]:.4f}", {n: float(f"{v:.4g}") for n, v in zip(NAMES, q)})
+    q = full(best[1]); file.write_text(json.dumps(dict(zip(NAMES, q.tolist())), indent=1) + "\n")
+    print(unit, why, f"{time.time()-began:.0f} s, cost {costs[0]:.4f} to {best[0]:.4f} in {len(costs)} steps", {n: float(f"{v:.4g}") for n, v in zip(NAMES, q)})
