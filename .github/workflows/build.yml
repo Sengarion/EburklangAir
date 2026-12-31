@@ -1,0 +1,79 @@
+# Builds, tests, packs and validates Lustre Air for macOS, Windows and Linux. The downloads are under the run's Artifacts.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    paths: [Source/**, Tests/**, CMakeLists.txt, tools/release/**, tools/fit/capi.cpp, tools/bench/**, .github/workflows/build.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: # a newer push replaces a run that is still going
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, runner: macos-26, validator: macos-universal, pluginval_sum: 3c4c533bda0c5059eea3ddaea752d757ee2025041f0f47e6bcb0e87f6082b29f, sum: bbec8cd7d18274e549d5d8c12ece3cec54be966129388dd2e742b9957f2ba9f1 }
+          - { name: Windows, runner: windows-2022, validator: windows, pluginval_sum: c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab, sum: d935c3af0a45c3911ea2e900f4aa5d6709dac82bb485f0c4ce28648ab2cd0c10 }
+          - { name: Linux, runner: ubuntu-22.04, validator: ubuntu-22.04, pluginval_sum: c01c49d8063965c4c2dea8324468336768f5c9139e0b1caebde14c2400b55352, sum: 49edadcfb407ea0dd946ce418300e853fbd2660fa4b0d00e4f19ff8eef24ad90 }
+
+    steps:
+      - name: Keep line endings
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+
+      - name: Install build tools (macOS)
+        if: runner.os == 'macOS'
+        run: which ninja || brew install ninja
+
+      - name: Install build tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang-15 xvfb fonts-dejavu-core libasound2-dev \
+            libjack-jackd2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev \
+            libxcursor-dev libxext-dev libxi-dev libxinerama-dev libxrandr-dev libxrender-dev
+          echo "CC=clang-15" >> "$GITHUB_ENV"
+          echo "CXX=clang++-15" >> "$GITHUB_ENV"
+
+      - name: Build, test and pack
+        if: runner.os != 'Windows'
+        run: tools/release/package.sh out
+
+      - name: Build, test and pack (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          "%ProgramFiles%\Git\bin\bash.exe" tools/release/package.sh out
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LustreAir-${{ matrix.name }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
+
+      # After the upload, so nothing downloaded here can reach the packages.
+      - name: Validate the packed plugins
+        shell: bash
+        run: |
+          mkdir check && cd check
+          curl -sSfL -o validator.zip "https://github.com/free-audio/clap-validator/releases/download/0.4.1/clap-validator-0.4.1-127-g152b982-${{ matrix.validator }}.zip"
+          curl -sSfL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_${{ matrix.name }}.zip"
+          expect() { [ "$(cmake -E sha256sum "$1" | cut -d" " -f1)" = "$2" ] || { echo "$1 is not the expected file"; exit 1; }; }
+          expect validator.zip ${{ matrix.sum }}
+          expect pluginval.zip ${{ matrix.pluginval_sum }}
+          cd ..
+          tools/release/validate.sh check out
