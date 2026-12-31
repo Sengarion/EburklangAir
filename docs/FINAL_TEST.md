@@ -52,7 +52,7 @@ Half of all level values are within 0.06 dB, 95% within 0.26 dB.
 - No sign of overfitting: the scores are slightly better than on the validation recordings. With two to four recordings per unit that difference
   means nothing.
 - From 10 to 18 kHz the model is 0.05 to 0.15 dB too loud on average in all six recordings, as on the validation recordings. Known, still open.
-- Not covered here, and still open: recovery on channel 2, the first peak at 40 Hz, the third harmonic at 500 Hz, the second harmonic
+- Not covered here, and still open: recovery on channel 2, the first peak at 40 Hz, the third harmonic at 500 Hz (improved after this test), the second harmonic
   ([Measurements](MEASUREMENTS.md)).
 - The dataset's test split holds 300 more noise recordings that were never downloaded. A changed model can be checked on some of those.
 

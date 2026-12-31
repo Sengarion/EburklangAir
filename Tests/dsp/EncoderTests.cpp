@@ -64,18 +64,20 @@ TEST_CASE ("Silence in gives exact silence out")
     for (int i = 0; i < 1000; ++i) REQUIRE (e.process (0.0, all) == 0.0);
 }
 
-TEST_CASE ("Third harmonic at 5 kHz is close to the recordings")
+TEST_CASE ("Third harmonic is close to the recordings")
 {
-    struct Row { double dbfs, h362, h363; }; const auto r = GENERATE (Row { -30, -62.5, -55.5 }, Row { -22, -69.5, -61.5 }); // mean of both channels
+    struct Row { double hz, dbfs, h362, h363; }; // mean of both channels
+    const auto r = GENERATE (Row { 500, -30, -68, -61.5 }, Row { 500, -22, -75.5, -68.5 }, Row { 500, -14, -86.5, -80.5 },
+                             Row { 5000, -30, -62.5, -55.5 }, Row { 5000, -22, -69.5, -61.5 }, Row { 5000, -14, -81.5, -75.5 });
     for (const auto& [p, expected] : { std::pair (fitted362, r.h362), std::pair (fitted363, r.h363) })
     {
-        Encoder e; e.prepare (176400, p); double c[2] {}, s[2] {}; const double w = 2 * 3.141592653589793 * 5000 / 176400;
-        for (int i = 0; i < 88200 + 35280; ++i) // the last 0.2 s: 1000 whole cycles
+        Encoder e; e.prepare (176400, p); double c[2] {}, s[2] {}; const double w = 2 * 3.141592653589793 * r.hz / 176400;
+        for (int i = 0; i < 88200 + 35280; ++i) // the last 0.2 s: whole cycles
         {
             const double y = e.process (std::pow (10.0, r.dbfs / 20) * std::sin (w * i), all);
             if (i >= 88200) for (int k = 0; k < 2; ++k) { c[k] += y * std::cos ((2 * k + 1) * w * i); s[k] += y * std::sin ((2 * k + 1) * w * i); }
         }
-        CAPTURE (r.dbfs); CHECK_THAT (20 * std::log10 (std::hypot (c[1], s[1]) / std::hypot (c[0], s[0])), WithinAbs (expected, 3.5));
+        CAPTURE (r.hz, r.dbfs); CHECK_THAT (20 * std::log10 (std::hypot (c[1], s[1]) / std::hypot (c[0], s[0])), WithinAbs (expected, 3.5));
     }
 }
 

@@ -7,7 +7,8 @@
 4. **What the fitted numbers mean.** Detector gain, starting voltage, steepness and the scale of R435 can still trade against each other, so the voltages are
    plausible but not measured.
 5. **Second harmonic.** The hardware has some, different in each channel. The model has none. Is it worth adding as a variation between channels?
-6. **Third harmonic at 500 Hz** is too low in the model at medium levels: up to 15 dB, where the hardware has -61 to -76 dB.
+6. **Why the two FETs of a gain cell distort differently.** The recordings need it ([Measurements](MEASUREMENTS.md#where-the-third-harmonic-comes-from)); the audio that reaches the
+   gates through C406 may be the reason. At 500 Hz and -42 dBFS the third harmonic is still about 6 dB too low.
 7. **Intermodulation.** There are no recordings of two tones through the hardware, so the model's can't be checked.
 8. **The dip in the high-band configuration** ([Measurements](MEASUREMENTS.md)). Is it in modified hardware, and is it wanted? A
    recording of a modified card would settle the first.

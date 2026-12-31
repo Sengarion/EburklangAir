@@ -64,7 +64,7 @@ Part numbers are band 4's. The first capacitor therefore discharges in 60 ms in 
   first order would make them, but lose less level. Something besides C403 must delay them; what, isn't known.
 - The input rolls off at 35 kHz (362) and 28 kHz (363), first order (F).
 - Transformers and coupling capacitors are one second-order high-pass: 7.8 Hz, Q 0.57 (362) and 13.2 Hz, Q 0.64 (363) (F, from phase).
-- The signal across a FET changes its resistance a little (F, from the third harmonic).
+- The signal across the second FET of a gain cell makes it conduct a little more; the first one conducts a little less (F, from the third harmonic).
 - While falling, the first smoother aims 0.3 V (362) or 1.1 V (363) below rest, and small falls of the second smoother are 0.67 or 0.90 times
   as fast as its parts give (F). The recordings show both; no part has been found that explains them.
 - R436 + R437 act 1.5 times (362) or 0.9 times (363) as large while charging (F). In the 363's fit, D404 + D405 never conduct.

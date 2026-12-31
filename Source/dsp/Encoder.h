@@ -18,7 +18,7 @@ struct Params
     std::array<double, 4> sense { 50, 60, 40, 53 };        // rectifier output per unit of band output, volts
     std::array<double, 4> start { 1.2, 1.2, 1.2, 1.2 };    // control voltage where each band's FETs start to conduct, trimmed on the card
     double fet = 4.3, soft = 0.14;                         // FETs: steepness, and width of their exponential start in volts
-    double swing = 11;                                     // how much the signal across a FET changes its resistance
+    double swing = 33;                                     // how much the signal across the second FET changes its resistance
     double clip = 0.086;                                   // clipper level of band 2; the others follow from the summing resistors
     double bypass = 1.2, feed = 1;                         // drop of D404 + D405, volts; scale of R436 + R437 while charging
     double up = 0.5, down = 0.6;                           // drops of D406 + D407 and of D408, volts
@@ -122,10 +122,11 @@ private:
         const Vec u = (gate - start) * perSoft, t = u < 0.0f ? -u : u, t2 = t * t; gate = v2;
         const Vec a = 1.04687979f + 0.0943955179f * t + t2 * (0.0153331381f - 0.000428578099f * t + 3.66037954e-5f * t2), a2 = a * a, a4 = a2 * a2;
         const Vec flat = fet * ((u > 0.0f ? u : all (0)) + 1.0f / (a4 * a4));
-        // A signal across the FET moves it along that curve; where the curve bends, it conducts more on average.
-        const Vec bend = swing * last * last / (4.0f + t2 + t2 * t2 * (1.0f / 12.0f + t2 / 360.0f));
+        // A signal across the second FET makes it conduct more, most of all a little above the start. The first one loses 0.134 times as much
+        // at the same signal, written so that it stays above zero. The shape and that share come from the third harmonic at 500 Hz and 5 kHz.
+        const Vec off = u - 2.85f, bend = swing * last * last / (4.0f + 0.529f * off * off);
         // Gain cell: 10k, shunt of 3k3 + FET, R408, shunt FET. w1 and w2 are the conductances of the FETs.
-        const Vec w1 = flat + bend * ratio, w2 = flat + bend, z1 = 3300.0f * w1 + 1.0f, z2 = Vec { 47e3f, 10e3f, 47e3f, 47e3f } * w2 + 1.0f;
+        const Vec w1 = flat * flat / (flat + 0.134f * bend * ratio), w2 = flat + bend, z1 = 3300.0f * w1 + 1.0f, z2 = Vec { 47e3f, 10e3f, 47e3f, 47e3f } * w2 + 1.0f;
         const Vec pass = z1 / (z1 * z2 + 10e3f * (w1 * z2 + w2 * z1)), out = pass * in, r21 = z2 / z1; cell = weight * pass;
         last = out; ratio = r21 * r21; // ratio: signal across the first FET over that across the second, squared
 

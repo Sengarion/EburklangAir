@@ -69,7 +69,7 @@ channel 1 can't do much better on channel 2. The validation figures rest on two 
 
 | | 362 second model | 362 now | 363 second model | 363 now |
 |---|---|---|---|---|
-| Waveform error on validation noise, dB | -21.0, -21.6 | **-28.5, -29.7** | -19.4, -20.2 | **-29.6, -30.0** |
+| Waveform error on validation noise, dB | -21.0, -21.6 | **-28.5, -29.7** | -19.4, -20.2 | **-29.6, -30.1** |
 | Gain error over frequency and level, slow noise ramp, dB RMS | 0.30 | **0.12** | 0.25 | **0.15** |
 | Peak in the first 3 ms after a step up at 40 Hz, dB | -0.8 | -0.5 | -0.6 | -0.4 |
 | at 500 Hz | -0.1 | +0.1 | 0.0 | -0.1 |
@@ -78,8 +78,23 @@ channel 1 can't do much better on channel 2. The validation figures rest on two 
 
 - The unprocessed input scores -12.8 to -15.1 dB in the waveform check.
 - The model's phase is within 4 degrees of the hardware's from 500 Hz to 19.5 kHz at every level, and within about 4 degrees down to 38 Hz.
-- Its third harmonic is within 2 dB of the hardware's at 5 kHz from -36 to -22 dBFS and up to 6 dB too high at -14. At 500 Hz it is up to 15 dB too low between -30 and
-  -18 dBFS. It makes no second harmonic.
+- Its third harmonic is within 2.5 dB of the hardware's at 500 Hz and 5 kHz from -26 to -14 dBFS, and within 3.5 dB from -36 to -30. At -42 dBFS and 500 Hz it is about
+  6 dB too low, near -75 dB. Until 2026-12-31 it was up to 15 dB too low at 500 Hz ([How it was found](#where-the-third-harmonic-comes-from)). It makes no second harmonic.
+
+## Where the third harmonic comes from
+
+The model's ripple on the control voltage makes one part, the signal across the FETs the other. With the ripple's part taken from the recordings, phase included, the
+rest shows how strongly the signal must bend the FETs at each level:
+
+- At 500 Hz the rest has the phase that bending gives, within a few degrees. So the mechanism was right and only its curve was wrong.
+- As a function of the gate voltage it is a hump, highest a little above the start of conduction. It is about twice as high and several times as wide as the curvature of
+  the fitted start alone. Both channels and both units show the same shape.
+- One hump describes 500 Hz and 5 kHz together only if it acts on the second FET. The first one's share comes out small and opposite, 0.13 times. Why the two differ
+  isn't known.
+- The 363 needs twice the 362's strength.
+
+The shape was chosen on these sine ramps, both channels. No other recordings of the harmonic exist to check it on. The levels weren't fitted again: their scores change by
+0.01 dB at most.
 
 ## Model: aliasing
 
@@ -87,9 +102,9 @@ Everything that folds back below 20 kHz, taken together, in dB against the signa
 
 | Signal | 1x | 2x | 4x | 8x |
 |---|---|---|---|---|
-| Steady sines, 2 to 18 kHz, 0 to -40 dBFS, worst case | -59 | -84 | -93 | -91 |
-| Two tones, 15 and 17.5 kHz, -30 dBFS each | -57 | -79 | -80 | -87 |
-| 4 ms bursts, 30 dB up, 5 kHz | -45 | -61 | -77 | -86 |
+| Steady sines, 2 to 18 kHz, 0 to -40 dBFS, worst case | -62 | -84 | -92 | -95 |
+| Two tones, 15 and 17.5 kHz, -30 dBFS each | -60 | -79 | -80 | -87 |
+| 4 ms bursts, 30 dB up, 5 kHz | -45 | -61 | -76 | -86 |
 | the same, 10 kHz | -34 | -48 | -68 | -82 |
 | the same, 15 kHz | -31 | -48 | -59 | -76 |
 
@@ -98,7 +113,8 @@ The figures near -90 dB include what the model hasn't finished settling. The bas
 ## Model: speed
 
 Two channels on an Apple M5 Max, as a share of one core: 0.57% at 44.1 kHz, 0.64% at 96 kHz, 0.58% at 192 kHz (`build/LustreAirBench`). Oversampling
-takes 0.05 to 0.07% of that. The plugin's whole engine takes 0.63% at 44.1 kHz. The second model took 1.11% without oversampling.
+takes 0.05 to 0.07% of that. The plugin's whole engine takes 0.63% at 44.1 kHz. The second model took 1.11% without oversampling. The new curve for
+the third harmonic then added about 8% to these times.
 
 ## One model or two?
 

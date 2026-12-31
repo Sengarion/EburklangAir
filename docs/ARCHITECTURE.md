@@ -21,7 +21,7 @@ tools/bench/                  speed
 With input x after the coupling high-pass and the input roll-off, band signals b₁…b₄ ([Circuit](CIRCUIT.md)) and main gain M:
 
     y = M (x + Σ uₙ cₙ),    cₙ = clip(roll-off(wₙ A(v₂) bₙ))
-    A(v): 10k into 3.3k + FET, then R408 into FET;    FET conductance = k · softplus(v₂ − v₀ₙ) + a part for the signal across it
+    A(v): 10k into 3.3k + FET, then R408 into FET;    FET conductance = k · softplus(v₂ − v₀ₙ) ± a part for the signal across it
     v₁: charges towards sₙ |cₙ| through R436 + R437, discharges through R435 to a little below rest
     v₂: follows v₁ through R440, and through diodes for large differences
 
