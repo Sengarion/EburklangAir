@@ -36,7 +36,7 @@ How much louder the plugin would be without it, with pink noise at 100%:
 
 | Input, dBFS RMS | Full | Air | Air Smooth | Presence | Silk |
 |---|---|---|---|---|---|
-| -40 | 11.3 dB | 10.9 dB | 13.2 dB | 9.9 dB | 7.7 dB |
+| -40 | 11.3 dB | 10.9 dB | 13.2 dB | 9.9 dB | 7.6 dB |
 | -20 | 2.9 dB | 2.3 dB | 3.7 dB | 2.1 dB | 1.6 dB |
 
 ## Clipping

@@ -1,7 +1,7 @@
 # Open questions
 
-1. **Loud noise above 10 kHz.** The model is 0.2 to 0.3 dB too high near -18 dBFS, most from 12 to 15 kHz, and about right at 18 kHz. Sines at that level fit, and
-   quiet noise is within 0.1 dB.
+1. **Loud noise above 10 kHz.** The model is 0.1 to 0.3 dB too high near -18 dBFS, most from 12 to 15 kHz, and about right at 18 kHz. Sines at that level fit, and
+   quiet noise is within 0.1 dB. Three changes were tried and none removes it ([Measurements](MEASUREMENTS.md#loud-highs-what-was-tried)). Why do the bands arrive earlier in loud noise?
 2. **Below 100 Hz** loud noise comes out 0.2 to 0.5 dB too high, and the first 40 Hz peak after a step up is 0.3 dB too low in the 362.
 3. **What delays the bands** besides C403, what pulls the first smoother below rest, and whether band 1's
    discharge resistor is 560k as read ([Circuit](CIRCUIT.md)).

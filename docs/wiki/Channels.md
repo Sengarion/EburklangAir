@@ -21,7 +21,7 @@ middle at -20 dBFS peak, the sides 12 dB lower:
 
 | Side Amount | Middle | Sides |
 |---|---|---|
-| 100% | +3.1 dB | +8.3 dB |
+| 100% | +3.1 dB | +8.4 dB |
 | 50% | +3.1 dB | +4.8 dB |
 | 25% | +3.1 dB | +2.5 dB |
 | 0% | +3.1 dB | -0.2 dB |

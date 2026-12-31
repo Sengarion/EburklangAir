@@ -60,21 +60,21 @@ Part numbers are band 4's. The first capacitor therefore discharges in 60 ms in 
 ## In the model but simplified
 
 - Filters, resistors and capacitors have the schematic's values (S), except as listed here. Diodes are a fixed drop with a resistance (F).
-- C403's roll-off is second order at 38 kHz, Q 0.77 (362) and 37 kHz, Q 1.04 (363) (F). The hardware's bands arrive as late as 26.5 kHz
+- C403's roll-off is second order at 38 kHz, Q 0.79 (362) and 36 kHz, Q 1.09 (363) (F). The hardware's bands arrive as late as 26.5 kHz
   first order would make them, but lose less level. Something besides C403 must delay them; what, isn't known.
-- The input rolls off at 35 kHz (362) and 28 kHz (363), first order (F).
+- The input rolls off at 34 kHz (362) and 27 kHz (363), first order (F).
 - Transformers and coupling capacitors are one second-order high-pass for the whole signal, 6.7 Hz, Q 0.73 (362) and 12.0 Hz, Q 0.73 (363), and a first-order one for
   what the bands add, 8.7 Hz (362) and 7.2 Hz (363) (F, from phase and 40 Hz bursts).
 - The signal across the second FET of a gain cell makes it conduct a little more; the first one conducts a little less (F, from the third harmonic).
-- While falling, the first smoother aims 0.3 V (362) or 1.1 V (363) below rest, and small falls of the second smoother are 0.67 or 0.90 times
+- While falling, the first smoother aims 0.3 V (362) or 1.1 V (363) below rest, and small falls of the second smoother are 0.70 or 0.95 times
   as fast as its parts give (F). The recordings show both; no part has been found that explains them.
-- R436 + R437 act 1.5 times (362) or 0.9 times (363) as large while charging (F). In the 363's fit, D404 + D405 never conduct.
+- R436 + R437 act 1.4 times (362) or 0.9 times (363) as large while charging (F). In the 363's fit, D404 + D405 never conduct.
 - The FETs have one fitted steepness and an exponential start, and a starting voltage per band, as the cards were trimmed (F).
 - The clipper is a smooth curve (A) at a fitted level (F).
-- The 363's own part values are unknown. It uses the 362's, with R435 scaled by a fitted 1.41.
-- Band 1's first smoother discharges as if its resistor were 0.81 (362) or 0.75 (363) of the 560k read from the scan, so about 420k to 450k (F). Both
+- The 363's own part values are unknown. It uses the 362's, with R435 scaled by a fitted 1.44.
+- Band 1's first smoother discharges as if its resistor were 0.86 (362) or 0.84 (363, on top of its 1.44) of the 560k read from the scan (F). Both
   units agree. The scan should be read again there.
 - Left out because it made no difference to the fit: Q409 can't pull its output down.
 - Tried without gain: a dead zone and a soft diode in the rectifier, a rectifier ahead of the roll-off, the clipper ahead of the roll-off, clip levels of their
-  own for bands 3 and 4, a limiter on the summed bands.
+  own for bands 3 and 4, a limiter on the summed bands, a capacitance across the second FETs, free values for the filters of bands 3 and 4.
 - Not modelled: transformer distortion, the second harmonic.

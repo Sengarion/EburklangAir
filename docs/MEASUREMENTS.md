@@ -54,11 +54,11 @@ The second model was scored again with today's method, because corrections to th
 
 | | 362 second model | 362 now | 363 second model | 363 now |
 |---|---|---|---|---|
-| Settled gain | 0.21 | **0.08** | 0.23 | **0.08** |
-| Settled gain, channel 2, held out | 0.23 | **0.14** | 0.23 | **0.13** |
-| **Noise, validation split, held out** | 0.26 | **0.16** | 0.22 | **0.15** |
-| Attack, 1 to 10 ms, channel 2, held out | 0.23 | **0.18** | 0.28 | **0.09** |
-| Recovery, long bursts | 0.41 | **0.15** | 0.34 | **0.11** |
+| Settled gain | 0.21 | **0.07** | 0.23 | **0.09** |
+| Settled gain, channel 2, held out | 0.23 | **0.14** | 0.23 | **0.12** |
+| **Noise, validation split, held out** | 0.26 | **0.15** | 0.22 | **0.14** |
+| Attack, 1 to 10 ms, channel 2, held out | 0.23 | **0.20** | 0.28 | **0.09** |
+| Recovery, long bursts | 0.41 | **0.15** | 0.34 | **0.12** |
 | Recovery, long bursts, channel 2, held out | 0.67 | **0.60** | 0.45 | **0.37** |
 | Recovery, 10 ms bursts, channel 2, held out | 0.92 | **0.68** | 0.46 | **0.37** |
 
@@ -69,18 +69,19 @@ channel 1 can't do much better on channel 2. The validation figures rest on two 
 
 | | 362 second model | 362 now | 363 second model | 363 now |
 |---|---|---|---|---|
-| Waveform error on validation noise, dB | -21.0, -21.6 | **-29.4, -30.6** | -19.4, -20.2 | **-30.4, -30.7** |
-| Gain error over frequency and level, slow noise ramp, dB RMS | 0.30 | **0.15** | 0.25 | **0.16** |
-| Peak in the first 3 ms after a step up at 40 Hz, dB | -0.8 | -0.3 | -0.6 | -0.1 |
+| Waveform error on validation noise, dB | -21.0, -21.6 | **-29.6, -30.8** | -19.4, -20.2 | **-30.6, -30.9** |
+| Gain error over frequency and level, slow noise ramp, dB RMS | 0.30 | **0.14** | 0.25 | **0.16** |
+| Peak in the first 3 ms after a step up at 40 Hz, dB | -0.8 | -0.3 | -0.6 | 0.0 |
 | at 500 Hz | -0.1 | +0.1 | 0.0 | -0.1 |
 | at 5 kHz | -0.6 | 0.0 | -0.7 | -0.3 |
-| at 18 kHz | +0.3 | 0.0 | +1.1 | +0.3 |
+| at 18 kHz | +0.3 | -0.1 | +1.1 | +0.3 |
 
 - The unprocessed input scores -12.8 to -15.1 dB in the waveform check.
 - The model's phase is within 4 degrees of the hardware's from 500 Hz to 19.5 kHz at every level, and within about 3 degrees down to 38 Hz.
 - In loud noise it is 0.2 to 0.5 dB too high from 40 to 100 Hz. Before the band signals got their own coupling (next section) that was 0.1 to 0.4 dB.
-- Its third harmonic is within 2.5 dB of the hardware's at 500 Hz and 5 kHz from -26 to -14 dBFS, and within 3.5 dB from -36 to -30. At -42 dBFS and 500 Hz it is about
-  6 dB too low, near -75 dB. Until 2026-12-31 it was up to 15 dB too low at 500 Hz ([How it was found](#where-the-third-harmonic-comes-from)). It makes no second harmonic.
+- From 12 to 15 kHz it is 0.1 to 0.3 dB too high in loud noise ([What was tried](#loud-highs-what-was-tried)).
+- Its third harmonic is within 2.5 dB of the hardware's at 500 Hz and 5 kHz from -26 to -14 dBFS, and within about 4 dB from -36 to -30. At -42 dBFS and 500 Hz it is 6 to
+  8 dB too low, near -75 dB. Until 2026-12-31 it was up to 15 dB too low at 500 Hz ([How it was found](#where-the-third-harmonic-comes-from)). It makes no second harmonic.
 
 ## Where the low end is lost
 
@@ -90,15 +91,34 @@ One high-pass for the whole signal can't match the phase at 40 Hz (channel 1, co
 |---|---|---|---|---|
 | 362 hardware, degrees | 20.2 | 25.2 | 21.1 | 16.9 |
 | old model | 18.1 | 23.8 | 22.7 | 21.5 |
-| now | 20.8 | 24.7 | 20.4 | 16.9 |
+| now | 20.8 | 24.8 | 20.6 | 17.0 |
 | 363 hardware, degrees | 29.1 | 34.4 | 30.9 | 27.4 |
 | old model | 27.4 | 33.6 | 32.8 | 31.7 |
-| now | 29.8 | 34.5 | 30.9 | 27.7 |
+| now | 29.7 | 34.4 | 30.9 | 27.6 |
 
 The old one turned too little where the bands add most and too much where only the main path is left. So the bands' signals lose more low end than the main path does. Of the
 places tried, a first-order high-pass on what the bands add, after the compressors, fits best: before them, or anywhere in the whole signal, fits worse in both units.
 The error of the 40 Hz bursts falls from -21 / -22 dB to -29 / -31 dB (channel 1, 100 ms). The bursts of 10 and 1000 ms and channel 2 weren't used and improve too.
 The values come from `tools/fit/low_end.py`; the levels were fitted again afterwards. Which parts these are hasn't been looked up in the schematic.
+
+## Loud highs: what was tried
+
+In loud noise (-16 dBFS RMS) the model was 0.13 to 0.30 dB too high at 12 kHz. Sines of 5 and 18 kHz fit within about 0.1 dB at that level, and the converters are flat within
+0.04 dB up to 17.5 kHz at every level, so neither explains it. No recorded sine lies between 5 and 18 kHz.
+
+The fit couldn't see the error: it compared noise in one range from 10 to 18 kHz, where too much at 12 kHz and too little at 18 kHz cancel out. It now also compares the gain at eight
+frequencies and five levels. Error on the slow noise ramp, which isn't used for this fit, in dB, mean of both channels (362 / 363), and on the validation split:
+
+| | 12 kHz, loud | 12 kHz, -43 dBFS | Validation, narrow ranges, RMS |
+|---|---|---|---|
+| Before | +0.28 / +0.16 | +0.20 / +0.12 | 0.108 / 0.108 |
+| **Narrow ranges in the fit** | +0.24 / +0.16 | +0.14 / +0.05 | 0.092 / 0.092 |
+| and free values for the filters of bands 3 (363 only) and 4 | +0.23 / +0.15 | +0.16 / +0.01 | 0.088 / 0.086 |
+| and a capacitance across the second FET, 17 / 6 pF | +0.18 / +0.14 | +0.14 / +0.02 | 0.089 / 0.090 |
+
+The second row is in use. The other two add parts to the model, gain little more, and don't remove the error either. Taken apart with free gains, the recordings say that the
+bands arrive about 1.5 to 2 us earlier in loud noise than in quiet noise, in all four channels, and that the model's band 4 is up to a fifth too strong there.
+What causes that isn't known. A sine at 12 kHz through the hardware would help.
 
 ## Where the third harmonic comes from
 
@@ -121,11 +141,11 @@ Everything that folds back below 20 kHz, taken together, in dB against the signa
 
 | Signal | 1x | 2x | 4x | 8x |
 |---|---|---|---|---|
-| Steady sines, 2 to 18 kHz, 0 to -40 dBFS, worst case | -62 | -84 | -93 | -95 |
-| Two tones, 15 and 17.5 kHz, -30 dBFS each | -61 | -77 | -80 | -85 |
-| 4 ms bursts, 30 dB up, 5 kHz | -46 | -61 | -78 | -86 |
-| the same, 10 kHz | -34 | -48 | -68 | -82 |
-| the same, 15 kHz | -31 | -47 | -59 | -74 |
+| Steady sines, 2 to 18 kHz, 0 to -40 dBFS, worst case | -62 | -85 | -92 | -96 |
+| Two tones, 15 and 17.5 kHz, -30 dBFS each | -61 | -78 | -81 | -84 |
+| 4 ms bursts, 30 dB up, 5 kHz | -46 | -62 | -77 | -87 |
+| the same, 10 kHz | -34 | -48 | -68 | -81 |
+| the same, 15 kHz | -31 | -47 | -60 | -78 |
 
 The figures near -90 dB include what the model hasn't finished settling. The base rate is 44.1 kHz. **The choice is 4x**, see [Architecture](ARCHITECTURE.md).
 
@@ -138,7 +158,7 @@ the third harmonic then added about 8% to these times.
 ## One model or two?
 
 With the other unit's model the recovery is 2.4 to 2.5 dB off. With only the second smoother's five numbers changed it is 0.7 to 0.8 dB; with
-its own model, 0.11 to 0.15 dB. The second difference is distortion: the 363's third harmonic is 6 to 8 dB higher at 500 Hz and 5 kHz. Settled gain hardly
+its own model, 0.12 to 0.15 dB. The second difference is distortion: the 363's third harmonic is 6 to 8 dB higher at 500 Hz and 5 kHz. Settled gain hardly
 differs. One frame of each was recorded, so this may be these two units and not the designs.
 
 ## High bands only: a prediction
@@ -149,14 +169,14 @@ With bands 1 and 2 off, the model predicts a dip of 4 to 5 dB near 1.2 to 1.3 kH
 so far that it subtracts from the main path. **Nobody recorded modified hardware, so this isn't a measurement.** The plugin's Air mode keeps the dip. There, relative to the main path, it is 4 dB for quiet
 and 2 dB for loud sines, and the lift for quiet sines is 8 dB at 3 kHz, 12 dB at 5 kHz and 16 dB at 12 kHz.
 
-## Air and Air Smooth, calculated with sines (362 model, dB relative to the main path)
+## Air and Air Smooth, calculated with sines (362 model, dB relative to the input)
 
 | Input, dBFS peak | Mode | 600 Hz | 1.3 kHz | 2 kHz | 3 kHz | 5 kHz | 8 kHz | 12 kHz | 16 kHz |
 |---|---|---|---|---|---|---|---|---|---|
-| -50 | Air | -1.3 | -4.1 | 2.0 | 8.3 | 11.6 | 13.6 | 15.7 | 16.1 |
-| -50 | Air Smooth | 1.4 | 5.4 | 9.1 | 12.4 | 14.4 | 16.2 | 17.5 | 17.5 |
-| -25 | Air | -1.3 | -3.6 | -1.5 | 1.0 | 3.1 | 4.9 | 6.1 | 6.3 |
-| -25 | Air Smooth | 1.4 | 4.3 | 5.3 | 6.3 | 6.7 | 7.1 | 7.4 | 7.2 |
+| -50 | Air | -1.3 | -4.1 | 2.1 | 8.4 | 11.7 | 13.6 | 15.7 | 16.2 |
+| -50 | Air Smooth | 1.5 | 5.4 | 9.2 | 12.5 | 14.5 | 16.3 | 17.6 | 17.5 |
+| -25 | Air | -1.3 | -3.6 | -1.5 | 1.0 | 3.2 | 4.9 | 6.2 | 6.4 |
+| -25 | Air Smooth | 1.5 | 4.4 | 5.3 | 6.4 | 6.8 | 7.1 | 7.4 | 7.2 |
 
 Air Smooth's lowest value from 60 Hz to 16 kHz is -0.1 dB, from the input's roll-offs. The 363 model gives the same within 0.5 dB. Neither mode has been
 compared with hardware or judged by ear.
@@ -165,9 +185,9 @@ compared with hardware or judged by ear.
 
 | Input, dBFS peak | Mode | 600 Hz | 1.3 kHz | 2 kHz | 3 kHz | 5 kHz | 8 kHz | 12 kHz | 16 kHz |
 |---|---|---|---|---|---|---|---|---|---|
-| -50 | Presence | 0.9 | 4.2 | 7.9 | 11.2 | 12.8 | 12.9 | 12.7 | 12.3 |
+| -50 | Presence | 1.0 | 4.2 | 7.9 | 11.2 | 12.9 | 13.0 | 12.7 | 12.4 |
 | -50 | Silk | 0.1 | 0.4 | 1.0 | 2.3 | 5.8 | 10.6 | 12.8 | 12.8 |
-| -25 | Presence | 0.9 | 3.1 | 3.6 | 4.2 | 4.7 | 4.7 | 4.5 | 4.1 |
+| -25 | Presence | 1.0 | 3.1 | 3.6 | 4.3 | 4.7 | 4.7 | 4.5 | 4.1 |
 | -25 | Silk | 0.1 | 0.4 | 1.0 | 2.2 | 3.1 | 3.9 | 4.3 | 4.2 |
 
 The lowest value is -0.1 dB. Not compared with hardware or judged by ear either.
@@ -205,8 +225,8 @@ of a render still used the old settings.
 
 | Mode | Middle | Side, Side Amount 100% | 50% | 25% | 0% |
 |---|---|---|---|---|---|
-| Full | 2.7 | 7.1 | 4.1 | 2.2 | -0.2 |
-| Air | 3.1 | 8.3 | 4.8 | 2.5 | -0.2 |
+| Full | 2.7 | 7.1 | 4.2 | 2.2 | -0.2 |
+| Air | 3.1 | 8.4 | 4.8 | 2.5 | -0.2 |
 | Silk | 2.4 | 7.0 | 3.8 | 1.8 | -0.2 |
 
 At equal amounts the highs get 4 to 5 dB wider here. At 0% the input's roll-off remains. Switching to Mid/Side adds an error 48 dB below the signal while it lasts (20 ms).
@@ -215,8 +235,8 @@ At equal amounts the highs get 4 to 5 dB wider here. At 0% the input's roll-off 
 
 | Input, dBFS RMS | | Full | Air | Air Smooth | Presence | Silk |
 |---|---|---|---|---|---|---|
-| -40 | weighted | 11.3 | 10.9 | 13.2 | 9.9 | 7.7 |
-| -40 | plain level | 9.7 | 7.7 | 9.9 | 6.9 | 4.8 |
+| -40 | weighted | 11.3 | 10.9 | 13.2 | 9.9 | 7.6 |
+| -40 | plain level | 9.7 | 7.7 | 9.9 | 6.9 | 4.7 |
 | -20 | weighted | 2.9 | 2.3 | 3.7 | 2.1 | 1.6 |
 | -20 | plain level | 2.0 | 0.7 | 1.6 | 0.6 | 0.2 |
 

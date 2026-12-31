@@ -93,19 +93,25 @@ class Noise:
     def error(s, y): return (bands(y) - s.target)[s.ok]
 
 class Phase:
-    """How the phase of the noise files turns between loud and quiet passages. Compared with the loudest passages, the converters and the
-    delay cancel out. In dB of error signal: 6.6 degrees are as far off as 1 dB."""
+    """Gain and phase of the noise files at eight frequencies. Gain: at five levels, in dB. The ranges of Noise are so wide that too much at
+    12 kHz and too little at 18 kHz cancel out there. Phase: how the phase turns between loud and quiet passages. Compared with the loudest
+    passages, the converters and the delay cancel out. In dB of error signal: 6.6 degrees are as far off as 1 dB."""
     N, CENTRES = 1024, np.array([2000, 3000, 4500, 6500, 9000, 12000, 15000, 17000])
     def __init__(s, pin, pout, seconds, start=2.0):
         a, n = int(start * FS), int(FS * seconds); s.x = heard(read(pin))[a:a + n]; X = s.spectra(s.x); hw = s.spectra(read(pout)[a:a + n])
         level = 10 * np.log10(np.sum(np.abs(X) ** 2, 1) / s.N ** 2 / 0.375 * 2 + 1e-12); s.groups = [(level > lo) & (level <= hi) for lo, hi in ((-60, -46), (-46, -39), (-39, -33), (-33, -27), (-20, 0))]
         f = np.fft.rfftfreq(s.N, 1 / FS); s.bins = [(f > c / 1.1) & (f < c * 1.1) for c in s.CENTRES]; s.X = X; full = [g.sum() > 40 for g in s.groups]
         s.ok = np.repeat(full[:4], len(s.CENTRES)) & full[4]; s.target = s.turn(hw); s.weight = 1.5 / np.sqrt(max(s.ok.sum(), 1))
+        s.loss = np.interp(f, (EDGES[:-1] + EDGES[1:]) / 2, LOSS) - cut_at(f) / 2; s.all = np.repeat(full, len(s.CENTRES)); s.levels = s.gain(hw * 10 ** (s.loss / 20))
     def spectra(s, x): return np.fft.rfft(np.lib.stride_tricks.sliding_window_view(x, s.N)[::s.N // 2] * np.hanning(s.N))
     def turn(s, Y):
         cross = [(Y[g] * np.conj(s.X[g])).sum(0) for g in s.groups]; loud = cross[4]
         return np.array([np.sum(c[b] * np.conj(loud[b])) for c in cross[:4] for b in s.bins])
-    def error(s, y): return np.degrees(np.angle(s.turn(s.spectra(y)) * np.conj(s.target)))[s.ok] / 6.6
+    def gain(s, Y):
+        cross = [(Y[g] * np.conj(s.X[g])).sum(0) / (np.abs(s.X[g]) ** 2).sum(0) if g.any() else np.ones(s.X.shape[1]) for g in s.groups]
+        return np.array([np.mean(db(c[b])) for c in cross for b in s.bins])
+    def parts(s, y): Y = s.spectra(y); return (s.gain(Y) - s.levels)[s.all], np.degrees(np.angle(s.turn(Y) * np.conj(s.target)))[s.ok] / 6.6
+    def error(s, y): return np.concatenate([e * k for e, k in zip(s.parts(y), (2 * np.sqrt(s.ok.sum() / s.all.sum()), 1))])
 
 def prepare(items):
     for i in items: i.up = up(i.x, FACTOR)

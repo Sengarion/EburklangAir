@@ -11,6 +11,6 @@ more. There is nothing to set.
 | 176.4 and 192 kHz | none | none |
 
 - The plugin reports its latency, so hosts line it up with other tracks. Bypass has the same delay.
-- What folds back stays 93 dB or more below steady sines, and 59 dB or more below sudden 4 ms bursts, the hardest case ([Measurements](../MEASUREMENTS.md#model-aliasing)).
+- What folds back stays 92 dB or more below steady sines, and 60 dB or more below sudden 4 ms bursts, the hardest case ([Measurements](../MEASUREMENTS.md#model-aliasing)).
 - The gain is the same at every rate from 44.1 to 192 kHz, within 0.07 dB.
 - Two channels take about 0.7% of one core of an Apple M5 Max at 44.1 kHz, 0.95% with Auto Gain. The open panel comes on top, at about 2.5%.
