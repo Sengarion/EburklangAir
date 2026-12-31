@@ -153,7 +153,7 @@ REAPER 7.86 on macOS, VST3 and CLAP, 2026-12-31. Renders of noise with level jum
 
 | Render | Difference, dB against the signal |
 |---|---|
-| Seven settings, saved and reopened, mono recording, 44.1 and 96 kHz | -140 or lower |
+| Seven settings, saved and reopened, mono recording, 44.1 and 96 kHz | -139 or lower |
 | 192 kHz | -128 |
 | Bypassed, against the same recording upside down on a second track | nothing left |
 | Glides of Amount, Calibration and Output by automation | -45 to -57: the host sends steps |
