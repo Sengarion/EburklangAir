@@ -24,6 +24,7 @@ struct Params
     double up = 0.5, down = 0.6;                           // drops of D406 + D407 and of D408, volts
     double upOhms = 900, downOhms = 8000;                  // resistance of those while they conduct
     double hold = 1;                                       // scale of R435, which sets how long the first smoother holds
+    double hold1 = 0.77;                                   // the same for band 1 alone, on top of hold
     double below = 0.2, linger = 0.62;                     // first smoother: how far below rest it aims while falling, volts; second: speed of small falls
     double top = 30e3;                                     // first-order roll-off of the input, Hz
     double roll = 38e3, rollQ = 0.75;                      // second-order roll-off of bands 2 to 4: C403 and whatever else delays them
@@ -65,7 +66,7 @@ public:
             constexpr double sum[] { 11.3 / 11.0, 1, 11.3 / 8.87, 11.3 / 9.53 }; // R109, R209, R309, R409
             constexpr double r435s[] { 560e3, 560e3, 270e3, 270e3 }, r436[] { 20e3, 20e3, 10e3, 10e3 }, c406[] { 2.2e-6, 2.2e-6, 1e-6, 1e-6 };
             constexpr double c410 = 0.1e-6, r440 = 47e3;
-            const double r435 = p.hold * r435s[b], ra = r436[b], charge = p.feed * ra;
+            const double r435 = p.hold * (b == 0 ? p.hold1 : 1) * r435s[b], ra = r436[b], charge = p.feed * ra;
             weight[b] = float (p.weight[size_t (b)]); sense[b] = float (p.sense[size_t (b)]); start[b] = float (p.start[size_t (b)]);
             unclip[b] = float (1 / (p.clip * sum[b]));
             tap[b] = float (1 - ra / (r435 + 2 * ra));

@@ -24,7 +24,7 @@ With input x after the coupling high-pass and the input roll-off, band signals b
 
 - uₙ is 1 in the hardware. The Air configuration sets u₁ = u₂ = 0. All else stays the same.
 - Fitted per unit to levels and phase: M, wₙ, sₙ, v₀ₙ, k, the bend, clip level, five numbers for the first smoother's charge and discharge and the second's
-  small falls, drop and resistance of two diode paths, input and band roll-off. That is 27 numbers, plus the scale of R435 for the 363.
+  small falls, drop and resistance of two diode paths, input and band roll-off, the discharge of band 1. That is 28 numbers, plus the scale of R435 for the 363.
 - Set separately: the FETs' signal term from the third harmonic, the coupling high-pass from the phase below 100 Hz.
 - The band filters and the capacitors aren't fitted.
 - The gates act one sample late (6 us), so that the processor can work on several samples at once.

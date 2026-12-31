@@ -5,7 +5,7 @@
 #include <cstring>
 extern "C" void air_run (const double* q, const double* use, double fs, const double* x, double* y, long n)
 {
-    lustre::air::Params p; static_assert (sizeof (p) == 31 * sizeof (double)); std::memcpy (&p, q, sizeof (p));
+    lustre::air::Params p; static_assert (sizeof (p) == 32 * sizeof (double)); std::memcpy (&p, q, sizeof (p));
     lustre::air::Encoder e; e.prepare (fs, p);
     for (long i = 0; i < n; ++i) y[i] = e.process (x[i], { use[0], use[1], use[2], use[3] });
 }

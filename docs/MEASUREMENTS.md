@@ -43,13 +43,13 @@ The second model was scored again with today's method, because corrections to th
 
 | | 362 second model | 362 now | 363 second model | 363 now |
 |---|---|---|---|---|
-| Settled gain | 0.21 | **0.07** | 0.23 | **0.09** |
+| Settled gain | 0.21 | **0.08** | 0.23 | **0.09** |
 | Settled gain, channel 2, held out | 0.23 | **0.14** | 0.23 | **0.13** |
-| **Noise, validation split, held out** | 0.26 | **0.17** | 0.22 | **0.15** |
-| Attack, 1 to 10 ms, channel 2, held out | 0.23 | **0.17** | 0.28 | **0.08** |
-| Recovery, long bursts | 0.41 | **0.15** | 0.34 | **0.12** |
-| Recovery, long bursts, channel 2, held out | 0.67 | **0.59** | 0.45 | **0.38** |
-| Recovery, 10 ms bursts, channel 2, held out | 0.92 | **0.69** | 0.46 | **0.37** |
+| **Noise, validation split, held out** | 0.26 | **0.16** | 0.22 | **0.15** |
+| Attack, 1 to 10 ms, channel 2, held out | 0.23 | **0.18** | 0.28 | **0.08** |
+| Recovery, long bursts | 0.41 | **0.15** | 0.34 | **0.11** |
+| Recovery, long bursts, channel 2, held out | 0.67 | **0.60** | 0.45 | **0.37** |
+| Recovery, 10 ms bursts, channel 2, held out | 0.92 | **0.68** | 0.46 | **0.37** |
 
 The hardware's own two channels differ by 0.12 / 0.10 dB in settled gain and by 0.62 to 0.64 / 0.34 to 0.37 dB in recovery. A model fitted to
 channel 1 can't do much better on channel 2. The validation figures rest on two recordings per unit.
@@ -58,16 +58,16 @@ channel 1 can't do much better on channel 2. The validation figures rest on two 
 
 | | 362 second model | 362 now | 363 second model | 363 now |
 |---|---|---|---|---|
-| Waveform error on validation noise, dB | -21.0, -21.6 | **-28.3, -29.5** | -19.4, -20.2 | **-29.5, -30.0** |
-| Gain error over frequency and level, slow noise ramp, dB RMS | 0.30 | **0.13** | 0.25 | **0.14** |
+| Waveform error on validation noise, dB | -21.0, -21.6 | **-28.5, -29.7** | -19.4, -20.2 | **-29.6, -30.0** |
+| Gain error over frequency and level, slow noise ramp, dB RMS | 0.30 | **0.12** | 0.25 | **0.15** |
 | Peak in the first 3 ms after a step up at 40 Hz, dB | -0.8 | -0.5 | -0.6 | -0.4 |
-| at 500 Hz | -0.1 | 0.0 | 0.0 | -0.1 |
+| at 500 Hz | -0.1 | +0.1 | 0.0 | -0.1 |
 | at 5 kHz | -0.6 | 0.0 | -0.7 | -0.3 |
-| at 18 kHz | +0.3 | -0.1 | +1.1 | +0.3 |
+| at 18 kHz | +0.3 | 0.0 | +1.1 | +0.3 |
 
 - The unprocessed input scores -12.8 to -15.1 dB in the waveform check.
 - The model's phase is within 4 degrees of the hardware's from 500 Hz to 19.5 kHz at every level, and within about 4 degrees down to 38 Hz.
-- Its third harmonic is within 3 dB of the hardware's at 5 kHz from -36 to -22 dBFS and up to 7 dB too high at -14. At 500 Hz it is up to 15 dB too low between -30 and
+- Its third harmonic is within 2 dB of the hardware's at 5 kHz from -36 to -22 dBFS and up to 6 dB too high at -14. At 500 Hz it is up to 15 dB too low between -30 and
   -18 dBFS. It makes no second harmonic.
 
 ## Model: aliasing
@@ -76,23 +76,23 @@ Everything that folds back below 20 kHz, taken together, in dB against the signa
 
 | Signal | 1x | 2x | 4x | 8x |
 |---|---|---|---|---|
-| Steady sines, 2 to 18 kHz, 0 to -40 dBFS, worst case | -58 | -84 | -95 | -90 |
-| Two tones, 15 and 17.5 kHz, -30 dBFS each | -56 | -78 | -81 | -85 |
-| 4 ms bursts, 30 dB up, 5 kHz | -45 | -61 | -77 | -85 |
+| Steady sines, 2 to 18 kHz, 0 to -40 dBFS, worst case | -59 | -84 | -93 | -91 |
+| Two tones, 15 and 17.5 kHz, -30 dBFS each | -57 | -79 | -80 | -87 |
+| 4 ms bursts, 30 dB up, 5 kHz | -45 | -61 | -77 | -86 |
 | the same, 10 kHz | -34 | -48 | -68 | -82 |
-| the same, 15 kHz | -31 | -48 | -60 | -74 |
+| the same, 15 kHz | -31 | -48 | -59 | -76 |
 
 The figures near -90 dB include what the model hasn't finished settling. The base rate is 44.1 kHz. **The choice is 4x**, see [Architecture](ARCHITECTURE.md).
 
 ## Model: speed
 
-Two channels on an Apple M5 Max, as a share of one core: 0.57% at 44.1 kHz, 0.63% at 96 kHz, 0.58% at 192 kHz (`build/LustreAirBench`). Oversampling
+Two channels on an Apple M5 Max, as a share of one core: 0.57% at 44.1 kHz, 0.64% at 96 kHz, 0.58% at 192 kHz (`build/LustreAirBench`). Oversampling
 takes 0.05 to 0.07% of that. The second model took 1.11% without oversampling.
 
 ## One model or two?
 
-With the other unit's model the recovery is 2.4 to 2.5 dB off. With only the second smoother's five numbers changed it is 0.39 to 0.45 dB; with
-its own model, 0.12 to 0.15 dB. The second difference is distortion: the 363's third harmonic is 6 to 8 dB higher at 500 Hz and 5 kHz. Settled gain hardly
+With the other unit's model the recovery is 2.4 to 2.5 dB off. With only the second smoother's five numbers changed it is 0.7 to 0.8 dB; with
+its own model, 0.11 to 0.15 dB. The second difference is distortion: the 363's third harmonic is 6 to 8 dB higher at 500 Hz and 5 kHz. Settled gain hardly
 differs. One frame of each was recorded, so this may be these two units and not the designs.
 
 ## High bands only: a prediction

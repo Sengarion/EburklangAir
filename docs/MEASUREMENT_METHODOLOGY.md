@@ -47,3 +47,4 @@ That half of it lies before the hardware is assumed. None or all of it fits slig
 - **Levels alone don't settle the filters.** Without phase, the fit chose a band roll-off of 60 kHz that was 15 degrees or more off in the top octave at quiet
   levels, and part tolerances of 5% to make up for it. With phase, neither was needed.
 - **Delay per level.** The first phase comparison estimated the delay at each level separately, which hid that error.
+- **Stuck fits.** Twice the optimiser stopped without moving, which looked like "no gain". New numbers are now also tried from shifted starting values.

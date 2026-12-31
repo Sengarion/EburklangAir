@@ -9,7 +9,7 @@ lib = ctypes.CDLL(str(ROOT / "build/libair.dylib")); D = ctypes.POINTER(ctypes.c
 lib.air_run.argtypes = [D, D, ctypes.c_double, D, D, ctypes.c_long]; lib.air_run.restype = None
 # The fields of Params in Encoder.h, in its order
 NAMES = ["main"] + [f"{n}{b}" for n in ("weight", "sense", "start") for b in "1234"] + ["fet", "soft", "swing", "clip", "bypass", "feed", "up", "down",
-         "upOhms", "downOhms", "hold", "below", "linger", "top", "roll", "rollQ", "coupling", "couplingQ"]
+         "upOhms", "downOhms", "hold", "hold1", "below", "linger", "top", "roll", "rollQ", "coupling", "couplingQ"]
 
 def run_up(q, xu, factor, use=(1, 1, 1, 1), fs=44100):
     xu = np.ascontiguousarray(xu, dtype=np.float64); y = np.empty_like(xu); q = np.asarray(q, dtype=np.float64); u = np.asarray(use, dtype=np.float64)
