@@ -14,7 +14,7 @@ tools/fit/                    fitting; runs the C++ model through capi.cpp
 tools/release/                packing and validating, used by .github/workflows/build.yml
 tools/validation/             scores, figures, distortion and aliasing
 tools/bench/                  speed
-../OrlumeAir-data/            recordings and results, outside the source tree (or set ORLUMEAIR_DATA)
+../EburklangAir-data/            recordings and results, outside the source tree (or set EBURKLANGAIR_DATA)
 ```
 
 ## Model

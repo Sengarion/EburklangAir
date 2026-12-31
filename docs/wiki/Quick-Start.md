@@ -2,10 +2,10 @@
 
 ## Install
 
-Download the file for your system from [Releases](https://github.com/Sengarion/OrlumeAir/releases), unpack it, copy the plugin to the folder below and let your host scan
+Download the file for your system from [Releases](https://github.com/Sengarion/EburklangAir/releases), unpack it, copy the plugin to the folder below and let your host scan
 for new plugins. Or build it yourself, as the [README](../../README.md#build-and-test) says.
 
-**If macOS blocks it:** the plugins aren't notarized by Apple. Open System Settings > Privacy & Security, click Open Anyway next to Orlume Air, and scan again.
+**If macOS blocks it:** the plugins aren't notarized by Apple. Open System Settings > Privacy & Security, click Open Anyway next to Eburklang Air, and scan again.
 
 | | Needs | VST3 folder | CLAP folder |
 |---|---|---|---|

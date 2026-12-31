@@ -151,7 +151,7 @@ The figures near -90 dB include what the model hasn't finished settling. The bas
 
 ## Model: speed
 
-Two channels on an Apple M5 Max, as a share of one core: 0.57% at 44.1 kHz, 0.64% at 96 kHz, 0.58% at 192 kHz (`build/OrlumeAirBench`). Oversampling
+Two channels on an Apple M5 Max, as a share of one core: 0.57% at 44.1 kHz, 0.64% at 96 kHz, 0.58% at 192 kHz (`build/EburklangAirBench`). Oversampling
 takes 0.05 to 0.07% of that. The plugin's whole engine takes 0.63% at 44.1 kHz. The second model took 1.11% without oversampling. The new curve for
 the third harmonic then added about 8% to these times.
 

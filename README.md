@@ -1,11 +1,11 @@
-# Orlume Air
+# Eburklang Air
 
 A free, open-source dynamic high-frequency enhancement processor in C++20, modelled on a classic four-band
 noise reduction encoder that engineers used without its decoder to add air to vocals.
 
 ![The plugin's panel in Air mode, with the curve of the current lift in the window](docs/figures/panel.jpg)
 
-**[Download](https://github.com/Sengarion/OrlumeAir/releases)** for macOS, Windows and Linux (VST3 and CLAP).
+**[Download](https://github.com/Sengarion/EburklangAir/releases)** for macOS, Windows and Linux (VST3 and CLAP).
 
 **This is an early version.** It passes its tests and two plugin validators, but listening tests haven't been done yet and nobody has used it in
 real projects. Its sound and the ranges of its controls can still change between versions. Reports are welcome under Issues.
@@ -51,8 +51,8 @@ cmake --build build
 ctest --test-dir build
 ```
 
-The plugins end up in `build/Source/plugin/OrlumeAir_artefacts`. `-DORLUMEAIR_INSTALL=ON` also copies them to `~/Library/Audio/Plug-Ins`;
-`-DORLUMEAIR_BUILD_PLUGIN=OFF` builds only the model and its tests.
+The plugins end up in `build/Source/plugin/EburklangAir_artefacts`. `-DEBURKLANGAIR_INSTALL=ON` also copies them to `~/Library/Audio/Plug-Ins`;
+`-DEBURKLANGAIR_BUILD_PLUGIN=OFF` builds only the model and its tests.
 
 Measuring and fitting need Python 3.12 with NumPy, SciPy, SoundFile, PyArrow and Matplotlib: [Methods](docs/MEASUREMENT_METHODOLOGY.md).
 
@@ -62,6 +62,11 @@ Measuring and fitting need Python 3.12 with NumPy, SciPy, SoundFile, PyArrow and
 
 [Code structure and model](docs/ARCHITECTURE.md), [circuit](docs/CIRCUIT.md), [recordings](docs/DATASET_SOURCE.md),
 [methods](docs/MEASUREMENT_METHODOLOGY.md), [measurements](docs/MEASUREMENTS.md), [final test](docs/FINAL_TEST.md), [open questions](docs/RESEARCH.md).
+
+## The name
+
+*Ebur* comes from the Eburones, the ancient people of the region around Tongeren in Belgium, where the developer has his roots. *Klang* is German for
+sound: he now lives near Mount Rigi, in German-speaking Switzerland. **Belgian roots. Swiss precision.**
 
 ## Licence
 

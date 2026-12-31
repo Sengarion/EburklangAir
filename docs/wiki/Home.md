@@ -1,4 +1,4 @@
-Orlume Air is a free, open-source plugin (VST3 and CLAP) that adds high frequencies depending on how loud they already are: quiet detail is lifted a lot, loud
+Eburklang Air is a free, open-source plugin (VST3 and CLAP) that adds high frequencies depending on how loud they already are: quiet detail is lifted a lot, loud
 sounds hardly at all. It is modelled on the encoder of a classic four-band noise reduction unit, which engineers used without its decoder to add air to vocals.
 
 ![The panel in Air mode](../figures/panel.jpg)
@@ -31,4 +31,9 @@ sounds hardly at all. It is modelled on the encoder of a classic four-band noise
 10. [Accuracy and limits](Accuracy-and-Limits.md): what was measured, what is calculated, what is still off
 11. [Problems and answers](Problems-and-Answers.md)
 
-These pages describe version 0.0.2, an early version. Its sound and the ranges of its controls can still change.
+## The name
+
+*Ebur* comes from the Eburones, the ancient people of the region around Tongeren in Belgium, where the developer has his roots. *Klang* is German for
+sound: he now lives near Mount Rigi, in German-speaking Switzerland. **Belgian roots. Swiss precision.**
+
+These pages describe version 0.0.3, an early version. Its sound and the ranges of its controls can still change.
