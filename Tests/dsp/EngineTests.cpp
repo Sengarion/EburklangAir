@@ -160,10 +160,10 @@ TEST_CASE ("Stereo gives both channels the gain of the louder one")
     CHECK_THAT (swapped.quiet, WithinAbs (on.quiet, 1e-9)); CHECK_THAT (swapped.loud, WithinAbs (on.loud, 1e-9));
 }
 
-TEST_CASE ("Equal channels, and one channel, sound the same in Stereo, Dual Mono and Mono")
+TEST_CASE ("Equal channels, and one channel, sound the same in every channel mode")
 {
     const auto x = noise (-25, 20000); auto reference = x; auto one = make ({}); run (one, reference);
-    for (const auto channels : { Engine::Channels::stereo, Engine::Channels::dualMono, Engine::Channels::mono })
+    for (const auto channels : { Engine::Channels::stereo, Engine::Channels::dualMono, Engine::Channels::mono, Engine::Channels::midSide })
     {
         auto l = x, r = x, m = x; auto two = make ({ .channels = channels }), single = make ({ .channels = channels }); run (two, l, &r); run (single, m);
         CHECK (l == reference); CHECK (r == reference); CHECK (m == reference);
@@ -180,6 +180,35 @@ TEST_CASE ("Mono puts the middle on both outputs, exactly, also after a switch")
     CHECK_FALSE (std::equal (l.begin(), l.begin() + 48000, r.begin()));
 }
 
+TEST_CASE ("Mid/Side is the model on the middle and on the difference, each with its own amount")
+{
+    // Calculated apart: two single channels, one gets (L + R) / 2, the other (L - R) / 2.
+    const auto mode = Engine::Mode (GENERATE (0, 1, 3)); const auto [amount, side] = GENERATE (std::pair (1.0, 1.0), std::pair (0.0, 1.0), std::pair (0.7, 0.2)); const auto l = noise (-25, 30000, 1), r = noise (-32, 30000, 2);
+    Sound mid (l.size()), difference (l.size()); for (size_t i = 0; i < l.size(); ++i) { mid[i] = 0.5f * (l[i] + r[i]); difference[i] = 0.5f * (l[i] - r[i]); }
+    auto a = l, b = r; auto e = make ({ .mode = mode, .channels = Engine::Channels::midSide, .amount = amount, .side = side }), m = make ({ .mode = mode, .amount = amount }), d = make ({ .mode = mode, .amount = side });
+    run (e, a, &b); run (m, mid); run (d, difference);
+    float worst = 0; for (size_t i = 0; i < l.size(); ++i) worst = std::max ({ worst, std::abs (a[i] - mid[i] - difference[i]), std::abs (b[i] - mid[i] + difference[i]) });
+    CAPTURE (int (mode), amount, side); CHECK (worst < 2e-6f);
+
+    auto x = r, y = l; auto swapped = make ({ .mode = mode, .channels = Engine::Channels::midSide, .amount = amount, .side = side }); run (swapped, x, &y);
+    float other = 0; for (size_t i = 0; i < l.size(); ++i) other = std::max ({ other, std::abs (x[i] - b[i]), std::abs (y[i] - a[i]) });
+    CHECK (other < 2e-6f);
+}
+
+TEST_CASE ("Side Amount only counts in Mid/Side")
+{
+    const auto channels = GENERATE (Engine::Channels::stereo, Engine::Channels::dualMono, Engine::Channels::mono); const auto l = noise (-25, 9000, 1), r = noise (-32, 9000, 2);
+    auto a = l, b = r, c = l, d = r; auto with = make ({ .channels = channels, .side = 0.1 }), without = make ({ .channels = channels }); run (with, a, &b); run (without, c, &d); CHECK (a == c); CHECK (b == d);
+}
+
+TEST_CASE ("Changing to Mid/Side and back adds next to nothing on the way")
+{
+    // Without band signals the engine only delays, so whatever the switch does would show against an engine that never switches.
+    const auto l = noise (-25, 30000, 1), r = noise (-32, 30000, 2); auto a = l, b = r, c = l, d = r; auto e = make ({ .amount = 0, .side = 0 }), never = make ({ .amount = 0 }); run (never, c, &d);
+    for (size_t i = 0; i < a.size(); i += 100) { e.set ({ .channels = i / 700 % 2 == 1 ? Engine::Channels::midSide : Engine::Channels::dualMono, .amount = 0, .side = 0 }); float* io[] { &a[i], &b[i] }; e.process (io, 2, 100); }
+    float worst = 0; for (size_t i = 0; i < a.size(); ++i) worst = std::max ({ worst, std::abs (a[i] - c[i]), std::abs (b[i] - d[i]) }); CHECK (worst < 2e-3f); // a switch without a ramp gives 8e-3
+}
+
 TEST_CASE ("Channel modes and auto gain change without a click, also during a change of model")
 {
     auto e = make ({}); auto l = sine (200, -15, 2), r = sine (200, -40, 2);
@@ -191,8 +220,10 @@ TEST_CASE ("Channel modes and auto gain change without a click, also during a ch
         if (i == 40000) e.set ({ .channels = C::stereo, .model = 1 });
         if (i == 45000) e.set ({ .channels = C::mono, .model = 1 });
         if (i == 50000) e.set ({ .channels = C::dualMono, .model = 1 });
+        if (i == 55000) e.set ({ .channels = C::midSide, .model = 1, .side = 0.3 });
         if (i == 60000) e.set ({ .channels = C::dualMono, .model = 1, .autoGain = true });
-        if (i == 80000) e.set ({ .channels = C::dualMono, .model = 1 });
+        if (i == 80000) e.set ({ .channels = C::midSide, .model = 1 });
+        if (i == 88000) e.set ({ .channels = C::mono });
         float* io[] { &l[i], &r[i] }; e.process (io, 2, 100);
     }
     CHECK (click (r) < -80); CHECK (click (l) < -80);

@@ -54,6 +54,8 @@ With input x after the coupling high-pass and the input roll-off, band signals b
 - **Changing Model** runs both for 0.3 s: the new one settles unheard for 0.25 s and fades in over 0.05 s. Other controls take 20 ms.
 - **Channels:** Dual Mono leaves both alone, as the hardware. Stereo moves the lower gate voltage of the two channels to the higher one, per band and
   sample. The capacitors keep their own voltages, so the louder channel works as if alone and equal channels don't change. Mono feeds (L + R) / 2 to both.
+- **Mid/Side** turns L and R into (L + R) / 2 and (R - L) / 2 right before the encoder and back right after it, at the oversampled rate, so both use the same
+  matrix also while it moves. Each has its own amount and its compressors work alone. The side is usually quieter, so it gets more lift.
 - **Auto gain** compares the weighted power of input and output over up to 1.5 s, both channels together, and moves its gain with 0.75 s once settled. After a change of
   setting it starts from the last 0.2 s. Below -70 dB it holds, within ±24 dB it corrects. It depends on what was played before, so two renders can differ.
 - **Input** that isn't a number becomes silence, and is limited to 60 dB over full scale. Processing never allocates memory; a test counts.

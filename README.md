@@ -11,7 +11,8 @@ noise reduction encoder that engineers used without its decoder to add air to vo
 | Model | Vintage or Modern: fitted to one unit of each of two generations. They differ little |
 | Amount | how much of the band signals is added. At 0% the sound passes unprocessed, apart from a slight roll-off at the very top and bottom |
 | Calibration | level at which the compressors work, without changing the output level. Up: less lift. At 0 dB, +4 dBu is -12 dBFS RMS; for -18 dBFS set +6 |
-| Channels | Stereo: in each band the quieter channel's compressors follow the louder one's, so the balance stays. Dual Mono: each channel alone, as the hardware. Mono: the middle of both on both outputs. A mono track needs none of these |
+| Channels | Stereo: in each band the quieter channel's compressors follow the louder one's, so the balance stays. Dual Mono: each channel alone, as the hardware. Mono: the middle of both on both outputs. Mid/Side: middle and sides each alone. A mono track needs none of these |
+| Side Amount | only in Mid/Side: the amount for the sides. Amount then sets the middle |
 | Auto Gain | keeps the output as loud as the input (weighted as in ITU-R BS.1770), to compare settings fairly. It listens for a second or two, so switch it off for the final render |
 | Output | level at the end |
 | Bypass | the input, equally delayed |

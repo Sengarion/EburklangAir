@@ -14,14 +14,16 @@ class Engine
 public:
     // All bands; only 3 and 4; the same without the dip below them (Encoder::process, fill); only 3 and only 4, without a dip
     enum class Mode { full, air, airSmooth, presence, silk };
-    // The compressors of both channels together; each alone, as the hardware; the middle of both on both outputs. One channel ignores this.
-    enum class Channels { stereo, dualMono, mono };
+    // The compressors of both channels together; each alone, as the hardware; the middle of both on both outputs;
+    // the middle and the difference instead of left and right, each alone. One channel ignores this.
+    enum class Channels { stereo, dualMono, mono, midSide };
     struct Controls
     {
         Mode mode = Mode::full;
         Channels channels = Channels::stereo;
         int model = 0;           // 0: fitted362, 1: fitted363
         double amount = 1;       // 0 to 1, how much of the band signals is added; 1 as the hardware
+        double side = 1;         // in midSide: the amount for the difference; amount is then for the middle
         double calibration = 1;  // gain into the model, taken out again after it
         double output = 1;       // gain at the end
         bool autoGain = false;   // the output as loud as the input, before output
@@ -44,16 +46,17 @@ public:
         for (auto& pair : encoders) for (auto& e : pair) e.reset();
         for (auto& o : over) o.reset();
         for (auto& d : dry) std::fill (d.begin(), d.end(), 0.0f);
-        for (auto* r : { &lows, &band3, &band4, &fill3, &fill4, &drive, &output, &tie, &sum, &bypass }) { r->value = r->goal; r->left = 0; }
+        for (auto* r : { &lows, &band3, &band4, &filled, &amounts[0], &amounts[1], &drive, &output, &tie, &sum, &turn, &bypass }) { r->value = r->goal; r->left = 0; }
         model = wanted; moving = 0; copy.value = copy.goal = sum.goal; copy.left = 0; match.reset(); matching = matched;
     }
     void set (const Controls& c) noexcept
     {
-        const double three = c.mode == Mode::silk ? 0 : c.amount, four = c.mode == Mode::presence ? 0 : c.amount; const bool filled = c.mode != Mode::full && c.mode != Mode::air;
-        lows.go (c.mode == Mode::full ? c.amount : 0, ramp); band3.go (three, ramp); band4.go (four, ramp); fill3.go (filled ? three : 0, ramp); fill4.go (filled ? four : 0, ramp);
-        drive.go (c.calibration, ramp); output.go (c.output, ramp); tie.go (c.channels == Channels::dualMono ? 0 : 1, ramp); sum.go (c.channels == Channels::mono ? 1 : 0, ramp); bypass.go (c.bypass ? 1 : 0, ramp);
+        const bool ms = c.channels == Channels::midSide;
+        lows.go (c.mode == Mode::full ? 1 : 0, ramp); band3.go (c.mode == Mode::silk ? 0 : 1, ramp); band4.go (c.mode == Mode::presence ? 0 : 1, ramp);
+        filled.go (c.mode == Mode::full || c.mode == Mode::air ? 0 : 1, ramp); amounts[0].go (c.amount, ramp); amounts[1].go (ms ? c.side : c.amount, ramp); turn.go (ms ? 1 : 0, ramp);
+        drive.go (c.calibration, ramp); output.go (c.output, ramp); tie.go (c.channels == Channels::dualMono || ms ? 0 : 1, ramp); sum.go (c.channels == Channels::mono ? 1 : 0, ramp); bypass.go (c.bypass ? 1 : 0, ramp);
         wanted = c.model == 1 ? 1 : 0; matched = c.autoGain;
-        const std::array now { double (c.mode), double (c.channels), double (wanted), c.amount, c.calibration };
+        const std::array now { double (c.mode), double (c.channels), double (wanted), c.amount, ms ? c.side : 0, c.calibration };
         if (now != last) { last = now; match.changed(); }
     }
     int latency() const noexcept { return over[0].latency(); }
@@ -95,13 +98,25 @@ private:
         if (moving == 0 && wanted != model) { for (auto& e : encoders[1 - model]) e.reset(); moving = settle + fade; }
         for (int i = 0, j = 0; i < n; ++i)
         {
-            const double lo = lows.next(), in = drive.next(); const std::array<double, 4> use { lo, lo, band3.next(), band4.next() }; const std::array<double, 2> more { fill3.next(), fill4.next() };
+            const double lo = lows.next(), three = band3.next(), four = band4.next(), more = filled.next(), in = drive.next();
+            std::array<double, 4> use[2]; std::array<double, 2> fill[2];
+            for (size_t c = 0; c < 2; ++c) { const double a = amounts[c].next(); use[c] = { a * lo, a * lo, a * three, a * four }; fill[c] = { a * more * three, a * more * four }; }
             const float together = channels == 2 ? float (tie.next()) : 0;
             const double back = 1 / (in * models[model].mainGain); // the main path comes out at 0 dB with both models
+            // Left and right turn into (L + R) / 2 and (R - L) / 2, and back after the encoder, at the same sample. On the way there
+            // only the filters' memory of the old direction is off, 48 dB below the signal.
+            const double q = channels == 2 ? 0.5 * turn.next() : 0, p = 1 - q, undo = 1 / (p * p + q * q);
+            const auto there = [&] (double* x) { if (q > 0) { const double l = x[0], r = x[1]; x[0] = p * l + q * r; x[1] = p * r - q * l; } };
+            const auto home = [&] (double* y) { if (q > 0) { const double a = y[0], b = y[1]; y[0] = undo * (p * a - q * b); y[1] = undo * (q * a + p * b); } };
+            double x[2] {}, y[2] {};
             if (moving == 0)
                 for (int k = 0; k < factor; ++k, ++j)
                 {
-                    for (int c = 0; c < channels; ++c) fast[c][j] = float (back * encoders[model][c].process (in * double (fast[c][j]), use, more));
+                    for (int c = 0; c < channels; ++c) x[c] = in * double (fast[c][j]);
+                    there (x);
+                    for (int c = 0; c < channels; ++c) y[c] = back * encoders[model][c].process (x[c], use[c], fill[c]);
+                    home (y);
+                    for (int c = 0; c < channels; ++c) fast[c][j] = float (y[c]);
                     if (together > 0) Encoder::link (encoders[model][0], encoders[model][1], together);
                 }
             else
@@ -109,11 +124,11 @@ private:
                 const double w = std::min (1.0, double (--moving) / fade), next = 1 / (in * models[1 - model].mainGain);
                 for (int k = 0; k < factor; ++k, ++j)
                 {
-                    for (int c = 0; c < channels; ++c)
-                    {
-                        const double x = in * double (fast[c][j]);
-                        fast[c][j] = float (w * back * encoders[model][c].process (x, use, more) + (1 - w) * next * encoders[1 - model][c].process (x, use, more));
-                    }
+                    for (int c = 0; c < channels; ++c) x[c] = in * double (fast[c][j]);
+                    there (x);
+                    for (int c = 0; c < channels; ++c) y[c] = w * back * encoders[model][c].process (x[c], use[c], fill[c]) + (1 - w) * next * encoders[1 - model][c].process (x[c], use[c], fill[c]);
+                    home (y);
+                    for (int c = 0; c < channels; ++c) fast[c][j] = float (y[c]);
                     if (together > 0) for (auto& pair : encoders) Encoder::link (pair[0], pair[1], together);
                 }
                 if (moving == 0) model = 1 - model;
@@ -140,9 +155,9 @@ private:
     Encoder encoders[2][2]; // model, channel
     Oversampler over[2];
     std::vector<float> dry[2];
-    Ramp lows { 1, 1 }, band3 { 1, 1 }, band4 { 1, 1 }, fill3, fill4, drive { 1, 1 }, output { 1, 1 }, tie { 1, 1 }, sum, copy, bypass;
+    Ramp lows { 1, 1 }, band3 { 1, 1 }, band4 { 1, 1 }, filled, amounts[2] { { 1, 1 }, { 1, 1 } }, drive { 1, 1 }, output { 1, 1 }, tie { 1, 1 }, sum, copy, turn, bypass;
     AutoGain match; bool matched = false, matching = false; // wanted; at work
-    std::array<double, 5> last {};
+    std::array<double, 6> last {};
     int factor = 1, ramp = 1, settle = 1, fade = 1, model = 0, wanted = 0, moving = 0;
 };
 }

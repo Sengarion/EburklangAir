@@ -136,6 +136,18 @@ The lowest value is -0.1 dB. Not compared with hardware or judged by ear either.
 | Air, Dual Mono | 4.2 | 7.3 | 11.2 |
 | Any, Stereo | 6.0 | 12.0 | 20.0 |
 
+## Mid/Side, calculated: lift of middle and side, dB
+
+8 kHz sines, the middle at -20 dBFS peak, the side 12 dB lower, 362 model, Amount 100%.
+
+| Mode | Middle | Side, Side Amount 100% | 50% | 25% | 0% |
+|---|---|---|---|---|---|
+| Full | 2.7 | 7.1 | 4.1 | 2.2 | -0.2 |
+| Air | 3.1 | 8.3 | 4.8 | 2.5 | -0.2 |
+| Silk | 2.4 | 7.0 | 3.8 | 1.8 | -0.2 |
+
+At equal amounts the highs get 4 to 5 dB wider here. At 0% the input's roll-off remains. Switching to Mid/Side adds an error 48 dB below the signal while it lasts (20 ms).
+
 ## Auto gain, calculated with pink noise: how much louder each mode is without it, dB
 
 | Input, dBFS RMS | | Full | Air | Air Smooth | Presence | Silk |
