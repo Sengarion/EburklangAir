@@ -81,6 +81,18 @@ TEST_CASE ("Third harmonic is close to the recordings")
     }
 }
 
+TEST_CASE ("Phase at 40 Hz turns with the level as in the recordings", "[hardware]")
+{
+    struct Row { double dbfs, p362, p363; }; // dBFS RMS, degrees, mean of both channels, converters taken out
+    const auto r = GENERATE (Row { -53, 20.3, 28.8 }, Row { -40, 25.0, 34.0 }, Row { -27, 20.1, 30.5 }, Row { -15, 16.4, 27.1 });
+    for (const auto& [p, expected] : { std::pair (fitted362, r.p362), std::pair (fitted363, r.p363) })
+    {
+        Encoder e; e.prepare (176400, p); double c = 0, s = 0; const double w = 2 * 3.141592653589793 * 40 / 176400;
+        for (int i = 0; i < 176400 * 3; ++i) { const double y = e.process (std::pow (10.0, r.dbfs / 20) * 1.41421356 * std::sin (w * i), all); if (i >= 176400 * 2) { c += y * std::cos (w * i); s += y * std::sin (w * i); } }
+        CAPTURE (r.dbfs); CHECK_THAT (std::atan2 (c, s) * 180 / 3.141592653589793, WithinAbs (expected, 1.7)); // the model without a coupling of the band signals was up to 5 degrees off
+    }
+}
+
 TEST_CASE ("Without band signals the main path stays linear")
 {
     // Expected from the parts that are left: the gain and the input's first-order roll-off.

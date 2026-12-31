@@ -21,7 +21,8 @@ tools/bench/                  speed
 
 With input x after the coupling high-pass and the input roll-off, band signals b₁…b₄ ([Circuit](CIRCUIT.md)) and main gain M:
 
-    y = M (x + Σ uₙ cₙ),    cₙ = clip(roll-off(wₙ A(v₂) bₙ))
+    y = M (x + h(u₁c₁ + u₂c₂) + u₃c₃ + u₄c₄),    h: high-pass near 8 Hz; bands 3 and 4 don't need it
+    cₙ = clip(roll-off(wₙ A(v₂) bₙ))
     A(v): 10k into 3.3k + FET, then R408 into FET;    FET conductance = k · softplus(v₂ − v₀ₙ) ± a part for the signal across it
     v₁: charges towards sₙ |cₙ| through R436 + R437, discharges through R435 to a little below rest
     v₂: follows v₁ through R440, and through diodes for large differences
@@ -34,7 +35,8 @@ With input x after the coupling high-pass and the input roll-off, band signals b
   test checks it.
 - Fitted per unit to levels and phase: M, wₙ, sₙ, v₀ₙ, k, the bend, clip level, five numbers for the first smoother's charge and discharge and the second's
   small falls, drop and resistance of two diode paths, input and band roll-off, the discharge of band 1. That is 28 numbers, plus the scale of R435 for the 363.
-- Set separately: the FETs' signal term from the third harmonic, the coupling high-pass from the phase below 100 Hz.
+- Set separately: the FETs' signal term from the third harmonic, both coupling high-passes from the phase below
+  200 Hz and the 40 Hz bursts.
 - The band filters and the capacitors aren't fitted.
 - The gates act one sample late (6 us), so that the processor can work on several samples at once.
 
@@ -59,6 +61,9 @@ With input x after the coupling high-pass and the input roll-off, band signals b
   matrix also while it moves. Each has its own amount and its compressors work alone. The side is usually quieter, so it gets more lift.
 - **Auto gain** compares the weighted power of input and output over up to 1.5 s, both channels together, and moves its gain with 0.75 s once settled. After a change of
   setting it starts from the last 0.2 s. Below -70 dB it holds, within ±24 dB it corrects. It depends on what was played before, so two renders can differ.
+- **Difference** leaves out the main path inside the model, so only what Amount adds comes out. With the same sound at Amount 0 it adds up to the whole; a test checks it.
+- **For a display** the engine keeps each band's gain, smoothed over 10 ms, and `lift()` turns the four into the gain a tone would get at any frequency, from the analogue filters.
+  For steady tones it is within 0.35 dB of what comes out, in every mode (tested from 60 Hz to 12 kHz). The clipper isn't in it. `quietLift()` gives the same for very quiet sounds.
 - **Input** that isn't a number becomes silence, and is limited to 60 dB over full scale. Processing never allocates memory; a test counts.
 - **After a restart** the controls jump to the settings that arrive before the first sound. Hosts clear the plugin when playback or a render starts and send the
   settings along with the first block; gliding to them would start every render with the old ones.

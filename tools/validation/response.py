@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Holtackers
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Model against hardware on the slow noise ramp: gain and phase per frequency at five levels. The fit doesn't use this recording."""
+"""Model against hardware on the slow noise ramp: gain and phase per frequency at five levels. fit.py doesn't use this recording; low_end.py uses its low end."""
 import json, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "fit"))
 from fit import *

@@ -114,9 +114,9 @@ def simulate(q, i):
     y = run_up(q, i.up, FACTOR)     # the phasors are narrow, so sines need no filter before every fourth sample is taken
     return i.error(y[::FACTOR] if isinstance(i, (Sine, Timing)) else down(y, FACTOR))
 
-# Not fitted here. The coupling comes from the phase below 100 Hz (tools/validation/response.py), the swing from the third
+# Not fitted here. The coupling comes from the low end (low_end.py), the swing from the third
 # harmonic (tools/validation/distortion.py swing): fitted with the levels, it would pull them off.
-FIXED = {"swing", "coupling", "couplingQ"}
+FIXED = {"swing", "coupling", "couplingQ", "added"}
 VOLTS = np.array([n.startswith("start") for n in NAMES])      # may move by volts, everything else by a factor
 
 if __name__ == "__main__":

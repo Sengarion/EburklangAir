@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <complex>
 
 // Four-band dual-path encoder: an untouched main path plus four compressed band signals.
 // Filters, band construction and the resistors and capacitors of the control circuit come from the CAT 22 schematic;
@@ -28,7 +29,8 @@ struct Params
     double below = 0.2, linger = 0.62;                     // first smoother: how far below rest it aims while falling, volts; second: speed of small falls
     double top = 30e3;                                     // first-order roll-off of the input, Hz
     double roll = 38e3, rollQ = 0.75;                      // second-order roll-off of bands 2 to 4: C403 and whatever else delays them
-    double coupling = 8, couplingQ = 0.6;                  // low end of the transformers and coupling capacitors, Hz
+    double coupling = 7, couplingQ = 0.75;                 // low end of the transformers and coupling capacitors, Hz
+    double added = 9;                                      // coupling of the band signals only, after the compressors, Hz
 };
 
 struct Svf // trapezoidal state-variable filter
@@ -55,12 +57,12 @@ public:
     {
         const double dt = 1 / fs;
         coupling.set (p.coupling, p.couplingQ, fs);
-        low.set (80.8, 0.729, fs);    // R180 301k, R181 274k, C180 10n, C181 4n7
-        high3.set (2977, q3, fs);     // R380 11k, R382 5k62, C380 = C381 = 6n8
-        high4.set (9582, q4, fs);     // R480 12k, R482 4k75, C480 = C481 = 2n2
+        low.set (f1, q1, fs);    // R180 301k, R181 274k, C180 10n, C181 4n7
+        high3.set (f3, q3, fs);     // R380 11k, R382 5k62, C380 = C381 = 6n8
+        high4.set (f4, q4, fs);     // R480 12k, R482 4k75, C480 = C481 = 2n2
         const auto onePole = [fs] (double hz) { const double t = std::tan (3.141592653589793 * std::min (hz, 0.45 * fs) / fs); return t / (1 + t); };
         const auto part = [] (double rate) { return float (rate / (1 + rate)); }; // implicit step, stable at any rate
-        topG = onePole (p.top); mainGain = p.mainGain;
+        topG = onePole (p.top); addedG = onePole (p.added); mainGain = p.mainGain;
         for (int b = 0; b < 4; ++b)
         {
             constexpr double sum[] { 11.3 / 11.0, 1, 11.3 / 8.87, 11.3 / 9.53 }; // R109, R209, R309, R409
@@ -78,26 +80,28 @@ public:
         rollG = float (std::tan (3.141592653589793 * std::min (p.roll, 0.45 * fs) / fs)); rollK = float (1 / p.rollQ); rollA = 1 / (1 + rollG * (rollG + rollK));
         perSoft = float (1 / p.soft); fet = float (p.fet * p.soft / 13300); swing = float (p.swing * p.fet / 13300);
         bypass = float (p.bypass); upStart = float (p.up); downStart = float (p.down); below = float (p.below);
-        reset();
+        rest = quiet (p); reset();
     }
     void reset() noexcept
     {
         for (auto* f : { &coupling, &low, &high3, &high4 }) f->reset();
-        topS = 0; v1 = v2 = gate = cell = roll1 = roll2 = last = all (0); ratio = all (1);
+        topS = addedS = 0; v1 = v2 = gate = cell = roll1 = roll2 = last = all (0); ratio = all (1); for (int b = 0; b < 4; ++b) seen[b] = float (rest[size_t (b)]);
     }
 
-    // use: how much of each band signal is added (1 = as the hardware)
+    // use: how much of each band signal is added (1 = as the hardware). direct: how much of the main path stays; 0 leaves only what is added.
     // fill, for bands 3 and 4: not in the hardware. Below their corners bands 3 and 4 are turned by more than 90 degrees and take away from the main path,
     // which bands 1 and 2 normally cover. This adds some of the same filters' band-pass, times the gain of the band's compressor, which
     // doesn't hear it. Q times the band-pass is the least that keeps the level from falling below the main path at any gain.
-    double process (double x, const std::array<double, 4>& use, const std::array<double, 2>& fill = {}) noexcept
+    double process (double x, const std::array<double, 4>& use, const std::array<double, 2>& fill = {}, double direct = 1) noexcept
     {
         x = coupling.process (x).hp;
         const double h = (x - topS) * topG; x = topS + h; topS = x + h;
-        const auto f3 = high3.process (x), f4 = high4.process (x); const double b1 = low.process (x).lp, b3 = f3.hp, b4 = f4.hp;
-        const Vec y = compress (Vec { float (b1), float (x - 1.0327 * (b1 + b3)), float (b3), float (b4) }); // R280 / R282 / 2
-        if (fill[0] + fill[1] > 0) x += fill[0] * (q3 * double (cell[2]) * f3.bp) + fill[1] * (q4 * double (cell[3]) * f4.bp);
-        return mainGain * (x + (use[0] * double (y[0]) + use[1] * double (y[1])) + (use[2] * double (y[2]) + use[3] * double (y[3])));
+        const auto out3 = high3.process (x), out4 = high4.process (x); const double b1 = low.process (x).lp, b3 = out3.hp, b4 = out4.hp;
+        const Vec y = compress (Vec { float (b1), float (x - share * (b1 + b3)), float (b3), float (b4) });
+        x *= direct;
+        if (fill[0] + fill[1] > 0) x += fill[0] * (q3 * double (cell[2]) * out3.bp) + fill[1] * (q4 * double (cell[3]) * out4.bp);
+        const double sum = use[0] * double (y[0]) + use[1] * double (y[1]), v = (sum - addedS) * addedG, low1 = addedS + v; addedS = low1 + v;
+        return mainGain * (x + (sum - low1) + (use[2] * double (y[2]) + use[3] * double (y[3])));
     }
     // Between two channels, after each sample: the gates of the lower channel move towards those of the higher one, band by band; at 1 they are equal.
     // Not in the hardware. The capacitors keep their own voltages, so the louder channel works as if there were no link.
@@ -107,6 +111,25 @@ public:
         a.gate = own * a.gate + amount * high; b.gate = own * b.gate + amount * high;
     }
     double control (int band) const noexcept { return double (v2[band]); }
+
+    // For a display. follow(): smooths the gain that each band has now; call it at a steady rate. gains() gives the result, quiet() the gains without a signal.
+    using Gains = std::array<double, 4>;
+    void follow (float pace) noexcept { seen += pace * (cell - seen); }
+    Gains gains() const noexcept { return { double (seen[0]), double (seen[1]), double (seen[2]), double (seen[3]) }; }
+    static Gains quiet (const Params& p) noexcept
+    {
+        Gains g; for (size_t b = 0; b < 4; ++b) { const double w = p.fet * p.soft / 13300 * std::log1p (std::exp (-p.start[b] / p.soft)), z1 = 3300 * w + 1, z2 = (b == 1 ? 10e3 : 47e3) * w + 1; g[b] = p.weight[b] * z1 / (z1 * z2 + 10e3 * w * (z1 + z2)); }
+        return g;
+    }
+    // What a tone of that frequency gets at these gains, dB over the main path. From the analogue filters, without the clipper.
+    static double lift (const Params& p, const Gains& gain, const Gains& use, const std::array<double, 2>& fill, double hz) noexcept
+    {
+        using C = std::complex<double>; const C s (0, hz);
+        const auto under = [s] (double f, double q) { return s * s + s * f / q + f * f; };
+        const C b1 = f1 * f1 / under (f1, q1), d3 = under (f3, q3), d4 = under (f4, q4), b3 = s * s / d3, b4 = s * s / d4, roll = p.roll * p.roll / under (p.roll, p.rollQ);
+        return 20 * std::log10 (std::abs (1.0 + s / (s + p.added) * (use[0] * gain[0] * b1 + roll * use[1] * gain[1] * (1.0 - share * (b1 + b3))) + roll * (use[2] * gain[2] * b3 + use[3] * gain[3] * b4)
+                                          + fill[0] * q3 * gain[2] * f3 * s / d3 + fill[1] * q4 * gain[3] * f4 * s / d4));
+    }
 
 private:
     // One float per band in a vector register (Clang and GCC). A comparison gives a mask; mask ? a : b picks per band.
@@ -149,10 +172,10 @@ private:
         return y;
     }
 
-    static constexpr double q3 = 0.700, q4 = 0.795;
+    static constexpr double f1 = 80.8, q1 = 0.729, f3 = 2977, q3 = 0.700, f4 = 9582, q4 = 0.795, share = 1.0327; // share: R280 / R282 / 2
     Svf coupling, low, high3, high4;
-    double mainGain = 1, topG = 1, topS = 0;
-    Vec v1 {}, v2 {}, gate {}, cell {}, roll1 {}, roll2 {}, last {}, ratio {}, weight {}, sense {}, start {}, unclip {}, tap {}, fall1 {}, rise1 {}, fast1 {}, slow2 {}, sink2 {}, up2 {}, down2 {};
+    double mainGain = 1, topG = 1, topS = 0, addedG = 0, addedS = 0; Gains rest {};
+    Vec v1 {}, v2 {}, gate {}, cell {}, roll1 {}, roll2 {}, last {}, ratio {}, seen {}, weight {}, sense {}, start {}, unclip {}, tap {}, fall1 {}, rise1 {}, fast1 {}, slow2 {}, sink2 {}, up2 {}, down2 {};
     float rollG = 0, rollK = 0, rollA = 1, below = 0, fet = 0, perSoft = 1, swing = 0, bypass = 0, upStart = 0, downStart = 0, upDrop = 0, downDrop = 0;
 };
 }

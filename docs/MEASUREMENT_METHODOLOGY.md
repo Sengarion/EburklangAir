@@ -32,7 +32,8 @@ differ by 0.06 to 0.21 dB, and the share of the converters' cut above 18 kHz is 
 - **Phase** (in the fit): how far the phase of the noise recordings turns between loud and quiet passages, from 2 to 17 kHz. In this difference the
   converters and the delay cancel out.
 - **Response** (`tools/validation/response.py`): gain and phase per frequency at five levels of the slow noise ramp. The levels and the high-frequency phase
-  of this recording aren't fitted. The low-frequency coupling was set from its phase below 100 Hz.
+  of this recording aren't fitted. The low-frequency coupling was fitted to its gain and phase from 40 to
+  200 Hz (channel 1).
 - **Distortion** (`tools/validation/distortion.py`): harmonics on the slow sine ramps, and what the model folds back.
 - **First 3 ms after a step:** peak level, because the attack score starts too late to see it.
 

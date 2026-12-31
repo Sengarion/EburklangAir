@@ -63,7 +63,8 @@ Part numbers are band 4's. The first capacitor therefore discharges in 60 ms in 
 - C403's roll-off is second order at 38 kHz, Q 0.77 (362) and 37 kHz, Q 1.04 (363) (F). The hardware's bands arrive as late as 26.5 kHz
   first order would make them, but lose less level. Something besides C403 must delay them; what, isn't known.
 - The input rolls off at 35 kHz (362) and 28 kHz (363), first order (F).
-- Transformers and coupling capacitors are one second-order high-pass: 7.8 Hz, Q 0.57 (362) and 13.2 Hz, Q 0.64 (363) (F, from phase).
+- Transformers and coupling capacitors are one second-order high-pass for the whole signal, 6.7 Hz, Q 0.73 (362) and 12.0 Hz, Q 0.73 (363), and a first-order one for
+  what the bands add, 8.7 Hz (362) and 7.2 Hz (363) (F, from phase and 40 Hz bursts).
 - The signal across the second FET of a gain cell makes it conduct a little more; the first one conducts a little less (F, from the third harmonic).
 - While falling, the first smoother aims 0.3 V (362) or 1.1 V (363) below rest, and small falls of the second smoother are 0.67 or 0.90 times
   as fast as its parts give (F). The recordings show both; no part has been found that explains them.

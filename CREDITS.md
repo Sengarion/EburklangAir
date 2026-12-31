@@ -16,6 +16,7 @@ Original manuals and schematics at the [Richard Hess archive](https://richardhes
 ## Libraries
 
 [JUCE 9](https://juce.com), AGPLv3, for the plugin; it contains the VST3 SDK (MIT). [clap-juce-extensions](https://github.com/free-audio/clap-juce-extensions)
-and [CLAP](https://github.com/free-audio/clap), MIT, for the CLAP version. None of them is included here; a release needs their notices.
+and [CLAP](https://github.com/free-audio/clap), MIT, for the CLAP version. Their source isn't included here. They and the libraries inside JUCE end up in the plugin; their licences are in
+[THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt), which every download contains.
 
 [Catch2](https://github.com/catchorg/Catch2), Boost Software License 1.0, for the tests.

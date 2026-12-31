@@ -57,7 +57,9 @@ folder="$work/$name"
 mkdir "$folder"
 for format in VST3 CLAP; do cp -R "$work/build/Source/plugin/LustreAir_artefacts/Release/$format/Lustre Air".* "$folder/"; done
 [ -e "$folder/Lustre Air.vst3" ] && [ -e "$folder/Lustre Air.clap" ] || { echo "a plugin is missing"; exit 1; }
-cp "$root"/{LICENSE,CREDITS}.md "$folder/"
+juce=$(sed -nE 's/.*JUCE\.git GIT_TAG ([0-9.]+).*/\1/p' "$root/CMakeLists.txt")
+grep -qF "built with JUCE $juce," "$root/THIRD_PARTY_NOTICES.txt" || { echo "run tools/release/notices.py: the notices are for another JUCE than $juce"; exit 1; }
+cp "$root"/{LICENSE,CREDITS}.md "$root/THIRD_PARTY_NOTICES.txt" "$folder/"
 cat > "$folder/INSTALL.txt" <<TEXT
 Lustre Air $version, test build of commit $commit. VST3 and CLAP. Needs $needs.
 
@@ -66,6 +68,7 @@ or "Lustre Air.clap" to $clap
 and let your host scan for new plugins. To uninstall, delete it there.
 
 Free software under the GNU Affero General Public License, version 3 (LICENSE.md), without any warranty.
+Software by others in the plugins: THIRD_PARTY_NOTICES.txt.
 TEXT
 
 cd "$work"

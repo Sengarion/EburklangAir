@@ -17,6 +17,7 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout()
            std::make_unique<AudioParameterFloat> (id ("side"), "Side Amount", NormalisableRange<float> (0, 100, 0.1f), 100.0f, percent()),
            std::make_unique<AudioParameterBool> (id ("autogain"), "Auto Gain", false),
            std::make_unique<AudioParameterFloat> (id ("output"), "Output", NormalisableRange<float> (-24, 24, 0.1f), 0.0f, decibels()),
+           std::make_unique<AudioParameterBool> (id ("difference"), "Difference", false),
            std::make_unique<AudioParameterBool> (id ("bypass"), "Bypass", false));
     return l;
 }
@@ -26,7 +27,7 @@ LustreAirProcessor::LustreAirProcessor()
       parameters (*this, nullptr, "LustreAirState", layout()),
       mode (parameters.getRawParameterValue ("mode")), model (parameters.getRawParameterValue ("model")),
       calibration (parameters.getRawParameterValue ("calibration")), amount (parameters.getRawParameterValue ("amount")),
-      output (parameters.getRawParameterValue ("output")), channels (parameters.getRawParameterValue ("channels")), side (parameters.getRawParameterValue ("side")), autoGain (parameters.getRawParameterValue ("autogain")), bypass (parameters.getRawParameterValue ("bypass"))
+      output (parameters.getRawParameterValue ("output")), channels (parameters.getRawParameterValue ("channels")), side (parameters.getRawParameterValue ("side")), autoGain (parameters.getRawParameterValue ("autogain")), difference (parameters.getRawParameterValue ("difference")), bypass (parameters.getRawParameterValue ("bypass"))
 {
 }
 
@@ -36,7 +37,7 @@ lustre::air::Engine::Controls LustreAirProcessor::controls() const noexcept
     const auto gain = [] (float decibels) { return std::abs (decibels) < 1e-4f ? 1.0 : std::pow (10.0, double (decibels) / 20); };
     using E = lustre::air::Engine; const auto choice = [] (const std::atomic<float>* p, int last) { return std::clamp (juce::roundToInt (p->load()), 0, last); };
     return { .mode = E::Mode (choice (mode, 4)), .channels = E::Channels (choice (channels, 3)), .model = model->load() > 0.5f ? 1 : 0, .amount = double (amount->load()) / 100, .side = double (side->load()) / 100,
-             .calibration = gain (calibration->load()), .output = gain (output->load()), .autoGain = autoGain->load() > 0.5f, .bypass = bypass->load() > 0.5f };
+             .calibration = gain (calibration->load()), .output = gain (output->load()), .autoGain = autoGain->load() > 0.5f, .difference = difference->load() > 0.5f, .bypass = bypass->load() > 0.5f };
 }
 
 void LustreAirProcessor::prepareToPlay (double sampleRate, int)

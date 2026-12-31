@@ -15,6 +15,7 @@ noise reduction encoder that engineers used without its decoder to add air to vo
 | Side Amount | only in Mid/Side: the amount for the sides. Amount then sets the middle |
 | Auto Gain | keeps the output as loud as the input (weighted as in ITU-R BS.1770), to compare settings fairly. It listens for a second or two, so switch it off for the final render |
 | Output | level at the end |
+| Difference | only what the plugin adds, to hear what it does. Switch it off again for the render. Auto Gain pauses meanwhile |
 | Bypass | the input, equally delayed |
 
 - **Structure and filters** from the original schematics: [Circuit](docs/CIRCUIT.md).

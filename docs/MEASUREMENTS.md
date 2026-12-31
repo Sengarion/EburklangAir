@@ -54,10 +54,10 @@ The second model was scored again with today's method, because corrections to th
 
 | | 362 second model | 362 now | 363 second model | 363 now |
 |---|---|---|---|---|
-| Settled gain | 0.21 | **0.08** | 0.23 | **0.09** |
+| Settled gain | 0.21 | **0.08** | 0.23 | **0.08** |
 | Settled gain, channel 2, held out | 0.23 | **0.14** | 0.23 | **0.13** |
 | **Noise, validation split, held out** | 0.26 | **0.16** | 0.22 | **0.15** |
-| Attack, 1 to 10 ms, channel 2, held out | 0.23 | **0.18** | 0.28 | **0.08** |
+| Attack, 1 to 10 ms, channel 2, held out | 0.23 | **0.18** | 0.28 | **0.09** |
 | Recovery, long bursts | 0.41 | **0.15** | 0.34 | **0.11** |
 | Recovery, long bursts, channel 2, held out | 0.67 | **0.60** | 0.45 | **0.37** |
 | Recovery, 10 ms bursts, channel 2, held out | 0.92 | **0.68** | 0.46 | **0.37** |
@@ -69,17 +69,36 @@ channel 1 can't do much better on channel 2. The validation figures rest on two 
 
 | | 362 second model | 362 now | 363 second model | 363 now |
 |---|---|---|---|---|
-| Waveform error on validation noise, dB | -21.0, -21.6 | **-28.5, -29.7** | -19.4, -20.2 | **-29.6, -30.1** |
-| Gain error over frequency and level, slow noise ramp, dB RMS | 0.30 | **0.12** | 0.25 | **0.15** |
-| Peak in the first 3 ms after a step up at 40 Hz, dB | -0.8 | -0.5 | -0.6 | -0.4 |
+| Waveform error on validation noise, dB | -21.0, -21.6 | **-29.4, -30.6** | -19.4, -20.2 | **-30.4, -30.7** |
+| Gain error over frequency and level, slow noise ramp, dB RMS | 0.30 | **0.15** | 0.25 | **0.16** |
+| Peak in the first 3 ms after a step up at 40 Hz, dB | -0.8 | -0.3 | -0.6 | -0.1 |
 | at 500 Hz | -0.1 | +0.1 | 0.0 | -0.1 |
 | at 5 kHz | -0.6 | 0.0 | -0.7 | -0.3 |
 | at 18 kHz | +0.3 | 0.0 | +1.1 | +0.3 |
 
 - The unprocessed input scores -12.8 to -15.1 dB in the waveform check.
-- The model's phase is within 4 degrees of the hardware's from 500 Hz to 19.5 kHz at every level, and within about 4 degrees down to 38 Hz.
+- The model's phase is within 4 degrees of the hardware's from 500 Hz to 19.5 kHz at every level, and within about 3 degrees down to 38 Hz.
+- In loud noise it is 0.2 to 0.5 dB too high from 40 to 100 Hz. Before the band signals got their own coupling (next section) that was 0.1 to 0.4 dB.
 - Its third harmonic is within 2.5 dB of the hardware's at 500 Hz and 5 kHz from -26 to -14 dBFS, and within 3.5 dB from -36 to -30. At -42 dBFS and 500 Hz it is about
   6 dB too low, near -75 dB. Until 2026-12-31 it was up to 15 dB too low at 500 Hz ([How it was found](#where-the-third-harmonic-comes-from)). It makes no second harmonic.
+
+## Where the low end is lost
+
+One high-pass for the whole signal can't match the phase at 40 Hz (channel 1, converters taken out; the old model had a single one of second order):
+
+| 40 Hz sine, dBFS RMS | -53 | -40 | -27 | -15 |
+|---|---|---|---|---|
+| 362 hardware, degrees | 20.2 | 25.2 | 21.1 | 16.9 |
+| old model | 18.1 | 23.8 | 22.7 | 21.5 |
+| now | 20.8 | 24.7 | 20.4 | 16.9 |
+| 363 hardware, degrees | 29.1 | 34.4 | 30.9 | 27.4 |
+| old model | 27.4 | 33.6 | 32.8 | 31.7 |
+| now | 29.8 | 34.5 | 30.9 | 27.7 |
+
+The old one turned too little where the bands add most and too much where only the main path is left. So the bands' signals lose more low end than the main path does. Of the
+places tried, a first-order high-pass on what the bands add, after the compressors, fits best: before them, or anywhere in the whole signal, fits worse in both units.
+The error of the 40 Hz bursts falls from -21 / -22 dB to -29 / -31 dB (channel 1, 100 ms). The bursts of 10 and 1000 ms and channel 2 weren't used and improve too.
+The values come from `tools/fit/low_end.py`; the levels were fitted again afterwards. Which parts these are hasn't been looked up in the schematic.
 
 ## Where the third harmonic comes from
 
@@ -93,8 +112,8 @@ rest shows how strongly the signal must bend the FETs at each level:
   isn't known.
 - The 363 needs twice the 362's strength.
 
-The shape was chosen on these sine ramps, both channels. No other recordings of the harmonic exist to check it on. The levels weren't fitted again: their scores change by
-0.01 dB at most.
+The shape was chosen on these sine ramps, both channels. No other recordings of the harmonic exist to check it on. The levels weren't fitted again for it: their scores changed
+by 0.01 dB at most.
 
 ## Model: aliasing
 
@@ -102,11 +121,11 @@ Everything that folds back below 20 kHz, taken together, in dB against the signa
 
 | Signal | 1x | 2x | 4x | 8x |
 |---|---|---|---|---|
-| Steady sines, 2 to 18 kHz, 0 to -40 dBFS, worst case | -62 | -84 | -92 | -95 |
-| Two tones, 15 and 17.5 kHz, -30 dBFS each | -60 | -79 | -80 | -87 |
-| 4 ms bursts, 30 dB up, 5 kHz | -45 | -61 | -76 | -86 |
+| Steady sines, 2 to 18 kHz, 0 to -40 dBFS, worst case | -62 | -84 | -93 | -95 |
+| Two tones, 15 and 17.5 kHz, -30 dBFS each | -61 | -77 | -80 | -85 |
+| 4 ms bursts, 30 dB up, 5 kHz | -46 | -61 | -78 | -86 |
 | the same, 10 kHz | -34 | -48 | -68 | -82 |
-| the same, 15 kHz | -31 | -48 | -59 | -76 |
+| the same, 15 kHz | -31 | -47 | -59 | -74 |
 
 The figures near -90 dB include what the model hasn't finished settling. The base rate is 44.1 kHz. **The choice is 4x**, see [Architecture](ARCHITECTURE.md).
 

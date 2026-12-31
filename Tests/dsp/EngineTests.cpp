@@ -329,3 +329,51 @@ TEST_CASE ("Auto gain leaves Output alone, and is gone when switched off")
     CHECK_THAT (level (b) - level (a), WithinAbs (20 * std::log10 (0.5), 1e-3));
     e.set ({}); a = x; c = x; run (e, a); run (never, c); CHECK (std::equal (a.begin() + 72000, a.end(), c.begin() + 72000)); // 1.5 s later, to the last bit
 }
+
+TEST_CASE ("The calculated curve is what steady tones get, in every mode")
+{
+    const auto mode = GENERATE (Engine::Mode::full, Engine::Mode::air, Engine::Mode::airSmooth, Engine::Mode::presence, Engine::Mode::silk);
+    const int model = GENERATE (0, 1); const double hz = GENERATE (60.0, 300.0, 1300.0, 3000.0, 6000.0, 12000.0), dbfs = GENERATE (-55.0, -35.0, -20.0), amount = GENERATE (1.0, 0.4);
+    const Engine::Controls c { .mode = mode, .model = model, .amount = amount }; auto e = make (c), main = make ({ .mode = mode, .model = model, .amount = 0 });
+    auto x = sine (hz, dbfs, 1), y = x; run (e, x); run (main, y);
+    CAPTURE (int (mode), model, hz, dbfs, amount); CHECK_THAT (e.lift (c, hz), WithinAbs (level (x) - level (y), 0.35));
+}
+
+TEST_CASE ("In Mid/Side the curve is the middle's, and there is one for the sides")
+{
+    const Engine::Controls c { .channels = Engine::Channels::midSide, .amount = 1, .side = 0.3 }; auto e = make (c);
+    auto l = sine (12000, -30, 1), r = l; for (auto& v : r) v *= 0.2f; run (e, l, &r); // middle -34.4 dBFS, sides -38
+    const auto middle = make ({}), sides = make ({ .amount = 0.3 }); auto m = middle, d = sides; auto a = sine (12000, -30 + 20 * std::log10 (0.6), 1), b = sine (12000, -30 + 20 * std::log10 (0.4), 1); run (m, a); run (d, b);
+    CHECK_THAT (e.lift (c, 12000, 0), WithinAbs (m.lift ({}, 12000), 0.02)); CHECK_THAT (e.lift (c, 12000, 1), WithinAbs (d.lift ({ .amount = 0.3 }, 12000), 0.02));
+}
+
+TEST_CASE ("The curve for quiet sounds is the most a tone can get")
+{
+    const Engine::Controls c { .mode = GENERATE (Engine::Mode::full, Engine::Mode::airSmooth) }; auto e = make (c); const double hz = GENERATE (100.0, 1000.0, 12000.0), quiet = e.quietLift (c, hz);
+    auto main = c; main.amount = 0; const double tone = gainDb (c, hz, -80) - gainDb (main, hz, -80);
+    CHECK_THAT (tone, WithinAbs (quiet, 0.1)); CHECK_THAT (e.lift (c, hz), WithinAbs (quiet, 1e-4)); // before any sound
+    if (c.mode == Engine::Mode::full || hz > 5000) CHECK (gainDb (c, hz, -30) - gainDb (main, hz, -30) < quiet - 1);
+}
+
+TEST_CASE ("Difference is what the bands add: with the input at Amount 0 it makes the whole")
+{
+    const auto mode = GENERATE (Engine::Mode::full, Engine::Mode::air, Engine::Mode::airSmooth, Engine::Mode::silk); const auto channels = GENERATE (Engine::Channels::stereo, Engine::Channels::midSide);
+    const auto a = noise (-30, 24000), b = noise (-36, 24000, 2);
+    const auto play = [&] (Engine::Controls c) { c.mode = mode; c.channels = channels; c.output = 0.7; auto e = make (c); auto l = a, r = b; run (e, l, &r); return std::pair (l, r); };
+    const auto whole = play ({}), added = play ({ .difference = true }), main = play ({ .amount = 0, .side = 0 });
+    float worst = 0; for (size_t i = 0; i < a.size(); ++i) worst = std::max ({ worst, std::abs (added.first[i] + main.first[i] - whole.first[i]), std::abs (added.second[i] + main.second[i] - whole.second[i]) });
+    CHECK (worst < 1e-6f); CHECK (level (added.first) > -60);
+}
+
+TEST_CASE ("Difference is silent at Amount 0, pauses auto gain, and gives way to bypass")
+{
+    auto e = make ({ .amount = 0, .difference = true }); auto x = noise (-20, 24000); run (e, x); CHECK (level (x) < -200);
+    auto plain = make ({ .difference = true }), matched = make ({ .autoGain = true, .difference = true }); auto y = noise (-40, 48000), z = y; run (plain, y); run (matched, z); CHECK (y == z);
+    auto off = make ({ .difference = true, .bypass = true }), dry = make ({ .bypass = true }); y = z = noise (-20, 4800); run (off, y); run (dry, z); CHECK (y == z);
+}
+
+TEST_CASE ("Switching Difference doesn't click")
+{
+    const bool on = GENERATE (true, false); auto e = make ({ .difference = ! on }); auto x = sine (100, -20, 1); Sound first (x.begin(), x.begin() + 30000), rest (x.begin() + 30000, x.end());
+    run (e, first); e.set ({ .difference = on }); run (e, rest); std::copy (first.begin(), first.end(), x.begin()); std::copy (rest.begin(), rest.end(), x.begin() + 30000); CHECK (click (x) < -90);
+}
