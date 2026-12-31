@@ -48,9 +48,10 @@ bool same (const Audio& a, const Audio& b)
 
 TEST_CASE ("Every control reaches the engine")
 {
-    lustre::air::Engine::Controls c; const char* id = GENERATE ("defaults", "mode", "model", "amount", "calibration", "output", "bypass");
+    lustre::air::Engine::Controls c; const char* id = GENERATE ("defaults", "mode", "mode 2", "model", "amount", "calibration", "output", "bypass");
     LustreAirProcessor p; const juce::String name (id); CAPTURE (id);
-    if (name == "mode") { set (p, id, 1); c.air = true; }
+    if (name == "mode") { set (p, id, 1); c.mode = lustre::air::Engine::Mode::air; }
+    if (name == "mode 2") { set (p, "mode", 2); c.mode = lustre::air::Engine::Mode::airSmooth; }
     if (name == "model") { set (p, id, 1); c.model = 1; }
     if (name == "amount") { set (p, id, 50); c.amount = 0.5; }
     if (name == "calibration") { set (p, id, -24); c.calibration = std::pow (10.0, -24 / 20.0); }
@@ -76,7 +77,7 @@ TEST_CASE ("Mono and stereo only, with as many channels out as in")
 
 TEST_CASE ("Saved settings come back, and foreign data changes nothing")
 {
-    LustreAirProcessor a, b; const std::pair<const char*, float> values[] { { "mode", 1 }, { "model", 1 }, { "amount", 37.5f }, { "calibration", 6 }, { "output", -3 }, { "bypass", 1 } };
+    LustreAirProcessor a, b; const std::pair<const char*, float> values[] { { "mode", 2 }, { "model", 1 }, { "amount", 37.5f }, { "calibration", 6 }, { "output", -3 }, { "bypass", 1 } };
     for (const auto& [id, v] : values) set (a, id, v);
     juce::MemoryBlock data; a.getStateInformation (data); b.setStateInformation (data.getData(), int (data.getSize()));
     const auto check = [&] { for (const auto& [id, v] : values) { CAPTURE (id); CHECK (std::abs (b.parameters.getRawParameterValue (id)->load() - v) < 1e-3f); } };
@@ -88,7 +89,7 @@ TEST_CASE ("Processing asks for no memory, whatever the block size and while con
     const int block = GENERATE (1, 63, 512, 5000); LustreAirProcessor p; start (p, 2, 48000, 512); juce::MidiBuffer midi; auto a = noise (2, block);
     for (int i = 0; i < 40; ++i)
     {
-        set (p, "mode", float (i / 3 % 2)); set (p, "model", float (i / 10 % 2)); set (p, "amount", float (i)); set (p, "calibration", float (i % 24)); set (p, "bypass", float (i / 7 % 2));
+        set (p, "mode", float (i / 3 % 3)); set (p, "model", float (i / 10 % 2)); set (p, "amount", float (i)); set (p, "calibration", float (i % 24)); set (p, "bypass", float (i / 7 % 2));
         counting = true; p.processBlock (a, midi); counting = false;
     }
     CHECK (allocations == 0);

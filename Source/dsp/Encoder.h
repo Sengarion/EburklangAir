@@ -39,12 +39,12 @@ struct Svf // trapezoidal state-variable filter
         g = std::tan (3.141592653589793 * std::min (hz, 0.45 * fs) / fs); k = 1 / q; a = 1 / (1 + g * (g + k)); reset();
     }
     void reset() noexcept { s1 = s2 = 0; }
-    struct Out { double lp, hp; };
+    struct Out { double lp, bp, hp; };
     Out process (double x) noexcept
     {
         const double hp = (x - (g + k) * s1 - s2) * a, bp = g * hp + s1, lp = g * bp + s2;
         s1 = g * hp + bp; s2 = g * bp + lp;
-        return { lp, hp };
+        return { lp, bp, hp };
     }
 };
 
@@ -56,8 +56,8 @@ public:
         const double dt = 1 / fs;
         coupling.set (p.coupling, p.couplingQ, fs);
         low.set (80.8, 0.729, fs);    // R180 301k, R181 274k, C180 10n, C181 4n7
-        high3.set (2977, 0.700, fs);  // R380 11k, R382 5k62, C380 = C381 = 6n8
-        high4.set (9582, 0.795, fs);  // R480 12k, R482 4k75, C480 = C481 = 2n2
+        high3.set (2977, q3, fs);     // R380 11k, R382 5k62, C380 = C381 = 6n8
+        high4.set (9582, q4, fs);     // R480 12k, R482 4k75, C480 = C481 = 2n2
         const auto onePole = [fs] (double hz) { const double t = std::tan (3.141592653589793 * std::min (hz, 0.45 * fs) / fs); return t / (1 + t); };
         const auto part = [] (double rate) { return float (rate / (1 + rate)); }; // implicit step, stable at any rate
         topG = onePole (p.top); mainGain = p.mainGain;
@@ -83,16 +83,20 @@ public:
     void reset() noexcept
     {
         for (auto* f : { &coupling, &low, &high3, &high4 }) f->reset();
-        topS = 0; v1 = v2 = gate = roll1 = roll2 = last = all (0); ratio = all (1);
+        topS = 0; v1 = v2 = gate = cell = roll1 = roll2 = last = all (0); ratio = all (1);
     }
 
     // use: how much of each band signal is added (1 = as the hardware)
-    double process (double x, const std::array<double, 4>& use) noexcept
+    // fill: not in the hardware. Below their corners bands 3 and 4 are turned by more than 90 degrees and take away from the main path,
+    // which bands 1 and 2 normally cover. This adds some of the same filters' band-pass, times the gain of the band's compressor, which
+    // doesn't hear it. Q times the band-pass is the least that keeps the level from falling below the main path at any gain.
+    double process (double x, const std::array<double, 4>& use, double fill = 0) noexcept
     {
         x = coupling.process (x).hp;
         const double h = (x - topS) * topG; x = topS + h; topS = x + h;
-        const double b1 = low.process (x).lp, b3 = high3.process (x).hp, b4 = high4.process (x).hp;
+        const auto f3 = high3.process (x), f4 = high4.process (x); const double b1 = low.process (x).lp, b3 = f3.hp, b4 = f4.hp;
         const Vec y = compress (Vec { float (b1), float (x - 1.0327 * (b1 + b3)), float (b3), float (b4) }); // R280 / R282 / 2
+        if (fill > 0) x += fill * (q3 * double (cell[2]) * f3.bp + q4 * double (cell[3]) * f4.bp);
         return mainGain * (x + (use[0] * double (y[0]) + use[1] * double (y[1])) + (use[2] * double (y[2]) + use[3] * double (y[3])));
     }
     double control (int band) const noexcept { return double (v2[band]); }
@@ -115,7 +119,7 @@ private:
         const Vec bend = swing * last * last / (4.0f + t2 + t2 * t2 * (1.0f / 12.0f + t2 / 360.0f));
         // Gain cell: 10k, shunt of 3k3 + FET, R408, shunt FET. w1 and w2 are the conductances of the FETs.
         const Vec w1 = flat + bend * ratio, w2 = flat + bend, z1 = 3300.0f * w1 + 1.0f, z2 = Vec { 47e3f, 10e3f, 47e3f, 47e3f } * w2 + 1.0f;
-        const Vec out = z1 / (z1 * z2 + 10e3f * (w1 * z2 + w2 * z1)) * in, r21 = z2 / z1;
+        const Vec pass = z1 / (z1 * z2 + 10e3f * (w1 * z2 + w2 * z1)), out = pass * in, r21 = z2 / z1; cell = weight * pass;
         last = out; ratio = r21 * r21; // ratio: signal across the first FET over that across the second, squared
 
         // The roll-off, a filter like Svf. Band 1 has none.
@@ -137,9 +141,10 @@ private:
         return y;
     }
 
+    static constexpr double q3 = 0.700, q4 = 0.795;
     Svf coupling, low, high3, high4;
     double mainGain = 1, topG = 1, topS = 0;
-    Vec v1 {}, v2 {}, gate {}, roll1 {}, roll2 {}, last {}, ratio {}, weight {}, sense {}, start {}, unclip {}, tap {}, fall1 {}, rise1 {}, fast1 {}, slow2 {}, sink2 {}, up2 {}, down2 {};
+    Vec v1 {}, v2 {}, gate {}, cell {}, roll1 {}, roll2 {}, last {}, ratio {}, weight {}, sense {}, start {}, unclip {}, tap {}, fall1 {}, rise1 {}, fast1 {}, slow2 {}, sink2 {}, up2 {}, down2 {};
     float rollG = 0, rollK = 0, rollA = 1, below = 0, fet = 0, perSoft = 1, swing = 0, bypass = 0, upStart = 0, downStart = 0, upDrop = 0, downDrop = 0;
 };
 }

@@ -62,10 +62,31 @@ TEST_CASE ("Air leaves the lows alone and lifts quiet highs more than loud ones"
 {
     for (const int model : { 0, 1 })
     {
-        const Engine::Controls air { .air = true, .model = model };
+        const Engine::Controls air { .mode = Engine::Mode::air, .model = model };
         CHECK_THAT (gainDb (air, 100, -50), WithinAbs (0, 0.1));
         CHECK (gainDb (air, 12000, -50) > 10); CHECK (gainDb (air, 12000, -50) > gainDb (air, 12000, -15) + 6);
     }
+}
+
+TEST_CASE ("Air Smooth never takes anything away, and ends up close to Air in the top octave")
+{
+    const int model = GENERATE (0, 1); const double dbfs = GENERATE (-60.0, -40.0, -30.0, -20.0, -10.0); CAPTURE (model, dbfs);
+    const Engine::Controls air { .mode = Engine::Mode::air, .model = model }, smooth { .mode = Engine::Mode::airSmooth, .model = model };
+    for (const double hz : { 100.0, 300.0, 600.0, 900.0, 1300.0, 1700.0, 2300.0, 4000.0, 6000.0 }) { CAPTURE (hz); CHECK (gainDb (smooth, hz, dbfs) > -0.2); } // the input's roll-offs take up to 0.2 dB
+    CHECK (gainDb (air, 1300, -40) < -3); CHECK_THAT (gainDb (smooth, 100, dbfs), WithinAbs (gainDb (air, 100, dbfs), 0.1)); // the dip is still in Air
+    CHECK_THAT (gainDb (smooth, 16000, dbfs), WithinAbs (gainDb (air, 16000, dbfs), 1.5)); // the filters' transfer functions give 1.2 dB more for quiet sounds
+}
+
+TEST_CASE ("Air Smooth keeps the level up when band 3 works and band 4 doesn't")
+{
+    // A loud tone at 3 kHz holds band 3 down. A quiet one at 6 kHz then lies where band 4 alone would take away.
+    const auto quiet = [] (Engine::Mode mode)
+    {
+        auto e = make ({ .mode = mode }); auto x = sine (3000, -10, 1); const auto y = sine (6000, -70, 1), z = x; for (size_t i = 0; i < x.size(); ++i) x[i] += y[i];
+        run (e, x); double c = 0, s = 0; const double w = 2 * 3.141592653589793 * 6000 / 48000; for (size_t i = 24000; i < 48000; ++i) { c += double (x[i]) * std::cos (w * double (i)); s += double (x[i]) * std::sin (w * double (i)); }
+        return 20 * std::log10 (std::hypot (c, s) / 12000) + 70;
+    };
+    CHECK (quiet (Engine::Mode::airSmooth) > quiet (Engine::Mode::air) + 1); CHECK (quiet (Engine::Mode::airSmooth) > 0);
 }
 
 TEST_CASE ("Half the amount adds half of the band signals")
@@ -109,7 +130,7 @@ TEST_CASE ("Moving a control doesn't click")
 {
     // A 200 Hz sine has nothing above 6 kHz, so what a steep difference filter lets through is the click.
     struct Move { const char* name; Engine::Controls from, to; };
-    const auto m = GENERATE (Move { "mode", {}, { .air = true } }, Move { "model", {}, { .model = 1 } }, Move { "amount", {}, { .amount = 0 } },
+    const auto m = GENERATE (Move { "mode", {}, { .mode = Engine::Mode::air } }, Move { "smooth", { .mode = Engine::Mode::air }, { .mode = Engine::Mode::airSmooth } }, Move { "model", {}, { .model = 1 } }, Move { "amount", {}, { .amount = 0 } },
                              Move { "calibration", {}, { .calibration = 8 } }, Move { "output", {}, { .output = 0.1 } }, Move { "bypass", {}, { .bypass = true } });
     auto e = make (m.from); auto x = sine (200, -30, 2); Sound first (x.begin(), x.begin() + 48000), second (x.begin() + 48000, x.end());
     run (e, first); e.set (m.to); run (e, second); x = first; x.insert (x.end(), second.begin(), second.end());
@@ -124,7 +145,7 @@ TEST_CASE ("Moving a control doesn't click")
 TEST_CASE ("The controls can change in the middle of a change of model")
 {
     auto e = make ({}); auto x = noise (-30, 48000);
-    for (size_t i = 0; i + 100 <= x.size(); i += 100) { float* io[] { &x[i] }; e.set ({ .air = i % 700 == 0, .model = int (i / 3000) % 2, .amount = double (i % 1100) / 1100 }); e.process (io, 1, 100); }
+    for (size_t i = 0; i + 100 <= x.size(); i += 100) { float* io[] { &x[i] }; e.set ({ .mode = Engine::Mode (i / 700 % 3), .model = int (i / 3000) % 2, .amount = double (i % 1100) / 1100 }); e.process (io, 1, 100); }
     for (const float v : x) REQUIRE (std::abs (v) < 1);
 }
 
@@ -139,7 +160,7 @@ TEST_CASE ("Bad samples don't stay")
 
 TEST_CASE ("reset() forgets the sound and keeps the controls")
 {
-    const Engine::Controls c { .air = true, .model = 1, .amount = 0.7 }; auto used = make ({}), fresh = make (c);
+    const Engine::Controls c { .mode = Engine::Mode::air, .model = 1, .amount = 0.7 }; auto used = make ({}), fresh = make (c);
     auto x = noise (-10, 9000); run (used, x); used.set (c); used.reset();
     auto a = noise (-30, 9000, 3), b = a; run (used, a); run (fresh, b); CHECK (a == b);
 }

@@ -11,9 +11,10 @@ namespace lustre::air
 class Engine
 {
 public:
+    enum class Mode { full, air, airSmooth }; // all bands; only 3 and 4; the same without the dip below them (Encoder::process, fill)
     struct Controls
     {
-        bool air = false;        // only bands 3 and 4 are added
+        Mode mode = Mode::full;
         int model = 0;           // 0: fitted362, 1: fitted363
         double amount = 1;       // 0 to 1, how much of the band signals is added; 1 as the hardware
         double calibration = 1;  // gain into the model, taken out again after it
@@ -37,12 +38,12 @@ public:
         for (auto& pair : encoders) for (auto& e : pair) e.reset();
         for (auto& o : over) o.reset();
         for (auto& d : dry) std::fill (d.begin(), d.end(), 0.0f);
-        for (auto* r : { &lows, &highs, &drive, &output, &bypass }) { r->value = r->goal; r->left = 0; }
+        for (auto* r : { &lows, &highs, &fill, &drive, &output, &bypass }) { r->value = r->goal; r->left = 0; }
         model = wanted; moving = 0;
     }
     void set (const Controls& c) noexcept
     {
-        lows.go (c.air ? 0 : c.amount, ramp); highs.go (c.amount, ramp);
+        lows.go (c.mode == Mode::full ? c.amount : 0, ramp); highs.go (c.amount, ramp); fill.go (c.mode == Mode::airSmooth ? c.amount : 0, ramp);
         drive.go (c.calibration, ramp); output.go (c.output, ramp); bypass.go (c.bypass ? 1 : 0, ramp);
         wanted = c.model == 1 ? 1 : 0;
     }
@@ -79,11 +80,11 @@ private:
         if (moving == 0 && wanted != model) { for (auto& e : encoders[1 - model]) e.reset(); moving = settle + fade; }
         for (int i = 0, j = 0; i < n; ++i)
         {
-            const double lo = lows.next(), hi = highs.next(), in = drive.next(); const std::array<double, 4> use { lo, lo, hi, hi };
+            const double lo = lows.next(), hi = highs.next(), more = fill.next(), in = drive.next(); const std::array<double, 4> use { lo, lo, hi, hi };
             const double back = 1 / (in * models[model].mainGain); // the main path comes out at 0 dB with both models
             if (moving == 0)
                 for (int k = 0; k < factor; ++k, ++j)
-                    for (int c = 0; c < channels; ++c) fast[c][j] = float (back * encoders[model][c].process (in * double (fast[c][j]), use));
+                    for (int c = 0; c < channels; ++c) fast[c][j] = float (back * encoders[model][c].process (in * double (fast[c][j]), use, more));
             else
             {
                 const double w = std::min (1.0, double (--moving) / fade), next = 1 / (in * models[1 - model].mainGain);
@@ -91,7 +92,7 @@ private:
                     for (int c = 0; c < channels; ++c)
                     {
                         const double x = in * double (fast[c][j]);
-                        fast[c][j] = float (w * back * encoders[model][c].process (x, use) + (1 - w) * next * encoders[1 - model][c].process (x, use));
+                        fast[c][j] = float (w * back * encoders[model][c].process (x, use, more) + (1 - w) * next * encoders[1 - model][c].process (x, use, more));
                     }
                 if (moving == 0) model = 1 - model;
             }
@@ -109,7 +110,7 @@ private:
     Encoder encoders[2][2]; // model, channel
     Oversampler over[2];
     std::vector<float> dry[2];
-    Ramp lows { 1, 1 }, highs { 1, 1 }, drive { 1, 1 }, output { 1, 1 }, bypass;
+    Ramp lows { 1, 1 }, highs { 1, 1 }, fill, drive { 1, 1 }, output { 1, 1 }, bypass;
     int factor = 1, ramp = 1, settle = 1, fade = 1, model = 0, wanted = 0, moving = 0;
 };
 }
