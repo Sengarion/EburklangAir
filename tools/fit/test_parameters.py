@@ -16,7 +16,8 @@ class Parameters(unittest.TestCase):
         for u in p.UNITS:
             first, second = p.load(u), p.load_second(u); changed = {n for n in p.NAMES if first[n] != second[n]}
             self.assertTrue(changed); self.assertLessEqual(changed, set(p.SECOND))
-            for n in changed: self.assertLess(abs(second[n] / first[n] - 1), 0.25 if n == "below" else 0.06, n)
+            for n in changed: self.assertLess(abs(second[n] - first[n]) if n.startswith("downBy") else abs(second[n] / first[n] - 1), 0.25 if n == "below" else 0.06, n)
+            self.assertEqual([first[f"downBy{b}"] for b in "1234"], [0] * 4) # the first channel has one voltage for all bands
     def test_the_order_is_that_of_the_struct(self):
         struct = re.search(r"struct Params\s*\{(.*?)\n\};", (export.HEADER.parent / "Encoder.h").read_text(), re.S)[1]
         code = re.sub(r"\{[^}]*\}", "", re.sub(r"//.*", "", struct)); fields = []

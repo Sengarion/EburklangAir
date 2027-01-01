@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Holtackers
 // SPDX-License-Identifier: AGPL-3.0-only
-// What 0.0.9 changed against the released 0.0.8, and what it must not have changed. A later change of the sound is allowed to break these tests:
+// What changed against the released 0.0.8 (one set of numbers for both channels) and 0.0.9 (another second channel in Modern), and what must not have changed. A later change of the sound is allowed to break these tests:
 // then take the newest release as the reference, and write down in the release text what differs.
 #include "../reference/Render.h"
 #include "dsp/Engine.h"
@@ -64,7 +64,8 @@ TEST_CASE ("Against 0.0.8: in Stereo the left channel changes too, but only wher
     SECTION ("right quieter: the left one leads and stays as it was") { const auto b = render (s, fs, { x, times (x, 0.5f) }); CHECK (apart (b.now.l, b.before.l) < -100); CHECK ((b.now.r != b.before.r)); little (b); }
     SECTION ("left quieter: both change a little") { const auto b = render (s, fs, { noise (fs, 2, 0.1f), x }); CHECK ((b.now.l != b.before.l)); CHECK ((b.now.r != b.before.r)); little (b); }
     SECTION ("opposite polarity: both may change a little") { const auto b = render (s, fs, { x, times (x, -1) }); CHECK ((b.now.r != b.before.r)); little (b); }
-    SECTION ("sound only on the left: the same, bit for bit") { const auto b = render (s, fs, { x, times (x, 0) }); CHECK ((b.now.l == b.before.l)); CHECK ((b.now.r == b.before.r)); }
+    // Modern: the silent encoder rests a trace higher than the busy one while that recovers. Rounding, -125 to -150 dB.
+    SECTION ("sound only on the left: the same, in Vintage bit for bit") { const auto b = render (s, fs, { x, times (x, 0) }); if (model == 0) CHECK ((b.now.l == b.before.l)); CHECK (apart (b.now.l, b.before.l) < -115); CHECK ((b.now.r == b.before.r)); }
 }
 
 TEST_CASE ("Against 0.0.8: in Mid/Side the middle is the same and only the sides change", "[version]")
@@ -77,5 +78,25 @@ TEST_CASE ("Against 0.0.8: in Mid/Side the middle is the same and only the sides
     {
         const auto b = render (s, fs, { x, noise (fs, 2, 0.3f) }); const auto middle = [] (const Pair& p) { Sound m (p.l.size()); for (size_t i = 0; i < m.size(); ++i) m[i] = 0.5f * (p.l[i] + p.r[i]); return m; };
         CHECK (apart (middle (b.now), middle (b.before)) < -130); CHECK ((b.now.l != b.before.l)); CHECK ((b.now.r != b.before.r)); CHECK (apart (b.now.l, b.before.l) < -30);
+    }
+}
+
+TEST_CASE ("Against 0.0.9: Vintage is the same in every mode, bit for bit", "[version]")
+{
+    const double fs = GENERATE (44100.0, 48000.0, 96000.0, 192000.0); const int mode = GENERATE (0, 1, 2, 3, 4), channels = GENERATE (int (stereo), int (dualMono), int (mono), int (midSide)); CAPTURE (fs, mode, channels);
+    const Setting s { .mode = mode, .channels = channels, .side = 0.7 }; Pair now { noise (fs, 1), noise (fs, 2, 0.3f) }, before = now;
+    renderNow (s, fs, now.l, &now.r); renderAsIn009 (s, fs, before.l, &before.r); CHECK ((now.l == before.l)); CHECK ((now.r == before.r));
+}
+
+TEST_CASE ("Against 0.0.9: in Modern only the second channel is different, and by little", "[version]")
+{
+    const double fs = GENERATE (44100.0, 48000.0, 96000.0, 192000.0); const int mode = GENERATE (0, 1, 2, 3, 4); CAPTURE (fs, mode);
+    for (int channels : { int (stereo), int (dualMono), int (mono), int (midSide) })
+    {
+        CAPTURE (channels); const Setting s { .mode = mode, .channels = channels, .model = 1 }; const Pair in { noise (fs, 1), noise (fs, 2, 0.3f) };
+        auto one = in.l, oneBefore = in.l; renderNow (s, fs, one, nullptr); renderAsIn009 (s, fs, oneBefore, nullptr); CHECK ((one == oneBefore));
+        Pair now = in, before = in; renderNow (s, fs, now.l, &now.r); renderAsIn009 (s, fs, before.l, &before.r);
+        if (channels == dualMono || channels == mono) CHECK ((now.l == before.l));
+        if (channels == mono) CHECK ((now.r == before.r)); else { CHECK ((now.r != before.r)); CHECK (apart (now.r, before.r) < -30); CHECK (std::abs (louder (now.r, before.r)) < 0.2); }
     }
 }

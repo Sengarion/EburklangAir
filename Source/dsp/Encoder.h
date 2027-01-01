@@ -32,6 +32,7 @@ struct Params
     double coupling = 7, couplingQ = 0.75;                 // low end of the transformers and coupling capacitors, Hz
     double added = 9;                                      // coupling of the band signals only, after the compressors, Hz
     double idle = 1;                                       // at rest, how far Q409's emitter is above the voltage R438 and R439 pull it to, volts; large: no limit
+    std::array<double, 4> downBy {};                       // how far each band's D408 is off down, volts. Only in the 363's second channel
 };
 
 struct Svf // trapezoidal state-variable filter
@@ -77,10 +78,11 @@ public:
             fall1[b] = part (dt / (r435 + 2 * ra) / c410); rise1[b] = part (dt / (p.feed * ra) / c410);
             slow2[b] = part (dt / r440 / c406[b]); up2[b] = float (upSlope) * part (dt / p.upOhms / c406[b]);
             perC406[b] = float (dt / c406[b]);
+            const double volts = p.down + p.downBy[size_t (b)]; down[b] = float (volts); downStart[b] = float (volts / slope + std::log (mostAmps / testAmps));
         }
         rollG = float (onePole (p.roll)); sumG = onePole (fSum);
         perSoft = float (1 / p.soft); fet = float (p.fet * p.soft / 13300); swing = float (p.swing * p.fet / 13300);
-        below = float (p.below); idle = float (p.idle); down = float (p.down); downStart = float (p.down / slope + std::log (mostAmps / testAmps)); upStart = float (std::log (testAmps * p.upOhms / upSlope) - p.up / upSlope);
+        below = float (p.below); idle = float (p.idle); upStart = float (std::log (testAmps * p.upOhms / upSlope) - p.up / upSlope);
         rest = quiet (p); settle(); reset();
     }
     void reset() noexcept
@@ -163,7 +165,7 @@ private:
     // rises by 26 mV * ln (i0 / (i0 - i)). That is half of D408's slope, so i^2 = diode^2 (1 - i / i0). Up to 0.0.7 there was no such limit.
     Vec release (Vec s, Vec diode) const noexcept
     {
-        const Vec held = v2 - down, at = emitter > held ? emitter : held, r440 = (s < down ? s : all (down)) * float (1 / 47e3);
+        const Vec held = v2 - down, at = emitter > held ? emitter : held, r440 = (s < down ? s : down) * float (1 / 47e3);
         const Vec left = (at + idle) * float (1 / sinkOhms) - r440, i0 = left > 1e-7f ? left : all (1e-7f);
         return r440 + 2.0f * i0 * diode / (diode + root (diode * diode + 4.0f * i0 * i0));
     }
@@ -214,7 +216,7 @@ private:
     static constexpr float leak = -1.58923520511658f; // ln (0.01 V / slope): D402's and D403's current at rest, 0.5 uA, through R436 + R437
     Svf coupling, low, high3, high4;
     double mainGain = 1, topG = 1, topS = 0, addedG = 0, addedS = 0, sumG = 1, sumS = 0; Gains rest {};
-    Vec v1 {}, v2 {}, gate {}, cell {}, rolled {}, last {}, ratio {}, seen {}, weight {}, sense {}, start {}, unclip {}, hears {}, tap {}, fall1 {}, rise1 {}, slow2 {}, up2 {}, perC406 {}, quiet1 {}, emitter {};
-    float rollG = 0, below = 0, fet = 0, perSoft = 1, swing = 0, upStart = 0, idle = 1, down = 1, downStart = 0;
+    Vec v1 {}, v2 {}, gate {}, cell {}, rolled {}, last {}, ratio {}, seen {}, weight {}, sense {}, start {}, unclip {}, hears {}, tap {}, fall1 {}, rise1 {}, slow2 {}, up2 {}, perC406 {}, quiet1 {}, emitter {}, down {}, downStart {};
+    float rollG = 0, below = 0, fet = 0, perSoft = 1, swing = 0, upStart = 0, idle = 1;
 };
 }

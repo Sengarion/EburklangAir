@@ -5,7 +5,7 @@
 #include <cstring>
 extern "C" void air_run (const double* q, const double* use, double fs, const double* x, double* y, long n)
 {
-    eburklangair::air::Params p; static_assert (sizeof (p) == 30 * sizeof (double)); std::memcpy (&p, q, sizeof (p));
+    eburklangair::air::Params p; static_assert (sizeof (p) == 34 * sizeof (double)); std::memcpy (&p, q, sizeof (p));
     eburklangair::air::Encoder e; e.prepare (fs, p);
     for (long i = 0; i < n; ++i) y[i] = e.process (x[i], { use[0], use[1], use[2], use[3] });
 }

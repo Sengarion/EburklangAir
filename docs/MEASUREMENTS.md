@@ -345,6 +345,8 @@ The lowest value is 0.0 dB. Not compared with hardware or judged by ear either.
 
 ## The second channel (since 0.0.9)
 
+**In 0.1.0 the 363's second channel is another one:** a voltage of D408 for each band ([trial and choice](TRIAL_363_SECOND.md)). The 362's and both first channels are as in 0.0.9. This section describes 0.0.9 up to [the last part](#the-363s-new-second-channel-010).
+
 Up to 0.0.8 both channels of the plugin were the same. The hardware's aren't. The second channel is now fitted to channel 2 of the same unit (`tools/fit/second_channel.py`): its sine recordings and the low end of its noise ramp.
 Only the strength of the four bands, the voltage of D408, how far below rest the first smoother aims, and Q409's limit (362) may differ. What that changes against 0.0.8 is [below](#against-008-what-changed-and-what-didnt).
 The first channel's numbers are the ones of the [fifth test](FIFTH_TEST.md). The second channel's had a [test of their own](SIXTH_TEST.md#result-2027-01-01-confirmed-for-the-362-missed-by-the-363): confirmed for the 362 (recovery 0.36 to 0.22 dB), **missed by the 363** (0.29 to 0.36 dB).
@@ -388,6 +390,23 @@ Both versions on the same noise with jumps, at 44.1, 48, 96 and 192 kHz, in both
 | Mid/Side | changed through the sides. The middle alone is the same; without sides identical | as left |
 
 "The first channel is unchanged" is therefore about its numbers. In Stereo both encoders are linked, and where the right one leads, the left output follows it.
+
+### The 363's new second channel (0.1.0)
+
+| Error against channel 2, dB RMS | First channel's numbers | 0.0.9 | 0.1.0 |
+|---|---|---|---|
+| Recovery in noise, validation (2 recordings) | 0.31 | 0.37 | **0.29** |
+| Recovery in noise, training (5, fitted in 0.1.0 only) | 0.29 | 0.34 | 0.26 |
+| Recovery after sine bursts, 10 ms (fitted) | 0.37 | 0.22 | 0.14 |
+| Recovery after sine bursts, 100 ms (fitted) | 0.34 | 0.17 | 0.17 |
+| Recovery after sine bursts, 1000 ms (not used) | 0.34 | 0.16 | 0.19 |
+| Attack / steady / level in noise, validation | 0.34 / 0.08 / 0.11 | 0.31 / 0.07 / 0.11 | 0.29 / 0.07 / 0.10 |
+
+Not tested on unopened recordings. The sixth test's result belongs to 0.0.9.
+
+- **Against 0.0.9** (`VersionTests.cpp`, every build): Vintage is identical bit for bit in every mode, and so are Modern's first channel in Dual Mono, one channel and Mono. In Stereo Modern's outputs change by up to 0.01 dB in level, error -50 dB or less.
+- **Against 0.0.8** the table above still holds, with one exception: with sound only on the left, Modern's left output differs by rounding (-125 to -150 dB), because the silent encoder rests a trace higher.
+- **Between the channels**, equal sound on both, in 5 ms: in Stereo up to 0.12 dB (0.0.9: 0.23). In Dual Mono up to 0.12 dB in steady sound (0.21), and up to 1.1 dB for a few milliseconds after a fall (0.8).
 
 How different the two channels come out, calculated with the same noise on both, Full, Air and Air Smooth:
 

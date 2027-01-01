@@ -13,7 +13,7 @@
    8 to 35 ms after falls in the 362, both signs in the 363. It depends on the level before the fall: after quiet passages both units
    hold 10 to 30% longer than the model. Bursts from -12 dBFS fit, sines and noise alike. No single number and no part that was tried explains it.
    **The channels differ by band:** the 363's second channel would need its own diode voltage in the highs, the model has one for all bands ([Measurements](MEASUREMENTS.md#why-the-363s-second-channel-is-worse-in-noise-2027-01-01)).
-   The [sixth test](SIXTH_TEST.md) confirmed the 362's second channel and not the 363's. Open: a voltage for each band in the 363's second channel, fitted on training recordings only.
+   The [sixth test](SIXTH_TEST.md) confirmed the 362's second channel and not the 363's. Since then a [voltage for each band](TRIAL_363_SECOND.md) has brought the 363's from 0.37 to 0.29 dB on the validation recordings. Open: a test on unopened recordings.
 3. **What pulls the first smoother below rest** ([Circuit](CIRCUIT.md)), and why the 363 charges it twice as fast as the 362's parts would. What delays the bands is answered: C403 and C530.
 4. **What the fitted numbers mean.** Detector gain, starting voltage and steepness can still trade against each other, so the voltages are
    plausible but not measured.

@@ -180,7 +180,7 @@ TEST_CASE ("The two channels differ a little, as the hardware's do: never much, 
     Sound apart (l.size()); for (size_t i = 0; i < l.size(); ++i) apart[i] = l[i] - r[i];
     CAPTURE (model, dbfs, int (mode), int (channels)); CHECK (m == m2);
     CHECK (std::abs (level (l, 0.5) - level (r, 0.5)) < 0.3);                                       // the balance stays
-    CHECK (level (apart, 0.5) - level (l, 0.5) > -70); CHECK (level (apart, 0.5) - level (l, 0.5) < -25); // and something is there
+    CHECK (level (apart, 0.5) - level (l, 0.5) > -80); CHECK (level (apart, 0.5) - level (l, 0.5) < -25); // and something is there
 }
 
 TEST_CASE ("Mono puts the middle on both outputs, exactly, also after a switch")

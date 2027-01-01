@@ -14,9 +14,11 @@ FIELDS = (("mainGain", ("main",), 0.5, 1.5),
           ("feed", ("feed",), 0.1, 10), ("up", ("up",), 0.05, 3), ("down", ("down",), 0.05, 3), ("upOhms", ("upOhms",), 1, 1e5),
           ("hold1", ("hold1",), 0.1, 10), ("below", ("below",), 0, 5), ("top", ("top",), 10e3, 1e6),
           ("hears", ("hears",), 0, 1), ("roll", ("roll",), 10e3, 1e6), ("coupling", ("coupling",), 0.1, 100), ("couplingQ", ("couplingQ",), 0.2, 5),
-          ("added", ("added",), 0.1, 100), ("idle", ("idle",), 0.01, 1000))
+          ("added", ("added",), 0.1, 100), ("idle", ("idle",), 0.01, 1000),
+          ("downBy", tuple(f"downBy{b}" for b in "1234"), -0.25, 0.25))
 # A unit's second channel differs from the first only in these, and by little. Not in "start": in Stereo both channels share their gate voltages.
-SECOND = ("weight1", "weight2", "weight3", "weight4", "down", "below", "idle")
+# downBy, a voltage for each band, is zero everywhere but in the 363's second channel (docs/TRIAL_363_SECOND.md).
+SECOND = ("weight1", "weight2", "weight3", "weight4", "down", "below", "idle", "downBy1", "downBy2", "downBy3", "downBy4")
 NAMES = [n for _, names, _, _ in FIELDS for n in names]
 RANGES = {n: (low, high) for _, names, low, high in FIELDS for n in names}
 

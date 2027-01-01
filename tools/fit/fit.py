@@ -176,9 +176,9 @@ def simulate(q, i):
     return i.error(y[::FACTOR] if isinstance(i, (Sine, Timing)) else down(y, FACTOR))
 
 # Not fitted here. The swing comes from the third harmonic (tools/validation/distortion.py swing): fitted with the levels, it would pull them off.
-FIXED = {"swing"}
+FIXED = {"swing", "downBy1", "downBy2", "downBy3", "downBy4"}
 LOW, HIGH = np.array([RANGES[n] for n in NAMES]).T
-VOLTS = np.array([n.startswith("start") for n in NAMES])      # may move by volts, everything else by a factor
+VOLTS = np.array([n.startswith(("start", "downBy")) for n in NAMES])      # may move by volts, everything else by a factor
 
 def search(items, first, fitted, budget, began):
     """Changes the fitted ones of the numbers first until the items fit best. Returns the numbers, why it stopped, and the costs."""

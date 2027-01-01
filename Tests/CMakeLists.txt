@@ -1,7 +1,7 @@
 include(Catch)
 # No JUCE here, so an include of it in Source/dsp fails.
 add_executable(EburklangAirDSPTests dsp/EncoderTests.cpp dsp/EngineTests.cpp dsp/OversamplerTests.cpp
-    dsp/VersionTests.cpp reference/Render008.cpp) # reference: the released 0.0.8, to compare with
+    dsp/VersionTests.cpp reference/Render008.cpp reference/Render009.cpp) # reference: released versions, to compare with
 target_include_directories(EburklangAirDSPTests PRIVATE ../Source)
 target_link_libraries(EburklangAirDSPTests PRIVATE Catch2::Catch2WithMain EburklangAirWarnings)
 catch_discover_tests(EburklangAirDSPTests)

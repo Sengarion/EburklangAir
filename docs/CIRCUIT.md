@@ -90,7 +90,7 @@ down too fast, 1 to 1.5 dB too far in the first 4 ms ([Measurements](MEASUREMENT
 | D402, D403, the rectifier | exponential, with R436 and R437 in series; 0.049 V per factor e, 0.5 uA at rest | typical values for the type (A), resistors (S) |
 | D404 + D405, across R436 | take over above 1.25 V | two typical drops (A) |
 | D406 + D407 and Q409, charge the second smoother | exponential, 0.1 V per factor e, with a resistance | slope (A), voltage and resistance (F) |
-| D408, discharges it | exponential, 0.049 V per factor e | slope (A), voltage (F) |
+| D408, discharges it | exponential, 0.049 V per factor e | slope (A), voltage (F); one for all bands, but one each in the 363's second channel |
 
 With them R435, R436, R437 and R440 have the schematic's values in both units, and four fitted numbers fewer are needed.
 
