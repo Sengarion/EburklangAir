@@ -24,7 +24,7 @@ real projects. Its sound and the ranges of its controls can still change between
 | Bypass | On: the input, equally delayed |
 
 As in the hardware, the second channel differs a little from the first (about 0.05 dB in Stereo). In Mono both outputs are equal. The first channel's numbers passed a [test on unopened recordings](docs/FIFTH_TEST.md);
-the second channel's have only been checked on recordings used before, and a [test of their own](docs/SIXTH_TEST.md) is prepared.
+the second channel's had [one of their own](docs/SIXTH_TEST.md), which confirmed Vintage's but not Modern's.
 
 The white line in the window is what the plugin adds right now at each frequency, calculated from the gains of the four bands. The dotted line is the most it
 would add to very quiet sounds, so the gap shows how far each band is holding back. In Stereo and Dual Mono the line is the average of both channels; in

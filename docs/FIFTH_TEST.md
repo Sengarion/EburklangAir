@@ -2,7 +2,7 @@
 
 **Run once, on 2027-01-01: [all limits met](#result-2027-01-01-all-limits-met).** Method, limits and the list of recordings were fixed here before any of them was downloaded. The [fourth test](FOURTH_TEST.md) belongs to the model of 0.0.7. In 0.0.8 the 362's control circuit discharges
 [only as fast as one of its transistors allows](CIRCUIT.md#the-transistor-that-limits-the-discharge-built-in-on-2027-01-01), and the 362's fitted numbers are new, so this model needs recordings of its own.
-The 363's numbers are those of 0.0.7; it is tested all the same. The first channel of 0.0.9 has the numbers of this model; its [second channel](MEASUREMENTS.md#the-second-channel-since-009) was not tested this way.
+The 363's numbers are those of 0.0.7; it is tested all the same. The first channel of 0.0.9 has the numbers of this model; its [second channel](MEASUREMENTS.md#the-second-channel-since-009) has a [test of its own](SIXTH_TEST.md).
 
 ## What is tested
 

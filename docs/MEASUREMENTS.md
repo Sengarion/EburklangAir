@@ -347,7 +347,7 @@ The lowest value is 0.0 dB. Not compared with hardware or judged by ear either.
 
 Up to 0.0.8 both channels of the plugin were the same. The hardware's aren't. The second channel is now fitted to channel 2 of the same unit (`tools/fit/second_channel.py`): its sine recordings and the low end of its noise ramp.
 Only the strength of the four bands, the voltage of D408, how far below rest the first smoother aims, and Q409's limit (362) may differ. What that changes against 0.0.8 is [below](#against-008-what-changed-and-what-didnt).
-The first channel's numbers are the ones of the [fifth test](FIFTH_TEST.md). The second channel's are not covered by it; a test of their own is [prepared](SIXTH_TEST.md).
+The first channel's numbers are the ones of the [fifth test](FIFTH_TEST.md). The second channel's had a [test of their own](SIXTH_TEST.md#result-2027-01-01-confirmed-for-the-362-missed-by-the-363): confirmed for the 362 (recovery 0.36 to 0.22 dB), **missed by the 363** (0.29 to 0.36 dB).
 
 | Error against channel 2, dB RMS (362 / 363) | First channel's numbers | Second channel's numbers |
 |---|---|---|
@@ -358,7 +358,7 @@ The first channel's numbers are the ones of the [fifth test](FIFTH_TEST.md). The
 | Long noise of channel 2's group (not used, channel inferred from the hum): after falls | 0.44 / 0.39 | 0.27 / 0.43 |
 | steady | 0.127 / 0.118 | 0.118 / 0.126 |
 
-So the 362's second channel is supported by recordings it wasn't fitted to. The 363's is better after sine bursts and slightly worse in noise. No test on unopened recordings was made.
+So the 362's second channel is supported by recordings it wasn't fitted to. The 363's is better after sine bursts and slightly worse in noise. The sixth test says the same on unopened recordings.
 
 ### Why the 363's second channel is worse in noise (2027-01-01)
 
@@ -372,7 +372,7 @@ So the 362's second channel is supported by recordings it wasn't fitted to. The 
 - It isn't because the first channel's numbers had seen recordings 1 and 3 in their fit: in the five that neither had seen, the difference is the same or larger (0.05 to 0.08 dB).
 - It isn't a mix-up of the channels either: on channel 1's recordings the second channel's numbers are worse by 0.12 dB, more than twice as much.
 
-A voltage for each band could follow this. **Nothing was changed:** it would be a new fit chosen on recordings that have been looked at many times, for 0.05 dB. First comes the [sixth test](SIXTH_TEST.md).
+A voltage for each band could follow this. **Nothing was changed:** it would be a new fit chosen on recordings that have been looked at many times, for 0.05 dB. The [sixth test](SIXTH_TEST.md), made afterwards, found the same on four unopened recordings (+0.07 dB).
 
 ### Against 0.0.8: what changed and what didn't
 

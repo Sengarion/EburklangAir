@@ -1,7 +1,7 @@
 # Sixth test: the second channel, on unopened recordings
 
-**Prepared, not run.** Nothing has been downloaded. Method, limits, channel assignment and the list of recordings are fixed here first. The [fifth test](FIFTH_TEST.md) belongs to the model of 0.0.8, which is still the first channel; the
-[second channel](MEASUREMENTS.md#the-second-channel-since-009) of 0.0.9 has only been checked on recordings that were used before.
+**Run once, on 2027-01-01: [the 362's second channel is confirmed, the 363's is not](#result-2027-01-01-confirmed-for-the-362-missed-by-the-363).** Method, limits, channel assignment and the list of recordings were fixed and public here before any of them was downloaded. The [fifth test](FIFTH_TEST.md) belongs to the model of 0.0.8, which is still the first channel; the
+[second channel](MEASUREMENTS.md#the-second-channel-since-009) of 0.0.9 had only been checked on recordings that were used before.
 
 ## What is tested
 
@@ -79,3 +79,28 @@ On channel 1's recordings the second channel's numbers are clearly worse in both
 ```bash
 .venv/bin/python tools/validation/sixth_test.py test
 ```
+
+## Result, 2027-01-01: confirmed for the 362, missed by the 363
+
+Channel 2's recordings, error in dB RMS with the first and with the second channel's numbers. In brackets the mean difference and its 95% interval.
+
+| | 362, 12 recordings | | 363, 4 recordings | |
+|---|---|---|---|---|
+| **Recovery** | 0.36 to **0.22** (-0.14, -0.17 to -0.10), better in 12 of 12 | **better** | 0.29 to **0.36** (+0.07, +0.03 to +0.10), better in 0 of 4 | **worse** |
+| Recovery above 5 kHz | 0.42 to 0.22 (-0.20, -0.24 to -0.15) | better | 0.31 to 0.34 (+0.03, -0.01 to +0.07) | not decided |
+| Attack | 0.36 to 0.34 (-0.02, -0.05 to +0.00) | no worse | 0.34 to 0.33 (-0.01, -0.02 to +0.01) | no worse |
+| Steady | 0.10 to 0.10 (+0.00, -0.01 to +0.01) | no worse | 0.09 to 0.09 (-0.01, -0.02 to +0.01) | no worse |
+| Level | 0.13 to 0.12 (-0.01, -0.01 to -0.00) | better | 0.12 to 0.12 (+0.00, -0.01 to +0.02) | no worse |
+| Level, average by range and waveform limits | | met | | met |
+| **Main question** | | **confirmed** | | **missed** |
+
+- **362:** the second channel does what it was made for, on recordings nobody had seen.
+- **363:** as expected after the rehearsal. Only 4 recordings came from channel 2, the least that counts, but all four say the same, and so did the seven of the rehearsal. The cause is [known](MEASUREMENTS.md#why-the-363s-second-channel-is-worse-in-noise-2027-01-01):
+  one voltage for all bands where the hardware's channels differ by band.
+- **The channels' names hold:** on channel 1's recordings the second channel's numbers are worse in every one, by 0.24 dB (362, 11 recordings) and 0.12 dB (363, 8).
+- Assignment: the hum again forms two narrow groups in each unit, -100.7 to -101.1 and -97.2 to -97.7 dBFS (362), -91.9 to -92.2 and -95.5 to -95.9 dBFS (363). One recording of the 362 (00386) has too little silence to read it, and was left out of both groups.
+- Channel balance in steady sound, largest error in a range: 362 0.07 dB before and after; 363 0.11 to 0.07 dB.
+- What follows is what rule 4 says: the 363's second channel is called unconfirmed in the guide. The next version changes it on the training recordings only, or gives the 363 the first channel's numbers on both sides.
+- These 36 recordings are used up now: no tuning and no choosing on them. 168 are left.
+
+All numbers and every recording alone: [result.json](sixth_test/result.json). The commit named there, `d09abf086c8b6de54fa3cfeba0ee6f387ff1a8ac`, was public before the recordings were opened.
