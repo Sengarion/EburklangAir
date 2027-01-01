@@ -7,7 +7,11 @@
    Still open: **below 100 Hz** noise from -33 dBFS up comes out 0.1 to 0.3 dB too high, and the first peaks are up to 0.4 dB off.
    **The 362's recovery: answered.** Transistor Q409 limits how fast the second smoother discharges ([Circuit](CIRCUIT.md#the-transistor-that-limits-the-discharge-built-in-on-2027-01-01)); built in since 0.0.8.
    On the [fifth test](FIFTH_TEST.md) the error is 0.31 dB RMS, against 0.43 in 0.0.7 and 0.33 in 0.0.6.
-   Still open there: 5 to 18 kHz is 0.3 to 0.7 dB too loud 12 to 30 ms after falls from about -32 dBFS, in both units; and the 362's R436 + R437 now act 0.64 times as large as drawn.
+   Still open there: the 362's R436 + R437 now act 0.64 times as large as drawn.
+   **The highs after falls: partly answered.** The noise recordings come from two channels that recover differently, and the fit mixed them
+   ([Measurements](MEASUREMENTS.md#the-noise-recordings-come-from-two-channels-found-on-2027-01-01)). That explains what came back too late in the 362. Still open on channel 1 alone: 0.1 to 0.6 dB too loud
+   8 to 35 ms after falls in the 362, both signs in the 363. It depends on the level before the fall: after quiet passages both units
+   hold 10 to 30% longer than the model. Bursts from -12 dBFS fit, sines and noise alike. No single number and no part that was tried explains it.
 3. **What pulls the first smoother below rest** ([Circuit](CIRCUIT.md)), and why the 363 charges it twice as fast as the 362's parts would. What delays the bands is answered: C403 and C530.
 4. **What the fitted numbers mean.** Detector gain, starting voltage and steepness can still trade against each other, so the voltages are
    plausible but not measured.

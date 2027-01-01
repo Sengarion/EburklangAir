@@ -23,6 +23,8 @@ real projects. Its sound and the ranges of its controls can still change between
 | Difference | only what the plugin adds, to hear what it does. Switch it off again for the render. Auto Gain pauses meanwhile |
 | Bypass | On: the input, equally delayed |
 
+As in the hardware, the second channel differs a little from the first (about 0.05 dB in Stereo). In Mono both outputs are equal.
+
 The white line in the window is what the plugin adds right now at each frequency, calculated from the gains of the four bands. The dotted line is the most it
 would add to very quiet sounds, so the gap shows how far each band is holding back. In Stereo and Dual Mono the line is the average of both channels; in
 Mid/Side the sides have an orange line of their own.

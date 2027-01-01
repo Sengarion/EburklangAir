@@ -178,17 +178,9 @@ FIXED = {"swing"}
 LOW, HIGH = np.array([RANGES[n] for n in NAMES]).T
 VOLTS = np.array([n.startswith("start") for n in NAMES])      # may move by volts, everything else by a factor
 
-if __name__ == "__main__":
-    unit, budget = sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 45
-    ch = f"{unit}_ch1"; rows = probes(); began = time.time()
-    items = prepare([Sine(r, ch, 30) for r in rows if r["probe_type"] == "sine_ramp"]
-        + [Sine(r, ch, 1.1) for r in rows if r["probe_type"] == "sine_burst" and r["feature_length_ms"] == 100]
-        + timing(rows, 10, ch) + timing(rows, 100, ch) + peaks(rows, ch) + [Noise(a, b, 6) for a, b in split_files("train", unit)[:4]]
-        + [Phase(a, b, 12) for a, b in split_files("train", unit)[:4]]
-        + [LowSteady(r, ch) for r in rows if r["probe_type"] == "mls_ramp"] + [LowBurst(r, ch) for r in rows if r["probe_type"] == "sine_burst" and r["frequency"] == 40 and r["feature_length_ms"] == 100])
+def search(items, first, fitted, budget, began):
+    """Changes the fitted ones of the numbers first until the items fit best. Returns the numbers, why it stopped, and the costs."""
     pool = cf.ThreadPoolExecutor(7)
-    fitted = np.array([n not in FIXED and n != {"362": "roll", "363": "idle"}[unit] for n in NAMES])     # the 362's roll is the schematic's: C403 with 6.45k. The 363 shows no limit, and its circuit is unknown.
-    first = np.array(values(unit))
     def full(z):
         change = np.zeros(len(first)); change[fitted] = z; return np.clip(np.where(VOLTS, first + change, first * np.exp(change)), LOW, HIGH)
     def residuals(z):
@@ -206,5 +198,16 @@ if __name__ == "__main__":
         return r
     try: least_squares(tracked, best[1], jac, bounds=(-4, 4), loss="soft_l1", x_scale=0.3, ftol=1e-4, max_nfev=60); why = "converged"
     except Done: why = "time limit"
-    q = full(best[1]); save(unit, dict(zip(NAMES, q.tolist())))
-    print(unit, why, f"{time.time()-began:.0f} s, cost {costs[0]:.4f} to {best[0]:.4f} in {len(costs)} steps", {n: float(f"{v:.4g}") for n, v in zip(NAMES, q)})
+    return full(best[1]), why, costs, best[0]
+
+if __name__ == "__main__":
+    unit, budget = sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 45
+    ch = f"{unit}_ch1"; rows = probes(); began = time.time()
+    items = prepare([Sine(r, ch, 30) for r in rows if r["probe_type"] == "sine_ramp"]
+        + [Sine(r, ch, 1.1) for r in rows if r["probe_type"] == "sine_burst" and r["feature_length_ms"] == 100]
+        + timing(rows, 10, ch) + timing(rows, 100, ch) + peaks(rows, ch) + [Noise(a, b, 6) for a, b in split_files("train", unit)[:4]]
+        + [Phase(a, b, 12) for a, b in split_files("train", unit)[:4]]
+        + [LowSteady(r, ch) for r in rows if r["probe_type"] == "mls_ramp"] + [LowBurst(r, ch) for r in rows if r["probe_type"] == "sine_burst" and r["frequency"] == 40 and r["feature_length_ms"] == 100])
+    fitted = np.array([n not in FIXED and n != {"362": "roll", "363": "idle"}[unit] for n in NAMES])     # the 362's roll is the schematic's: C403 with 6.45k. The 363 shows no limit, and its circuit is unknown.
+    q, why, costs, least = search(items, np.array(values(unit)), fitted, budget, began); save(unit, dict(zip(NAMES, q.tolist())))
+    print(unit, why, f"{time.time()-began:.0f} s, cost {costs[0]:.4f} to {least:.4f} in {len(costs)} steps", {n: float(f"{v:.4g}") for n, v in zip(NAMES, q)})

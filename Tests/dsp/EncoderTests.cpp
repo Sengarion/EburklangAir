@@ -41,9 +41,9 @@ TEST_CASE ("Settled gain matches the recordings", "[hardware]")
 
 TEST_CASE ("The gain holds and recovers after a burst as in the recordings", "[hardware]")
 {
-    // 5 kHz, 100 ms at -12 dBFS between -42 dBFS. Channel 1, relative to the converters, 1 ms window.
-    struct Row { double ms, g362, g363; };
-    const auto r = GENERATE (Row { 5, 0.3, 0.2 }, Row { 15, 0.2, 0.2 }, Row { 20, 0.3, 2.8 }, Row { 30, 3.9, 6.8 }, Row { 50, 8.2, 8.6 });
+    // 5 kHz, 100 ms at -12 dBFS between -42 dBFS. Relative to the converters, 1 ms window. s362 and s363: channel 2.
+    struct Row { double ms, g362, g363, s362, s363; };
+    const auto r = GENERATE (Row { 5, 0.3, 0.2, 0.3, 0.3 }, Row { 15, 0.2, 0.2, 0.2, 0.2 }, Row { 20, 0.3, 2.8, 0.4, 1.8 }, Row { 30, 3.9, 6.8, 5.4, 6.2 }, Row { 50, 8.2, 8.6, 8.2, 8.2 });
     const double fs = 176400;
     const auto gain = [&] (const Params& p)
     {
@@ -58,6 +58,8 @@ TEST_CASE ("The gain holds and recovers after a burst as in the recordings", "[h
     CAPTURE (r.ms);
     CHECK_THAT (gain (fitted362), WithinAbs (r.g362, 0.6));
     CHECK_THAT (gain (fitted363), WithinAbs (r.g363, 0.6));
+    CHECK_THAT (gain (second362), WithinAbs (r.s362, 0.6));
+    CHECK_THAT (gain (second363), WithinAbs (r.s363, 0.6));
 }
 
 TEST_CASE ("The gain is held down just after a burst, as in the recordings", "[hardware]")

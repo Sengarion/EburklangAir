@@ -138,7 +138,39 @@ One set of numbers couldn't fit both, because the limit depends on how far the c
 
 Against 0.0.7, on the validation recordings: for 30 to 105 ms after falls of 10 dB or more, 170 Hz to 2 kHz comes out 0.1 to 0.3 dB louder on average, now and then about 1 dB.
 
-Left over in both units: 5 to 18 kHz comes out 0.3 to 0.7 dB too loud 12 to 30 ms after falls from about -32 dBFS. Third harmonic and waveforms are as in 0.0.7.
+Left over in both units: 5 to 18 kHz comes out 0.3 to 0.7 dB too loud 12 to 30 ms after falls from about -32 dBFS, and after some louder ones up to 1.1 dB too quiet; part of that is the next section. Third harmonic and waveforms are as in 0.0.7.
+
+### The noise recordings come from two channels (found on 2027-01-01)
+
+The dataset names the channel of the sine recordings but not that of the noise recordings. Up to 0.0.8 both were fitted together, sines of channel 1 with all the noise. `tools/research/channels.py` looks at the hum where the
+input is silent. In each unit it has two levels and nothing in between (measured, no model; training and validation recordings only):
+
+| | Hum at | Channel 1 / 2, silence recording | Noise recordings | Mean error of 0.0.8 after falls |
+|---|---|---|---|---|
+| 362 | 120 Hz | -101.4 / -98.6 dBFS | 2, 10, 12, 22: -101.1 to -101.6 | +0.16 to +0.19 dB |
+| | | | 5, 21: -97.5, -97.6 | -0.40, -0.33 dB |
+| 363 | 60 Hz | -94.5 / -100.1 dBFS | 4, 8, 14: -92.2, -92.3 | -0.19 to -0.10 dB |
+| | | | 1, 3, 7, 9, 11, 13, 15: -95.8 to -96.0 | -0.04 to +0.13 dB |
+
+The last column (2 to 18 kHz, 12 to 34 ms after the fall) splits the recordings into the same groups, in the direction in which channel 2 differs from channel 1 after sine bursts: clearly in the 362, by little in the 363, where the
+groups overlap from 8 to 28 ms. So the hum's two groups are measured. Which of them is channel 1 is inferred from which hum is louder. That is firm for the 362. In the 363 the levels are 2 to 4 dB away from the silence recording, so it is only likely there.
+
+In the 362 the highs that came back too late, by up to 1.1 dB on average, were all in the recordings of channel 2. That was no error of the model but the difference between two channels. What channel 1 leaves over:
+
+| 10 to 18 kHz after falls, channel 1, dB RMS | 0.0.8 | Fitted to channel 1 only |
+|---|---|---|
+| 362, training | 0.30 | 0.27 |
+| 363, training | 0.46 | 0.42 |
+
+- 5 to 18 kHz, mean, with the fit to channel 1. 362: 0.1 to 0.6 dB too loud, 8 to 35 ms after falls from any level. 363: up to 0.5 dB too loud after falls from below -28 dBFS, up to 0.9 dB too quiet 8 to 20 ms after falls
+  from -28 to -16 dBFS, up to 0.5 dB too quiet 20 to 34 ms after louder ones.
+- After sine bursts of the same channel the error is only about 0.1 dB. That is not because they are sines: after the dataset's noise bursts, never used for a fit, the model is about 1 ms late on channel 1 (0.18 / 0.25 dB RMS).
+  All bursts fall from -12 dBFS. What differs is the level before the fall. Scaling R435 for each recording and starting level, the long noise asks for 1.1 to 1.3 times as slow a first smoother after falls from below -28 dBFS and for
+  0.85 to 1.05 times after louder ones, in both units and mostly in both groups. Nothing in the model makes the hold depend on the level like that. Not found yet.
+- Each of 19 numbers changed alone, by factors: none lowers the error after falls without raising that after sine bursts.
+- Tried on channel 1 alone, as free numbers: the rectifier's slope, leak and bypass; the values of C406, R435 and R440; the steepness of the diodes and extra loads on C410 (the loads again from a better start, because the first time they began too close to zero to move: they shrink, and nothing is gained). Each group lowers the error of the whole fit by 1 to 5%.
+- A fit to channel 1 only lowers the error of steady noise from 0.145 to 0.108 dB (363, three recordings) and from 0.102 to 0.088 dB (362, three), and on the 362's validation recording of channel 1 from 0.096 to 0.089 dB. The 363 has no
+  validation recording of channel 1. Recordings of channel 2 get up to 0.02 dB worse in the 363. Not built in: too little for a new sound on its own. The next fit should use it.
 
 ## Where the low end is lost
 
@@ -308,8 +340,31 @@ The lowest value is 0.0 dB. Not compared with hardware or judged by ear either.
 | Mode | in 6 | in 12 | in 20 |
 |---|---|---|---|
 | Full, Dual Mono | 4.5 | 8.1 | 12.3 |
-| Air, Dual Mono | 4.1 | 7.3 | 11.4 |
-| Any, Stereo | 6.0 | 12.0 | 20.0 |
+| Air, Dual Mono | 4.1 | 7.2 | 11.4 |
+| Full, Stereo | 6.1 | 12.1 | 20.1 |
+
+## The second channel (since 0.0.9)
+
+Up to 0.0.8 both channels of the plugin were the same. The hardware's aren't. The second channel is now fitted to channel 2 of the same unit (`tools/fit/second_channel.py`): its sine recordings and the low end of its noise ramp.
+Only the strength of the four bands, the voltage of D408, how far below rest the first smoother aims, and Q409's limit (362) may differ. The first channel, one channel and Mono sound as in 0.0.8.
+
+| Error against channel 2, dB RMS (362 / 363) | First channel's numbers | Second channel's numbers |
+|---|---|---|
+| Recovery after sine bursts, 100 ms (fitted) | 0.62 / 0.33 | 0.21 / 0.20 |
+| Recovery after sine bursts, 10 ms (fitted) | 0.68 / 0.37 | 0.21 / 0.25 |
+| After noise bursts (not used) | 0.75 / 0.22 | 0.46 / 0.24 |
+| Long noise of channel 2's group (not used): after falls | 0.44 / 0.39 | 0.27 / 0.43 |
+| steady | 0.127 / 0.118 | 0.118 / 0.126 |
+
+So the 362's second channel is confirmed on recordings it wasn't fitted to. The 363's is better after sine bursts and slightly worse in noise. No final test was made.
+
+How different the two channels come out, calculated with the same noise on both, Full, Air and Air Smooth:
+
+| | Steady, dB | 5 ms pieces of noise with jumps, RMS / most, dB |
+|---|---|---|
+| Stereo, both models | 0.04 to 0.06 | 0.05 / 0.1 |
+| Dual Mono and Mid/Side, 362 | 0.1 | 0.16 to 0.18 / 1.5 |
+| Dual Mono and Mid/Side, 363 | 0.01 | 0.07 / 0.7 |
 
 ## Changes of the controls, before and after 0.0.5
 
@@ -348,9 +403,9 @@ of a render still used the old settings.
 
 | Mode | Middle | Side, Side Amount 100% | 50% | 25% | 0% |
 |---|---|---|---|---|---|
-| Full | 2.0 | 6.5 | 3.8 | 2.1 | 0.0 |
+| Full | 2.0 | 6.6 | 3.8 | 2.1 | 0.0 |
 | Air | 2.4 | 7.8 | 4.5 | 2.4 | 0.0 |
-| Silk | 2.2 | 6.8 | 3.8 | 2.0 | 0.0 |
+| Silk | 2.2 | 6.9 | 3.9 | 2.0 | 0.0 |
 
 At equal amounts the highs get 4 to 5 dB wider here. At 0% nothing is left of it. Switching to Mid/Side adds an error 48 dB below the signal while it lasts (20 ms).
 

@@ -117,11 +117,12 @@ void Window::tick (double seconds)
     auto c = processor.controls(); const auto block = processor.blocks(); idle = block == lastBlock ? idle + seconds : 0; lastBlock = block;
     const bool one = processor.getMainBusNumInputChannels() < 2; if (one && c.channels == Engine::Channels::midSide) c.channels = Engine::Channels::dualMono;
     // Without sound for a moment the gains are at rest, also when the host has stopped calling the plugin.
-    const auto quiet = Engine::quiet (c.model), goal = idle > 0.25 ? quiet : processor.shown(); const double pace = goal.model == view.model ? 1 - std::exp (-seconds / 0.04) : 1; view.model = goal.model;
+    auto quiet = Engine::quiet (c.model), goal = idle > 0.25 ? quiet : processor.shown(); const double pace = goal.model == view.model ? 1 - std::exp (-seconds / 0.04) : 1; view.model = goal.model;
+    if (one || c.channels == Engine::Channels::mono) for (auto* v : { &quiet, &goal }) v->gains[1] = v->gains[0]; // only the first is heard
     for (size_t ch = 0; ch < 2; ++ch) for (size_t b = 0; b < 4; ++b) view.gains[ch][b] += pace * (goal.gains[ch][b] - view.gains[ch][b]);
 
     Curves n; n.bypassed = c.bypass; n.sidesToo = c.channels == Engine::Channels::midSide && ! c.bypass;
-    // Left and right share one line, the mean of both; Stereo and Mono give both the same gains anyway.
+    // Left and right share one line, the mean of both.
     const auto lift = [&] (const Engine::View& v, double hz) { return float (n.sidesToo ? Engine::lift (c, v, hz, 0) : 0.5 * (Engine::lift (c, v, hz, 0) + Engine::lift (c, v, hz, 1))); };
     if (! c.bypass)
     {

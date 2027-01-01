@@ -142,11 +142,11 @@ TEST_CASE ("Sound comes out as late as latency() says, and bypass is the input t
     CHECK (same);
 }
 
-TEST_CASE ("Dual Mono: channels don't touch each other, and mono is the same as one of two")
+TEST_CASE ("Dual Mono: channels don't touch each other, and mono is the same as the first of two")
 {
-    const auto a = noise (-20, 20000, 1), b = noise (-45, 20000, 2); auto l = a, r = b, m = b;
-    auto two = make ({ .channels = Engine::Channels::dualMono }), one = make ({}); run (two, l, &r); run (one, m);
-    CHECK (r == m); CHECK (l != r);
+    const auto a = noise (-20, 20000, 1), b = noise (-45, 20000, 2), c = noise (-30, 20000, 3); auto l = a, r = b, m = a, other = c, again = b;
+    auto two = make ({ .channels = Engine::Channels::dualMono }), one = make ({}), third = make ({ .channels = Engine::Channels::dualMono }); run (two, l, &r); run (one, m); run (third, other, &again);
+    CHECK (l == m); CHECK (r == again); CHECK (l != r);
 }
 
 TEST_CASE ("Stereo gives both channels the gain of the louder one")
@@ -156,19 +156,31 @@ TEST_CASE ("Stereo gives both channels the gain of the louder one")
     const auto play = [&] (Engine::Channels channels, bool swapped) { auto e = make ({ .mode = which, .channels = channels, .model = model }); auto l = loud, q = quiet; swapped ? run (e, q, &l) : run (e, l, &q); return Pair { level (l) - level (loud), level (q) - level (quiet) }; };
     const auto off = play (Engine::Channels::dualMono, false), on = play (Engine::Channels::stereo, false), swapped = play (Engine::Channels::stereo, true);
     CHECK (off.quiet > off.loud + 4);
-    CHECK_THAT (on.quiet, WithinAbs (on.loud, 0.25));      // what is left is the signal's own effect on the FETs
+    CHECK_THAT (on.quiet, WithinAbs (on.loud, 0.4));       // what is left is the signal's own effect on the FETs and the small difference between the channels
     CHECK_THAT (on.loud, WithinAbs (off.loud, 1e-6));      // the louder one works as if alone
-    CHECK_THAT (swapped.quiet, WithinAbs (on.quiet, 1e-9)); CHECK_THAT (swapped.loud, WithinAbs (on.loud, 1e-9));
+    CHECK_THAT (swapped.quiet, WithinAbs (on.quiet, 0.4)); CHECK_THAT (swapped.loud, WithinAbs (on.loud, 0.4));
 }
 
-TEST_CASE ("Equal channels, and one channel, sound the same in every channel mode")
+TEST_CASE ("One channel sounds the same in every channel mode, and so do equal channels where only one encoder hears them")
 {
-    const auto x = noise (-25, 20000); auto reference = x; auto one = make ({}); run (one, reference);
+    const int model = GENERATE (0, 1); const auto x = noise (-25, 20000); auto reference = x; auto one = make ({ .model = model }); run (one, reference);
     for (const auto channels : { Engine::Channels::stereo, Engine::Channels::dualMono, Engine::Channels::mono, Engine::Channels::midSide })
     {
-        auto l = x, r = x, m = x; auto two = make ({ .channels = channels }), single = make ({ .channels = channels }); run (two, l, &r); run (single, m);
-        CHECK (l == reference); CHECK (r == reference); CHECK (m == reference);
+        auto l = x, r = x, m = x; auto two = make ({ .channels = channels, .model = model }), single = make ({ .channels = channels, .model = model }); run (two, l, &r); run (single, m);
+        const bool same = l == r, first = l == reference, alone = m == reference; CAPTURE (model, int (channels)); CHECK (alone); CHECK (same == (channels == Engine::Channels::mono || channels == Engine::Channels::midSide));
+        if (channels != Engine::Channels::stereo) CHECK (first); // linked, the first follows the second now and then
     }
+}
+
+TEST_CASE ("The two channels differ a little, as the hardware's do: never much, and not at all in Mono")
+{
+    // Steady noise, the same on both channels. In Mid/Side the sides get what the right channel gets in Dual Mono.
+    const int model = GENERATE (0, 1); const double dbfs = GENERATE (-50.0, -35.0, -20.0); const auto mode = Engine::Mode (GENERATE (0, 1, 2, 3, 4)); const auto channels = GENERATE (Engine::Channels::stereo, Engine::Channels::dualMono);
+    const auto x = noise (dbfs, 48000); auto l = x, r = x, m = x; auto e = make ({ .mode = mode, .channels = channels, .model = model }), mono = make ({ .mode = mode, .channels = Engine::Channels::mono, .model = model }); run (e, l, &r); auto m2 = x; run (mono, m, &m2);
+    Sound apart (l.size()); for (size_t i = 0; i < l.size(); ++i) apart[i] = l[i] - r[i];
+    CAPTURE (model, dbfs, int (mode), int (channels)); CHECK (m == m2);
+    CHECK (std::abs (level (l, 0.5) - level (r, 0.5)) < 0.3);                                       // the balance stays
+    CHECK (level (apart, 0.5) - level (l, 0.5) > -70); CHECK (level (apart, 0.5) - level (l, 0.5) < -25); // and something is there
 }
 
 TEST_CASE ("Mono puts the middle on both outputs, exactly, also after a switch")
@@ -183,12 +195,12 @@ TEST_CASE ("Mono puts the middle on both outputs, exactly, also after a switch")
 
 TEST_CASE ("Mid/Side is the model on the middle and on the difference, each with its own amount")
 {
-    // Calculated apart: single channels that get (L + R) / 2, (R - L) / 2, and (L - R) / 2. The last two aren't quite each other's opposite: the rectifier
+    // Calculated apart: the first channel gets (L + R) / 2, the second one (R - L) / 2, and (L - R) / 2. The last two aren't quite each other's opposite: the rectifier
     // can swing further on one half of the wave. So with left and right swapped, the sides change by a little, up to -55 dBFS here.
     const auto mode = Engine::Mode (GENERATE (0, 1, 3)); const auto [amount, side] = GENERATE (std::pair (1.0, 1.0), std::pair (0.0, 1.0), std::pair (0.7, 0.2)); const auto l = noise (-25, 30000, 1), r = noise (-32, 30000, 2);
     Sound mid (l.size()), difference (l.size()), reverse (l.size()); for (size_t i = 0; i < l.size(); ++i) { mid[i] = 0.5f * (l[i] + r[i]); difference[i] = 0.5f * (r[i] - l[i]); reverse[i] = -difference[i]; }
-    auto a = l, b = r; auto e = make ({ .mode = mode, .channels = Engine::Channels::midSide, .amount = amount, .side = side }), m = make ({ .mode = mode, .amount = amount }), d = make ({ .mode = mode, .amount = side });
-    auto n = make ({ .mode = mode, .amount = side }); run (e, a, &b); run (m, mid); run (d, difference); run (n, reverse);
+    auto a = l, b = r; auto e = make ({ .mode = mode, .channels = Engine::Channels::midSide, .amount = amount, .side = side }), m = make ({ .mode = mode, .amount = amount }), d = make ({ .mode = mode, .channels = Engine::Channels::dualMono, .amount = side });
+    auto n = make ({ .mode = mode, .channels = Engine::Channels::dualMono, .amount = side }); Sound silent (l.size()), silent2 (l.size()); run (e, a, &b); run (m, mid); run (d, silent, &difference); run (n, silent2, &reverse);
     float worst = 0; for (size_t i = 0; i < l.size(); ++i) worst = std::max ({ worst, std::abs (a[i] - mid[i] + difference[i]), std::abs (b[i] - mid[i] - difference[i]) });
     CAPTURE (int (mode), amount, side); CHECK (worst < 1e-5f);
 
@@ -345,8 +357,8 @@ TEST_CASE ("In Mid/Side the curve is the middle's, and there is one for the side
 {
     const Engine::Controls c { .channels = Engine::Channels::midSide, .amount = 1, .side = 0.3 }; auto e = make (c);
     auto l = sine (12000, -30, 1), r = l; for (auto& v : r) v *= 0.2f; run (e, l, &r); // middle -34.4 dBFS, sides -38
-    const auto middle = make ({}), sides = make ({ .amount = 0.3 }); auto m = middle, d = sides; auto a = sine (12000, -30 + 20 * std::log10 (0.6), 1), b = sine (12000, -30 + 20 * std::log10 (0.4), 1); run (m, a); run (d, b);
-    CHECK_THAT (e.lift (c, 12000, 0), WithinAbs (m.lift ({}, 12000), 0.02)); CHECK_THAT (e.lift (c, 12000, 1), WithinAbs (d.lift ({ .amount = 0.3 }, 12000), 0.02));
+    const auto middle = make ({}), sides = make ({ .channels = Engine::Channels::dualMono, .amount = 0.3 }); auto m = middle, d = sides; auto a = sine (12000, -30 + 20 * std::log10 (0.6), 1), b = sine (12000, -30 + 20 * std::log10 (0.4), 1); Sound silent (b.size()); run (m, a); run (d, silent, &b);
+    CHECK_THAT (e.lift (c, 12000, 0), WithinAbs (m.lift ({}, 12000), 0.02)); CHECK_THAT (e.lift (c, 12000, 1), WithinAbs (d.lift ({ .amount = 0.3 }, 12000, 1), 0.02));
 }
 
 TEST_CASE ("The curve for quiet sounds is the most a tone can get")

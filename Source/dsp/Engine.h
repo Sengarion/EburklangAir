@@ -35,7 +35,7 @@ public:
     void prepare (double fs)
     {
         factor = Oversampler::factorFor (fs);
-        for (int m = 0; m < 2; ++m) for (auto& e : encoders[m]) e.prepare (fs * factor, models[m]);
+        for (int m = 0; m < 2; ++m) for (int c = 0; c < 2; ++c) encoders[m][c].prepare (fs * factor, c == 0 ? models[m] : seconds[m]);
         for (auto& o : over) o.prepare (factor, most);
         for (auto& d : dry) d.assign (size_t (latency() + most), 0);
         match.prepare (fs);
@@ -65,7 +65,7 @@ public:
         amounts[0].go (c.amount, ramp);
         amounts[1].go (ms ? c.side : c.amount, ramp);
         turn.go (ms ? 1 : 0, ramp);
-        tie.go (c.channels == Channels::dualMono || ms ? 0 : 1, ramp);
+        tie.go (c.channels == Channels::stereo ? 1 : 0, ramp); // in mono only the first is heard, and the second must not touch it
         sum.go (c.channels == Channels::mono ? 1 : 0, ramp);
         drive.go (c.calibration, ramp);
         output.go (c.output, ramp);
@@ -81,7 +81,7 @@ public:
     // the right one, or the sides in midSide. quietLift(): what very quiet sounds get. Without Output, Auto Gain and Bypass.
     struct View { int model = 0; std::array<Encoder::Gains, 2> gains {}; }; // the gain that each band of each channel has
     View view() const noexcept { return { model, { encoders[model][0].gains(), encoders[model][1].gains() } }; }
-    static View quiet (int model) noexcept { const auto g = Encoder::quiet (models[model]); return { model, { g, g } }; }
+    static View quiet (int model) noexcept { return { model, { Encoder::quiet (models[model]), Encoder::quiet (seconds[model]) } }; }
     static double lift (const Controls& c, const View& v, double hz, int channel = 0) noexcept
     {
         const auto b = bands (c.mode); const double a = channel == 1 && c.channels == Channels::midSide ? c.side : c.amount;
@@ -263,7 +263,10 @@ private:
         }
     }
 
-    static constexpr Params models[2] { fitted362, fitted363 };
+    // As in the hardware, the second channel is a little different: in the strength of its bands and in how fast they come back. It is the right one, or the
+    // sides in midSide. Mono and a single channel only use the first. What both share stays equal: the main path, and where
+    // the gates start, because Stereo links them (tools/fit/parameters.py, SECOND).
+    static constexpr Params models[2] { fitted362, fitted363 }, seconds[2] { second362, second363 };
     Encoder encoders[2][2]; // model, channel
     Oversampler over[2];
     std::vector<float> dry[2];

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Writes Source/dsp/FittedConstants.h from tools/fit/params."""
 import pathlib
-from parameters import FIELDS, UNITS, load
+from parameters import FIELDS, UNITS, load, load_second
 HEADER = pathlib.Path(__file__).resolve().parents[2] / "Source/dsp/FittedConstants.h"
 TOP = """// SPDX-FileCopyrightText: 2026 Holtackers
 // SPDX-License-Identifier: AGPL-3.0-only
@@ -14,16 +14,16 @@ namespace eburklangair::air
 {
 """
 
-def header(fitted):
-    """The whole file. fitted: the checked parameters of each unit."""
+def header(fitted, second):
+    """The whole file. fitted, second: the checked parameters of each unit, for the first and the second channel."""
     out = TOP
-    for unit in UNITS:
+    for name, numbers_of in [(f"fitted{u}", fitted[u]) for u in UNITS] + [(f"second{u}", second[u]) for u in UNITS]:
         fields = []
         for _, names, _, _ in FIELDS:
-            numbers = [f"{fitted[unit][n]:.8g}" for n in names]
+            numbers = [f"{numbers_of[n]:.8g}" for n in names]
             fields.append(numbers[0] if len(names) == 1 else f"{{ {', '.join(numbers)} }}")
-        out += f"inline constexpr Params fitted{unit} {{\n    {', '.join(fields[:4])},\n    {', '.join(fields[4:])}\n}};\n"
+        out += f"inline constexpr Params {name} {{\n    {', '.join(fields[:4])},\n    {', '.join(fields[4:])}\n}};\n"
     return out + "}\n"
 
 if __name__ == "__main__":
-    HEADER.write_text(header({u: load(u) for u in UNITS}), newline="\n")
+    HEADER.write_text(header({u: load(u) for u in UNITS}, {u: load_second(u) for u in UNITS}), newline="\n")
