@@ -82,6 +82,8 @@ On channel 1's recordings the second channel's numbers are clearly worse in both
 
 ## Result, 2027-01-01: confirmed for the 362, missed by the 363
 
+This is about 0.0.9. The 363's second channel of 0.1.0 is another one and was confirmed by the [seventh test](SEVENTH_TEST.md).
+
 Channel 2's recordings, error in dB RMS with the first and with the second channel's numbers. In brackets the mean difference and its 95% interval.
 
 | | 362, 12 recordings | | 363, 4 recordings | |

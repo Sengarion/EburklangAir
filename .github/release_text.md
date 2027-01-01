@@ -1,6 +1,6 @@
 **New: a better second channel in Modern.** A test on hardware recordings that had never been opened confirmed the second channel of Vintage, but not Modern's: after sudden drops in level it was 0.07 dB further off than the first channel's values. The cause was one setting shared by all four bands; now each band has its own. In Stereo that changes Modern by about 0.01 dB. Vintage, mono tracks and Mono mode sound exactly as in 0.0.9. Controls, settings and saved projects stay the same.
 
-**Checked:** on two hardware recordings that weren't used to fit it, Modern's second channel is now closer than before (error after drops 0.29 dB instead of 0.37 dB). They helped to choose this version, so that is no independent test, and there was none for this version.
+**Checked:** in a new test on hardware recordings that had never been opened, with method and limits published beforehand, all limits were met. After sudden drops in level Modern's second channel is now 0.28 dB off instead of 0.37 dB, and better in all 14 recordings of the hardware's second channel. Above 5 kHz it is as close as before. [Method and result](https://github.com/Sengarion/EburklangAir/blob/main/docs/SEVENTH_TEST.md).
 - Still off in both models: the highs come out 0.3 to 0.7 dB too loud for a moment after some drops in level.
 
 Eburklang Air is a free, open-source high-frequency enhancer (VST3 and CLAP), modelled on a classic four-band noise reduction encoder that engineers used without its decoder to add air to vocals.

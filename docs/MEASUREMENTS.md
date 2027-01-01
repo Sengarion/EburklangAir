@@ -402,7 +402,7 @@ Both versions on the same noise with jumps, at 44.1, 48, 96 and 192 kHz, in both
 | Recovery after sine bursts, 1000 ms (not used) | 0.34 | 0.16 | 0.19 |
 | Attack / steady / level in noise, validation | 0.34 / 0.08 / 0.11 | 0.31 / 0.07 / 0.11 | 0.29 / 0.07 / 0.10 |
 
-Not tested on unopened recordings. The sixth test's result belongs to 0.0.9.
+The [seventh test](SEVENTH_TEST.md#result-2027-01-01-confirmed) confirmed it on 14 unopened recordings of channel 2: recovery 0.28 dB, against 0.37 dB in 0.0.9 and 0.30 dB with the first channel's numbers, better in all 14. The sixth test's result belongs to 0.0.9.
 
 - **Against 0.0.9** (`VersionTests.cpp`, every build): Vintage is identical bit for bit in every mode, and so are Modern's first channel in Dual Mono, one channel and Mono. In Stereo Modern's outputs change by up to 0.01 dB in level, error -50 dB or less.
 - **Against 0.0.8** the table above still holds, with one exception: with sound only on the left, Modern's left output differs by rounding (-125 to -150 dB), because the silent encoder rests a trace higher.
