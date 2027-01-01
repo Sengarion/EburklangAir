@@ -4,7 +4,7 @@
 import json
 from waveform import *
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
-Q = {u: np.array(list(json.loads((ROOT / f"tools/fit/params/{u}.json").read_text()).values())) for u in ("362", "363")}
+Q = {u: np.array(values(u)) for u in ("362", "363")}
 rows = probes()
 print(f"Converter response applied to the converters' own recording leaves {LEFT:.1f} dB")
 print("Waveform error, dB relative to the hardware: whole band | without a fitted gain | unprocessed input")

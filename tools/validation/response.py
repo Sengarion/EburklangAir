@@ -4,7 +4,7 @@
 import json, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "fit"))
 from fit import *
-Q = {u: np.array([json.loads((ROOT / f"tools/fit/params/{u}.json").read_text())[n] for n in NAMES]) for u in ("362", "363")}
+Q = {u: np.array(values(u)) for u in ("362", "363")}
 r = next(r for r in probes() if r["probe_type"] == "mls_ramp"); x, conv = read(r["audio_in_path"]), read(r["DA_AD_path"])
 N = 8192; f = np.fft.rfftfreq(N, 1 / FS); w = np.hanning(N); centres = [38, 50, 70, 100, 140, 200, 500, 1200, 3000, 6500, 9000, 12000, 15000, 17500, 19500]
 def transfer(y, a, b):

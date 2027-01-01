@@ -56,4 +56,11 @@ Half of all level values are within 0.06 dB, 95% within 0.26 dB.
   ([Measurements](MEASUREMENTS.md)).
 - The dataset's test split holds 300 more noise recordings that were never downloaded. A changed model can be checked on some of those.
 
-All numbers: [final_test.json](final_test.json). The commit named there is in the working repository.
+All numbers: [final_test.json](final_test.json).
+
+**Where to find what was tested.** The commit named there, 07ff096 (`07ff096d8dfd10f9a200b9725ef9d274edac5187`), is in the working repository, which isn't public. The same files are public in
+`c21f1be0b828da8c1bb303268073497be5955573`: model, fitting, measuring, dataset and test scripts and both parameter files are identical, compared by Git's checksums on 2026-12-31. Model and
+parameters are also those of `ea7d0904aff1ffa806a3345d2a48b944b5e37c93`, before the test script was added.
+Full SHA-256 of the parameters: 362 `187af81ba4eed1ecb3809cb4c3217edcf7e81071d2f3e5e63782066de2a1de03`, 363 `a18aa5f77174a337cb2dab78faf116077457541f0acc8b7dbb149174a66e9bf6`.
+
+The present model has changed since. A [second test](SECOND_TEST.md) on other recordings is prepared.

@@ -202,6 +202,19 @@ The lowest value is -0.1 dB. Not compared with hardware or judged by ear either.
 | Air, Dual Mono | 4.2 | 7.3 | 11.2 |
 | Any, Stereo | 6.0 | 12.0 | 20.0 |
 
+## Changes of the controls, before and after 0.0.5
+
+| | 0.0.4 | 0.0.5 |
+|---|---|---|
+| Dual Mono to Mono, blocks of 32 against 256 samples, peak difference | -38.7 dBFS | none |
+| Vintage to Modern and back before the first change is done, same | -88.9 dBFS | none |
+| CLAP, Output changed at sample 385 of a block of 512 | heard at sample 0 | heard at sample 385 |
+| CLAP, one core of an M5 Max at 48 kHz, no automation | 1.02% | 1.02% |
+| a change every 16 samples | 1.07% | 1.05% |
+| a change at every sample | 1.3% | 2.6% |
+
+With blocks of one sample 0.0.4 and 0.0.5 give the same output, bit for bit, in 40 runs with random settings and changes: the sound of the model and of settled controls is unchanged.
+
 ## In REAPER
 
 REAPER 7.86 on macOS, VST3 and CLAP, 2026-12-31. Renders of noise with level jumps, compared with the engine run outside the host.

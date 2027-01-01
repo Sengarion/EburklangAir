@@ -7,7 +7,7 @@ distortion.py bursts         : the same for 4 ms bursts and two tones"""
 import concurrent.futures as cf, json, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "fit"))
 from fit import *
-Q = {u: np.array([json.loads((ROOT / f"tools/fit/params/{u}.json").read_text())[n] for n in NAMES]) for u in ("362", "363")}
+Q = {u: np.array(values(u)) for u in ("362", "363")}
 GRID = [-50, -42, -36, -30, -26, -22, -18, -14]; W = 22050
 
 def ramps(): return [r for r in probes() if r["probe_type"] == "sine_ramp" and r["frequency"] < 6000]

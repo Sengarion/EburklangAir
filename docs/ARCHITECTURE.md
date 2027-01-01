@@ -8,9 +8,10 @@ Source/dsp/AutoGain.h         loudness weighting and automatic gain
 Source/dsp/Engine.h           all the plugin does to the sound, without a plugin framework
 Source/plugin/                VST3 and CLAP shell: Processor (parameters, saved state) and Editor (the panel)
 Tests/dsp/, Tests/plugin/     Catch2 tests; the first without JUCE
+Tests/clap/                   a small CLAP host around the finished plugin
 tools/dataset/                download script and checksums
 tools/measurement/            calibration, settled gain, attack and recovery
-tools/fit/                    fitting; runs the C++ model through capi.cpp
+tools/fit/                    fitting; runs the C++ model through capi.cpp. parameters.py: names, order and ranges of the fitted numbers
 tools/release/                packing and validating, used by .github/workflows/build.yml
 tools/validation/             scores, figures, distortion and aliasing
 tools/bench/                  speed
@@ -72,11 +73,14 @@ With input x after the coupling high-pass and the input roll-off, band signals b
 - **Input** that isn't a number becomes silence, and is limited to 60 dB over full scale. Processing never allocates memory; a test counts.
 - **After a restart** the controls jump to the settings that arrive before the first sound. Hosts clear the plugin when playback or a render starts and send the
   settings along with the first block; gliding to them would start every render with the old ones.
-- **Steps in automation** land on the exact sample in CLAP. JUCE's VST3 layer applies them once per block, so up to one block early (10 ms at 512 samples).
+- **The block size doesn't matter:** everything that starts or ends does so at its own sample. Tests compare blocks of 1 to 2048 samples bit for bit, for every change of channel mode, interrupted
+  changes, changes of model and auto gain. Until 0.0.4 the last step of a change to Mono began at the edge of a block (up to -39 dBFS of difference), as did a change of model that had to wait and the end of auto gain.
+- **Steps in automation** land on the exact sample in CLAP; a test with a CLAP host of its own checks it on the finished plugin. Until 0.0.4 only steps at multiples of 16 samples did, others could come up to a
+  block early. JUCE's VST3 layer applies them once per block, so up to one block early (10 ms at 512 samples).
 - **With the host's sound device closed**, a change made from the host reaches the plugin only with the next audio. Saving before that keeps the old value. This comes
   from the VST3 and CLAP layers.
-- The CLAP wrapper tells the host that loading succeeded even when the data was damaged. The settings then stay as they were. clap-validator
-  warns about this.
+- **Damaged or foreign states** are refused as a whole and the settings stay as they were. In CLAP the host is told; the wrapper alone would report success, so the build changes that one place in a
+  copy of it (`cmake/EburklangClapState.cmake`).
 
 ## Sample rate
 

@@ -1,10 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Holtackers
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Draws the figures of the wiki from the plugin's own engine (wiki_figures.cpp): .venv/bin/python tools/validation/wiki_figures.py"""
-import pathlib, subprocess, tempfile
+"""wiki_figures.py [FOLDER] : draws the figures of the wiki from the plugin's own engine (wiki_figures.cpp), about 5 s.
+FOLDER is where they go, for example the images folder of a clone of the wiki; without it docs/wiki/images, where the guide's master pages are kept."""
+import pathlib, subprocess, sys, tempfile
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-HERE = pathlib.Path(__file__).resolve().parent; OUT = HERE.parents[1] / "docs/wiki/images"; OUT.mkdir(parents=True, exist_ok=True)
+HERE = pathlib.Path(__file__).resolve().parent; OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parents[1] / "docs/wiki/images"; OUT.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as t:
     subprocess.run(["clang++", "-std=c++20", "-O2", str(HERE / "wiki_figures.cpp"), "-o", t + "/figures"], check=True)
     rows = [l.split() for l in subprocess.run([t + "/figures"], check=True, capture_output=True, text=True).stdout.splitlines()]

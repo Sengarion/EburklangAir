@@ -10,12 +10,12 @@ if split == "test":
     if subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip(): sys.exit("Commit first: the model and the method have to be fixed.")
 from waveform import *
 rows = {}; print(f"{split} split\n unit file   level dB: own | other model | none   by range {EDGES.tolist()} Hz   phase deg   waveform dB: own | none")
-Q = {u: np.array([json.loads((ROOT / f"tools/fit/params/{u}.json").read_text())[n] for n in NAMES]) for u in ("362", "363")}
+Q = {u: np.array(values(u)) for u in ("362", "363")}
 pool = {u: {k: [] for k in ("own", "other", "none", "phase")} for u in Q}; summary = {}
 for u in Q:
     for pin, pout in split_files(split, u):
         n, p = Noise(pin, pout, 27), Phase(pin, pout, 27); y = run(Q[u], n.x, 4)
-        e = {"own": n.error(y), "other": n.error(run(Q["363" if u == "362" else "362"], n.x, 4)), "none": n.error(n.x), "phase": p.error(y) * 6.6}
+        e = {"own": n.error(y), "other": n.error(run(Q["363" if u == "362" else "362"], n.x, 4)), "none": n.error(n.x), "phase": p.parts(y)[1] * 6.6}
         full = np.full(len(n.ok), np.nan); full[n.ok] = e["own"]; k = n.low; parts = [full[:k]] + [full[k:].reshape(-1, len(EDGES) - 2)[:, i] for i in range(len(EDGES) - 2)]
         x, h = read(pin), read(pout); w = waveform_error(after(run(Q[u], heard(x), 4)), h); w0 = waveform_error(converters(x), h)
         for name in e: pool[u][name].append(e[name])

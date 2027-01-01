@@ -4,7 +4,7 @@
 import json, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "fit"))
 from fit import *
-unit = sys.argv[1]; q = np.array(list(json.loads((ROOT / f"tools/fit/params/{unit}.json").read_text()).values()))
+unit = sys.argv[1]; q = np.array(values(unit))
 rms = lambda e: float(np.sqrt(np.mean(np.concatenate(e) ** 2)))
 rows = probes(); res = {}
 def sines(kind, ms, ch, secs): return [Sine(r, ch, secs) for r in rows if r["probe_type"] == kind and (ms is None or r["feature_length_ms"] == ms)]

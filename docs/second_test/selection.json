@@ -1,0 +1,109 @@
+{
+ "seed": "Eburklang Air, second test",
+ "unopened_before": {
+  "362": 151,
+  "363": 149
+ },
+ "recordings": {
+  "362": [
+   {
+    "input": "Inputs/TrainingProbes/training_probe_00340_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_00340_362_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_00554_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_00554_362_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_00816_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_00816_362_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_00906_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_00906_362_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_00909_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_00909_362_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_01110_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_01110_362_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_01356_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_01356_362_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_01367_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_01367_362_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_01727_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_01727_362_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_01842_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_01842_362_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_02261_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_02261_362_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_02395_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_02395_362_encode.wav"
+   }
+  ],
+  "363": [
+   {
+    "input": "Inputs/TrainingProbes/training_probe_00076_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_00076_363_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_00382_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_00382_363_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_00541_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_00541_363_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_00656_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_00656_363_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_01402_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_01402_363_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_01635_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_01635_363_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_02070_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_02070_363_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_02217_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_02217_363_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_02309_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_02309_363_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_02482_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_02482_363_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_02658_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_02658_363_encode.wav"
+   },
+   {
+    "input": "Inputs/TrainingProbes/training_probe_02685_input.wav",
+    "output": "Outputs/Encoded/TrainingProbes/training_probe_02685_363_encode.wav"
+   }
+  ]
+ }
+}
