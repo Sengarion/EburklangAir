@@ -187,7 +187,7 @@ if __name__ == "__main__":
         + [Phase(a, b, 12) for a, b in split_files("train", unit)[:4]]
         + [LowSteady(r, ch) for r in rows if r["probe_type"] == "mls_ramp"] + [LowBurst(r, ch) for r in rows if r["probe_type"] == "sine_burst" and r["frequency"] == 40 and r["feature_length_ms"] == 100])
     pool = cf.ThreadPoolExecutor(7)
-    fitted = np.array([n not in FIXED and (n != "roll" or unit != "362") for n in NAMES])     # the 362's is the schematic's: C403 with 6.45k
+    fitted = np.array([n not in FIXED and n != {"362": "roll", "363": "idle"}[unit] for n in NAMES])     # the 362's roll is the schematic's: C403 with 6.45k. The 363 shows no limit, and its circuit is unknown.
     first = np.array(values(unit))
     def full(z):
         change = np.zeros(len(first)); change[fitted] = z; return np.clip(np.where(VOLTS, first + change, first * np.exp(change)), LOW, HIGH)

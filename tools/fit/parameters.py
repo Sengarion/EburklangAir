@@ -14,7 +14,7 @@ FIELDS = (("mainGain", ("main",), 0.5, 1.5),
           ("feed", ("feed",), 0.1, 10), ("up", ("up",), 0.05, 3), ("down", ("down",), 0.05, 3), ("upOhms", ("upOhms",), 1, 1e5),
           ("hold1", ("hold1",), 0.1, 10), ("below", ("below",), 0, 5), ("top", ("top",), 10e3, 1e6),
           ("hears", ("hears",), 0, 1), ("roll", ("roll",), 10e3, 1e6), ("coupling", ("coupling",), 0.1, 100), ("couplingQ", ("couplingQ",), 0.2, 5),
-          ("added", ("added",), 0.1, 100))
+          ("added", ("added",), 0.1, 100), ("idle", ("idle",), 0.01, 1000))
 NAMES = [n for _, names, _, _ in FIELDS for n in names]
 RANGES = {n: (low, high) for _, names, low, high in FIELDS for n in names}
 

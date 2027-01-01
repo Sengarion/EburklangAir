@@ -38,7 +38,7 @@ With input x after the coupling high-pass and the input roll-off, band signals b
   test checks it.
 - Diodes are exponential. A diode in series with a resistor needs Lambert's W function; the model uses a fraction that is within 0.6% of it, without calls to `exp` or `log`.
 - Fitted per unit to levels and phase: M, wₙ, sₙ, v₀ₙ, k and the softness of the FETs' start, clip level, the scale of R436 + R437, voltages of both diode paths of the second smoother and the resistance of one, the rest
-  the first smoother falls to, the discharge of band 1, input roll-off, e, and both coupling high-passes. That is 27 numbers, plus C403's roll-off for the 363.
+  the first smoother falls to, the discharge of band 1, input roll-off, e, and both coupling high-passes. That is 27 numbers, plus C403's roll-off for the 363 and Q409's idle voltage for the 362.
 - Set separately: the FETs' signal term, from the third harmonic.
 - The band filters and the capacitors aren't fitted.
 - Both smoothers and the gates act one sample after another (6 us each), so that the processor can work on several samples at once.

@@ -31,6 +31,7 @@ struct Params
     double roll = 50e3;                                    // first-order roll-off of the amplifiers of bands 2 to 4 (C403), Hz
     double coupling = 7, couplingQ = 0.75;                 // low end of the transformers and coupling capacitors, Hz
     double added = 9;                                      // coupling of the band signals only, after the compressors, Hz
+    double idle = 1;                                       // at rest, how far Q409's emitter is above the voltage R438 and R439 pull it to, volts; large: no limit
 };
 
 struct Svf // trapezoidal state-variable filter
@@ -75,11 +76,11 @@ public:
             tap[b] = float (1 - ra / (r435 + 2 * ra));
             fall1[b] = part (dt / (r435 + 2 * ra) / c410); rise1[b] = part (dt / (p.feed * ra) / c410);
             slow2[b] = part (dt / r440 / c406[b]); up2[b] = float (upSlope) * part (dt / p.upOhms / c406[b]);
-            downStart[b] = float (p.down / slope - std::log (testAmps * dt / (c406[b] * slope)));
+            perC406[b] = float (dt / c406[b]);
         }
         rollG = float (onePole (p.roll)); sumG = onePole (fSum);
         perSoft = float (1 / p.soft); fet = float (p.fet * p.soft / 13300); swing = float (p.swing * p.fet / 13300);
-        below = float (p.below); upStart = float (std::log (testAmps * p.upOhms / upSlope) - p.up / upSlope);
+        below = float (p.below); idle = float (p.idle); down = float (p.down); downStart = float (p.down / slope + std::log (mostAmps / testAmps)); upStart = float (std::log (testAmps * p.upOhms / upSlope) - p.up / upSlope);
         rest = quiet (p); settle(); reset();
     }
     void reset() noexcept
@@ -157,6 +158,15 @@ private:
         const Vec more = half - float (bypass), push = half + (more > 0.0f ? more : all (0)), e = v1 * tap + push;
         v1 += rise1 * push - fall1 * (v1 + below); return e;
     }
+    // The current out of C406 while it discharges, amperes. s: how far it is above Q409's emitter, volts. diode: what D408 would let through then.
+    // It flows into R438 and R439, which draw little, and Q409 only gives up what it delivers itself: with i of its current i0 taken over, its emitter
+    // rises by 26 mV * ln (i0 / (i0 - i)). That is half of D408's slope, so i^2 = diode^2 (1 - i / i0). Up to 0.0.7 there was no such limit.
+    Vec release (Vec s, Vec diode) const noexcept
+    {
+        const Vec held = v2 - down, at = emitter > held ? emitter : held, r440 = (s < down ? s : all (down)) * float (1 / 47e3);
+        const Vec left = (at + idle) * float (1 / sinkOhms) - r440, i0 = left > 1e-7f ? left : all (1e-7f);
+        return r440 + 2.0f * i0 * diode / (diode + root (diode * diode + 4.0f * i0 * i0));
+    }
     void settle() noexcept // finds where the first smoother rests: a balance of the diodes' leakage and R435
     {
         const Vec r = rise1, f = fall1; rise1 = all (0.02f); fall1 = 0.02f * f / r; v1 = all (0);
@@ -191,7 +201,7 @@ private:
         // gradually. Up to 0.0.6 they were switches with a fixed drop, which turned the bands down too fast after a jump to a medium level.
         const Vec drive = sense * heard, rect = drive < 0.0f ? (drive > -float (swing1) ? -drive : all (float (swing1))) : (drive < float (swing2) ? drive : all (float (swing2)));
         const Vec d = emitter - v2, l = plus (d > 0.0f ? d * float (1 / upSlope) + upStart : d * float (-1 / slope) - downStart);
-        emitter = first (rect); v2 += slow2 * d + (d > 0.0f ? up2 * series (l) : float (-slope) * l);
+        v2 += d > 0.0f ? slow2 * d + up2 * series (l) : -perC406 * release (-d, float (mostAmps) * l); emitter = first (rect);
         return y;
     }
 
@@ -199,11 +209,12 @@ private:
                             fSum = 44.4e3; // C530, 1500 pF, across the four summing resistors and R537
     // The control circuit's diodes, volts. slope: per factor e of current, for a 1N914. upSlope: the same for D406, D407 (germanium) and Q409 in series.
     // bypass: D404 + D405. swing1, swing2: as far as Q408 can drive the rectifier, one half of the wave and the other.
-    static constexpr double slope = 0.049, upSlope = 0.1, bypass = 1.25, swing1 = 5.6, swing2 = 3.4, testAmps = 1e-4;
+    static constexpr double slope = 0.049, upSlope = 0.1, bypass = 1.25, swing1 = 5.6, swing2 = 3.4, testAmps = 1e-4,
+                            mostAmps = 1e-3, sinkOhms = 35.8e3; // where D408's curve turns into a straight line; R438 (47k) and R439 (150k) in parallel
     static constexpr float leak = -1.58923520511658f; // ln (0.01 V / slope): D402's and D403's current at rest, 0.5 uA, through R436 + R437
     Svf coupling, low, high3, high4;
     double mainGain = 1, topG = 1, topS = 0, addedG = 0, addedS = 0, sumG = 1, sumS = 0; Gains rest {};
-    Vec v1 {}, v2 {}, gate {}, cell {}, rolled {}, last {}, ratio {}, seen {}, weight {}, sense {}, start {}, unclip {}, hears {}, tap {}, fall1 {}, rise1 {}, slow2 {}, up2 {}, downStart {}, quiet1 {}, emitter {};
-    float rollG = 0, below = 0, fet = 0, perSoft = 1, swing = 0, upStart = 0;
+    Vec v1 {}, v2 {}, gate {}, cell {}, rolled {}, last {}, ratio {}, seen {}, weight {}, sense {}, start {}, unclip {}, hears {}, tap {}, fall1 {}, rise1 {}, slow2 {}, up2 {}, perC406 {}, quiet1 {}, emitter {};
+    float rollG = 0, below = 0, fet = 0, perSoft = 1, swing = 0, upStart = 0, idle = 1, down = 1, downStart = 0;
 };
 }

@@ -5,6 +5,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <complex>
 #include <random>
 
 using namespace eburklangair::air;
@@ -71,6 +72,19 @@ TEST_CASE ("The gain is held down just after a burst, as in the recordings", "[h
         if (i >= mid - half) { in += x * x; out += y * y; }
     }
     CAPTURE (r.hz, r.ms); CHECK_THAT (10 * std::log10 (out / in), WithinAbs (r.gain, 0.2));
+}
+
+TEST_CASE ("The low bands come back as slowly as in the recordings", "[hardware]")
+{
+    // 362, channel 1, 500 Hz, 100 ms at -12 dBFS between -42 dBFS, 4 ms window. Q409 limits how fast C406 discharges. Without that, up to 0.0.7, the gain was 0.5 dB
+    // too high 60 ms after the burst. The same numbers made it up to 0.7 dB too low after falls in noise, where the capacitor is charged less.
+    const double fs = 176400, turn = 2 * 3.141592653589793 * 500 / fs; Encoder e; e.prepare (fs, fitted362); std::complex<double> in, out; const int on = int (0.5 * fs), off = int (0.6 * fs), mid = off + int (0.060 * fs), half = int (0.002 * fs);
+    for (int i = 0; i < mid + half; ++i)
+    {
+        const double x = std::pow (10.0, (i >= on && i < off ? -12 : -42) / 20.0) * std::sin (turn * i), y = e.process (x, all);
+        if (i >= mid - half) { const auto w = std::polar (1 + std::cos (3.141592653589793 * (i - mid) / half), -turn * i); in += w * x; out += w * y; } // the 500 Hz alone
+    }
+    CHECK_THAT (20 * std::log10 (std::abs (out) / std::abs (in)), WithinAbs (1.31, 0.35));
 }
 
 TEST_CASE ("After a jump to a medium level the gain comes down as slowly as in the recordings", "[hardware]")

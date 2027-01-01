@@ -73,10 +73,10 @@ they are R325 and R326, R225 and R226, R125 and R126. So while a band is turned 
 | Share of the input, in the units of the added signal | Band 1 | Band 2 | Band 3 | Band 4 |
 |---|---|---|---|---|
 | from the part values (C) | 0.144 | 0.140 | 0.179 | 0.166 |
-| 362 (F, one number for all bands) | 0.117 | 0.114 | 0.144 | 0.136 |
+| 362 (F, one number for all bands) | 0.119 | 0.116 | 0.148 | 0.137 |
 | 363 (F, the same) | 0.108 | 0.105 | 0.134 | 0.125 |
 
-The fit didn't know the calculated values. Both units come out 18 and 25% lower. Without this path the model made loud highs up to 0.3 dB too loud, which had looked like a
+The fit didn't know the calculated values. Both units come out 17 and 25% lower. Without this path the model made loud highs up to 0.3 dB too loud, which had looked like a
 [dip in the main path](MEASUREMENTS.md#loud-highs-what-looked-like-a-dip).
 
 ## The diodes conduct gradually (built in on 2027-01-01)
@@ -92,23 +92,39 @@ down too fast, 1 to 1.5 dB too far in the first 4 ms ([Measurements](MEASUREMENT
 | D406 + D407 and Q409, charge the second smoother | exponential, 0.1 V per factor e, with a resistance | slope (A), voltage and resistance (F) |
 | D408, discharges it | exponential, 0.049 V per factor e | slope (A), voltage (F) |
 
-With them R435, R436, R437 and R440 have the schematic's values in both units, and four fitted numbers fewer are needed. In the 362 the resistors R436 + R437 act 0.87 times as large as drawn; before it was 0.7.
+With them R435, R436, R437 and R440 have the schematic's values in both units, and four fitted numbers fewer are needed.
+
+## The transistor that limits the discharge (built in on 2027-01-01, not released yet)
+
+The second smoother's capacitor C406 discharges through D408 into the emitter of Q409. That transistor can only deliver current, not take any. What C406 gives off has to flow into R438 (47k to
+ground) and R439 (150k to 9.1 V) (S), and Q409 delivers that much less. Together the two resistors pull to 2.17 V through 35.8k (C). Q409 idles at a few ten uA, and C406 would need about 30 uA to fall by 1 V in 30 ms, so the limit matters.
+
+With a current i taken over from Q409's i0, its emitter rises by 26 mV * ln (i0 / (i0 - i)) (C, the transistor's law). That gives the current in closed form, since 26 mV is about half of D408's 49 mV.
+
+| | Value | From |
+|---|---|---|
+| R438 and R439 together | 35.8k | C, from S |
+| Q409's emitter at rest, above the 2.17 V | 1.05 V (362) | F; the parts give 0.4 to 0.8 V, depending on how the bias is read |
+
+How it was found: with D408's slope left free, the 363 kept a normal diode's (0.043 V against 0.049 V), but the 362 wanted 0.13 to 0.17 V. So in the 362 something else holds the discharge back. Q409 explains it
+better than the free slope did (error of the whole fit 1.32 against 1.43; 1.90 without either). The 363 pushes the limit out of reach and gains nothing, so it goes without. Its circuit is unknown there.
+
+An earlier trial, before the diodes conducted gradually, cut the current off hard and found no gain.
 
 ## In the model but simplified
 
 - Filters, resistors and capacitors have the schematic's values (S), except as listed here.
 - C403's roll-off is 74.7 kHz in the 362 (C) and 167 kHz in the 363 (F), C530's 44.4 kHz in both (C).
-- The input filter is a first-order roll-off at 743 kHz (362, so none) or 96 kHz (363) (F): nearly flat, as the schematic's is. Its delay is left out, since it affects everything equally.
-- Transformers and coupling capacitors are one second-order high-pass for the whole signal, 7.6 Hz, Q 0.77 (362) and 13.1 Hz, Q 0.81 (363), and a first-order one for
-  what the bands add, 7.3 Hz (362) and 5.4 Hz (363) (F, from phase and 40 Hz bursts).
+- The input filter is a first-order roll-off at 1 MHz (362, so none) or 96 kHz (363) (F): nearly flat, as the schematic's is. Its delay is left out, since it affects everything equally.
+- Transformers and coupling capacitors are one second-order high-pass for the whole signal, 7.6 Hz, Q 0.78 (362) and 13.1 Hz, Q 0.81 (363), and a first-order one for
+  what the bands add, 7.1 Hz (362) and 5.4 Hz (363) (F, from phase and 40 Hz bursts).
 - The signal across the second FET of a gain cell makes it conduct a little more; the first one conducts a little less (F, from the third harmonic).
-- While falling, the first smoother aims 0.64 V (362) or 1.34 V (363) below rest (F). The parts give about 0.27 V (C), so this isn't explained, least of all in the 363.
-- R436 + R437 act 0.87 times (362) or 0.48 times (363) as large while charging (F). The 362 is close to its drawing. The 363 isn't, and its own values are unknown.
+- While falling, the first smoother aims 0.87 V (362) or 1.34 V (363) below rest (F). The parts give about 0.27 V (C), so this isn't explained, least of all in the 363.
+- R436 + R437 act 0.64 times (362, 0.87 up to 0.0.7) or 0.48 times (363) as large while charging (F). Neither is explained; the 363's own values are unknown.
 - The FETs have one fitted steepness and an exponential start, and a starting voltage per band, as the cards were trimmed (F).
 - The clipper is a smooth curve (A) at a fitted level (F).
 - The 363's own part values are unknown. It uses the 362's.
-- Band 1's first smoother discharges as if its resistor were 1.08 (362) or 0.87 (363) of the 560k read from the scan (F).
-- Left out because it made no difference to the fit: Q409 can't pull its output down.
-- Tried without gain: a dead zone in the rectifier, a limit to what Q409 can deliver (R438, R439), softer curves for the clipper, a rectifier ahead of the roll-off, the clipper ahead of the roll-off, clip levels of their
+- Band 1's first smoother discharges as if its resistor were 1.06 (362) or 0.87 (363) of the 560k read from the scan (F).
+- Tried without gain: a dead zone in the rectifier, softer curves for the clipper, a rectifier ahead of the roll-off, the clipper ahead of the roll-off, clip levels of their
   own for bands 3 and 4, a limiter on the summed bands (D531 and D532; tried twice), a capacitance across the second FETs, free values for the filters of bands 3 and 4.
 - Not modelled: transformer distortion, the second harmonic.

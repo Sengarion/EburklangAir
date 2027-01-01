@@ -63,4 +63,4 @@ All numbers: [final_test.json](final_test.json).
 parameters are also those of `ea7d0904aff1ffa806a3345d2a48b944b5e37c93`, before the test script was added.
 Full SHA-256 of the parameters: 362 `187af81ba4eed1ecb3809cb4c3217edcf7e81071d2f3e5e63782066de2a1de03`, 363 `a18aa5f77174a337cb2dab78faf116077457541f0acc8b7dbb149174a66e9bf6`.
 
-The model has changed three times since. Later tests used other recordings: the [second](SECOND_TEST.md) for 0.0.5, the [third](THIRD_TEST.md) for 0.0.6, the [fourth](FOURTH_TEST.md) for 0.0.7.
+The model has changed four times since. Later tests used other recordings: the [second](SECOND_TEST.md) for 0.0.5, the [third](THIRD_TEST.md) for 0.0.6, the [fourth](FOURTH_TEST.md) for 0.0.7, the [fifth](FIFTH_TEST.md) for 0.0.8.

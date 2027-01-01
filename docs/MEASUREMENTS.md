@@ -111,6 +111,28 @@ Jumps from below -48 dBFS to about -30 dBFS in the training recordings, 10 (362)
 - From 4 to 8 ms the gain is still 0.3 to 0.4 dB too low.
 - The [fourth test](FOURTH_TEST.md), on recordings that were never opened before, confirms both: the attack error is halved in both units (0.65 and 0.66 to 0.31 and 0.32 dB), and the 362's recovery is worse (0.33 to 0.45 dB).
 
+## Not released yet: the 362's recovery (version 0.0.8, 2027-01-01)
+
+Everything else on this page is 0.0.7. In 0.0.8 the 362's control circuit has the limit that Q409 sets ([Circuit](CIRCUIT.md#the-transistor-that-limits-the-discharge-built-in-on-2027-01-01-not-released-yet)).
+The 363's fitted numbers and scores are those of 0.0.7. Chosen on the training and validation recordings. There is no final test of it yet, and the four used ones were not opened for it.
+
+| 362, error in dB | 0.0.6 | 0.0.7 | 0.0.8 |
+|---|---|---|---|
+| Validation noise: recovery after jumps down | 0.32 | 0.35 | **0.26** |
+| attack | 0.78 | 0.35 | 0.36 |
+| level | 0.130 | 0.127 | **0.103** |
+| phase, degrees | 0.43 | 0.60 | 0.47 |
+| Sine bursts, channel 1 (fitted): recovery after 100 ms | 0.06 | 0.20 | 0.10 |
+| recovery after 10 ms | | 0.16 | 0.08 |
+| Sine bursts, channel 2 (held out): recovery after 100 ms / 10 ms | | 0.58 / 0.73 | 0.60 / 0.67 |
+
+Validation is only two recordings per unit. The hardware's own two channels differ by 0.62 and 0.64 dB in recovery, so channel 2 can't show more.
+
+Where it was off: 170 Hz to 2 kHz, 30 to 60 ms after a fall from about -24 dBFS, in the training noise. There 0.0.7 was 0.4 to 0.7 dB too quiet; now the mean is within 0.12 dB. After loud 500 Hz bursts it was 0.5 dB too loud instead, now 0.2 dB.
+One set of numbers couldn't fit both, because the limit depends on how far the capacitor is charged.
+
+Left over in both units: 5 to 18 kHz comes out 0.3 to 0.7 dB too loud 12 to 30 ms after falls from about -32 dBFS. Third harmonic, waveforms (-30.6 dB at worst) and speed (0.9% of a core) are as in 0.0.7.
+
 ## Where the low end is lost
 
 One high-pass for the whole signal can't match the phase at 40 Hz (channel 1, converters taken out; the old model had a single one of second order):
@@ -297,7 +319,8 @@ With blocks of one sample 0.0.4 and 0.0.5 give the same output, bit for bit, in 
 
 ## In REAPER
 
-REAPER 7.86 on macOS, VST3 and CLAP, 2026-12-31. Renders of noise with level jumps, compared with the engine run outside the host.
+REAPER 7.86 on macOS, VST3 and CLAP, 2026-12-31. Renders of noise with level jumps, compared with the engine run outside the host. Repeated on 2027-01-01 with the published package of 0.0.7 and
+all ten controls: the same within these limits, -137 dB or lower at every sample rate with fixed settings, Difference -211. Bypassed, nothing is left. The delay is reported correctly (72 samples at 48 kHz, 64 at 96 kHz).
 
 | Render | Difference, dB against the signal |
 |---|---|
