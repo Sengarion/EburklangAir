@@ -346,17 +346,48 @@ The lowest value is 0.0 dB. Not compared with hardware or judged by ear either.
 ## The second channel (since 0.0.9)
 
 Up to 0.0.8 both channels of the plugin were the same. The hardware's aren't. The second channel is now fitted to channel 2 of the same unit (`tools/fit/second_channel.py`): its sine recordings and the low end of its noise ramp.
-Only the strength of the four bands, the voltage of D408, how far below rest the first smoother aims, and Q409's limit (362) may differ. The first channel, one channel and Mono sound as in 0.0.8.
+Only the strength of the four bands, the voltage of D408, how far below rest the first smoother aims, and Q409's limit (362) may differ. What that changes against 0.0.8 is [below](#against-008-what-changed-and-what-didnt).
+The first channel's numbers are the ones of the [fifth test](FIFTH_TEST.md). The second channel's are not covered by it; a test of their own is [prepared](SIXTH_TEST.md).
 
 | Error against channel 2, dB RMS (362 / 363) | First channel's numbers | Second channel's numbers |
 |---|---|---|
 | Recovery after sine bursts, 100 ms (fitted) | 0.62 / 0.33 | 0.21 / 0.20 |
 | Recovery after sine bursts, 10 ms (fitted) | 0.68 / 0.37 | 0.21 / 0.25 |
-| After noise bursts (not used) | 0.75 / 0.22 | 0.46 / 0.24 |
-| Long noise of channel 2's group (not used): after falls | 0.44 / 0.39 | 0.27 / 0.43 |
+| Recovery after sine bursts, 1000 ms (not used, channel named by the dataset) | 0.60 / 0.34 | 0.23 / 0.16 |
+| After noise bursts (not used, channel named) | 0.75 / 0.22 | 0.46 / 0.24 |
+| Long noise of channel 2's group (not used, channel inferred from the hum): after falls | 0.44 / 0.39 | 0.27 / 0.43 |
 | steady | 0.127 / 0.118 | 0.118 / 0.126 |
 
-So the 362's second channel is confirmed on recordings it wasn't fitted to. The 363's is better after sine bursts and slightly worse in noise. No final test was made.
+So the 362's second channel is supported by recordings it wasn't fitted to. The 363's is better after sine bursts and slightly worse in noise. No test on unopened recordings was made.
+
+### Why the 363's second channel is worse in noise (2027-01-01)
+
+`tools/validation/sixth_test.py rehearse` and `tools/research/second_channel_noise.py 363`, on training and validation recordings. Recovery is measured here 12 to 105 ms after falls, from 170 Hz to 18 kHz.
+
+- **It is no chance:** in all 7 recordings the recovery is worse, by 0.05 dB on average (95% interval 0.04 to 0.06). Attack, steady sound and recovery above 5 kHz are unchanged within 0.01 dB.
+- **It is the lows:** 0.34 to 0.46 dB from 170 to 700 Hz and 0.34 to 0.45 dB up to 2 kHz, but 0.29 to 0.30 and 0.30 to 0.29 dB above 5 kHz.
+- **It is one number:** the voltage of D408, 5% higher. With only that changed the error is the same; with only the bands' strength or only the first smoother's rest changed it stays as it was.
+- The cause: after sine bursts of channel 2 the first channel's numbers are 0.4 dB too loud at 5 and 18 kHz, but only 0.1 dB at 500 Hz. The hardware's channels differ by band. The model has one voltage for all four bands, so it corrects
+  the highs and pulls the lows along, which were already 0.2 dB too quiet in noise. Most of the fitted sine bursts are in the highs.
+- It isn't because the first channel's numbers had seen recordings 1 and 3 in their fit: in the five that neither had seen, the difference is the same or larger (0.05 to 0.08 dB).
+- It isn't a mix-up of the channels either: on channel 1's recordings the second channel's numbers are worse by 0.12 dB, more than twice as much.
+
+A voltage for each band could follow this. **Nothing was changed:** it would be a new fit chosen on recordings that have been looked at many times, for 0.05 dB. First comes the [sixth test](SIXTH_TEST.md).
+
+### Against 0.0.8: what changed and what didn't
+
+Both versions on the same noise with jumps, at 44.1, 48, 96 and 192 kHz, in both models and all modes. `Tests/dsp/VersionTests.cpp` repeats this with every build, against the unchanged code of 0.0.8 in `Tests/reference`.
+
+| | Left | Right |
+|---|---|---|
+| One channel; Mono | identical, bit for bit | identical |
+| Dual Mono | identical | changed (the second channel) |
+| **Stereo**, right 1 dB or more quieter | the same (error below -130 dB, or identical) | changed, error about -50 dB |
+| **Stereo**, left quieter, or opposite polarity | **changed**, error about -45 to -54 dB, level up to 0.02 dB | changed, about -48 to -54 dB |
+| Stereo, sound only on the left | identical | identical (silent) |
+| Mid/Side | changed through the sides. The middle alone is the same; without sides identical | as left |
+
+"The first channel is unchanged" is therefore about its numbers. In Stereo both encoders are linked, and where the right one leads, the left output follows it.
 
 How different the two channels come out, calculated with the same noise on both, Full, Air and Air Smooth:
 

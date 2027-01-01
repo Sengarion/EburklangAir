@@ -2,7 +2,7 @@
 
 **Run once, on 2027-01-01: [all limits met](#result-2027-01-01-all-limits-met).** Method, limits and the list of recordings were fixed here before any of them was downloaded. The [fourth test](FOURTH_TEST.md) belongs to the model of 0.0.7. In 0.0.8 the 362's control circuit discharges
 [only as fast as one of its transistors allows](CIRCUIT.md#the-transistor-that-limits-the-discharge-built-in-on-2027-01-01), and the 362's fitted numbers are new, so this model needs recordings of its own.
-The 363's numbers are those of 0.0.7; it is tested all the same. The first channel of 0.0.9 is this model; its [second channel](MEASUREMENTS.md#the-second-channel-since-009) was not tested this way.
+The 363's numbers are those of 0.0.7; it is tested all the same. The first channel of 0.0.9 has the numbers of this model; its [second channel](MEASUREMENTS.md#the-second-channel-since-009) was not tested this way.
 
 ## What is tested
 
@@ -83,4 +83,6 @@ In brackets: 95% intervals. Without a model the level error is 7.6 and 7.3 dB, a
 - These recordings are used up now: no tuning and no choosing on them.
 
 All numbers, every recording alone, and what they were made with: [result.json](fifth_test/result.json). The commit named there is `99229d0ee632f855479b2bbc86f7e5870a18048c`. Unlike in the earlier tests it wasn't public yet when the recordings were opened.
-0.0.6 and 0.0.7 were measured with the code of `c733a78` and `f2bb557` and this script.
+0.0.6 and 0.0.7 were measured with the code of `c733a78` and `f2bb557` and this script; the numbers are in [earlier_versions.json](fifth_test/earlier_versions.json).
+
+The scripts of the second to fifth test stay exactly as they were, because the results name their checksums. Their safeguards are partly Python's `assert`, which `python -O` leaves out. From the sixth test on they are in `tools/validation/guards.py`, which doesn't depend on that.

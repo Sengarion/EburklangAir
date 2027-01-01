@@ -14,10 +14,12 @@ while todo:
 # In the source of these modules, but not compiled into a VST3 or CLAP plugin with this project's options
 LEFT_OUT = {"Oboe", "ASIO SDK", "AAX SDK", "AudioUnitSDK", "LV2", "lilv", "serd", "sord", "sratom", "@juce-framework/webview", "pslextensions"}
 found = [packages[i] for i in wanted if "AGPL" not in packages[i]["licenseDeclared"]]
-unknown = LEFT_OUT - {p["name"] for p in packages.values()}; assert not unknown, unknown
+unknown = LEFT_OUT - {p["name"] for p in packages.values()}
+if unknown: sys.exit(f"left out, but not there: {unknown}")
 def text(folder):
     files = [f for f in sorted(folder.iterdir()) if f.is_file() and any(w in f.name.lower() for w in ("licen", "copying", "patents"))] or [f for f in sorted(folder.iterdir()) if f.name.lower().startswith("readme")]
-    assert files, folder; return "\n\n".join(f.read_text("utf-8", "replace").strip().replace("\r", "") for f in files)
+    if not files: sys.exit(f"no licence found in {folder}")
+    return "\n\n".join(f.read_text("utf-8", "replace").strip().replace("\r", "") for f in files)
 parts = [(p["name"], p["versionInfo"], p["licenseDeclared"], text(juce / p["sourceInfo"].split(" at ")[1].split(" in the JUCE")[0])) for p in sorted(found, key=lambda p: p["name"].lower()) if p["name"] not in LEFT_OUT]
 parts = [("Barlow SemiBold (font)", "1.408", "OFL-1.1", (root / "Source/plugin/font/OFL.txt").read_text("utf-8").strip()), ("clap-juce-extensions", "", "MIT", text(clap)), ("CLAP", "", "MIT", text(clap / "clap-libs/clap")), ("clap-helpers", "", "MIT", text(clap / "clap-libs/clap-helpers"))] + parts
 line = "=" * 100

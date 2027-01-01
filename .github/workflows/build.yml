@@ -4,7 +4,7 @@ name: Build
 on:
   push:
     branches: [main]
-    paths: [Source/**, Tests/**, cmake/**, CMakeLists.txt, tools/release/**, tools/fit/**, tools/bench/**, .github/workflows/build.yml]
+    paths: [Source/**, Tests/**, cmake/**, CMakeLists.txt, tools/release/**, tools/fit/**, tools/bench/**, tools/validation/**, tools/listening/**, .github/workflows/build.yml]
   workflow_dispatch:
 
 permissions:

@@ -73,7 +73,9 @@ def _half():
     return np.sqrt(np.abs(H)) * np.exp(0.5j * phase)
 HALF = _half()
 def converter(x): # short signals only
-    n = 8192; assert len(x) < n - 2048; return irfft(rfft(x, n) * HALF, n)[:len(x)]
+    n = 8192
+    if len(x) >= n - 2048: raise ValueError("too long for converter()")
+    return irfft(rfft(x, n) * HALF, n)[:len(x)]
 
 class Peak:
     """Peak level in the first 3 ms after a step up (one cycle at 40 Hz). Timing starts too late to see it.

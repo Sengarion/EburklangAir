@@ -1,0 +1,272 @@
+{
+ "what": "The models of 0.0.6 and 0.0.7 on the recordings of the fifth test, measured after it with fifth_test.py again. Taken from the printed output, so rounded to three decimals (lists to two); single recordings weren't kept. 0.0.8 is in result.json.",
+ "date": "2027-01-01",
+ "versions": {
+  "0.0.6": {
+   "public_commit": "c733a78",
+   "units": {
+    "362": {
+     "recordings": 12,
+     "level": 0.126,
+     "offset": -0.0,
+     "median": 0.056,
+     "p95": 0.221,
+     "largest": 2.565,
+     "level_by_range": [
+      0.18,
+      0.14,
+      0.14,
+      0.09,
+      0.11,
+      0.13
+     ],
+     "offset_by_range": [
+      0.08,
+      -0.03,
+      -0.05,
+      -0.01,
+      0.03,
+      0.06
+     ],
+     "attack": 0.647,
+     "recovery": 0.326,
+     "phase": 0.494,
+     "level_other": 0.294,
+     "level_none": 7.59,
+     "waveform_worst": -30.062,
+     "waveform_none_best": -14.892,
+     "interval_95": {
+      "level": [
+       0.112,
+       0.139
+      ],
+      "offset": [
+       -0.015,
+       0.017
+      ],
+      "attack": [
+       0.582,
+       0.708
+      ],
+      "recovery": [
+       0.289,
+       0.354
+      ],
+      "phase": [
+       0.423,
+       0.559
+      ],
+      "level_other": [
+       0.277,
+       0.316
+      ]
+     },
+     "met": {
+      "level": true,
+      "waveform": true,
+      "phase": true,
+      "offset": true,
+      "own_model": true
+     }
+    },
+    "363": {
+     "recordings": 12,
+     "level": 0.134,
+     "offset": -0.021,
+     "median": 0.059,
+     "p95": 0.214,
+     "largest": 3.871,
+     "level_by_range": [
+      0.18,
+      0.14,
+      0.13,
+      0.11,
+      0.13,
+      0.15
+     ],
+     "offset_by_range": [
+      0.05,
+      -0.06,
+      -0.03,
+      0.03,
+      -0.03,
+      -0.01
+     ],
+     "attack": 0.7,
+     "recovery": 0.338,
+     "phase": 0.51,
+     "level_other": 0.315,
+     "level_none": 7.311,
+     "waveform_worst": -33.385,
+     "waveform_none_best": -15.79,
+     "interval_95": {
+      "level": [
+       0.125,
+       0.143
+      ],
+      "offset": [
+       -0.044,
+       -0.0
+      ],
+      "attack": [
+       0.648,
+       0.757
+      ],
+      "recovery": [
+       0.323,
+       0.353
+      ],
+      "phase": [
+       0.457,
+       0.558
+      ],
+      "level_other": [
+       0.292,
+       0.342
+      ]
+     },
+     "met": {
+      "level": true,
+      "waveform": true,
+      "phase": true,
+      "offset": true,
+      "own_model": true
+     }
+    }
+   }
+  },
+  "0.0.7": {
+   "public_commit": "f2bb557",
+   "units": {
+    "362": {
+     "recordings": 12,
+     "level": 0.14,
+     "offset": -0.005,
+     "median": 0.066,
+     "p95": 0.261,
+     "largest": 2.363,
+     "level_by_range": [
+      0.18,
+      0.16,
+      0.17,
+      0.1,
+      0.11,
+      0.13
+     ],
+     "offset_by_range": [
+      0.07,
+      -0.05,
+      -0.06,
+      -0.02,
+      0.03,
+      0.06
+     ],
+     "attack": 0.332,
+     "recovery": 0.425,
+     "phase": 0.644,
+     "level_other": 0.278,
+     "level_none": 7.59,
+     "waveform_worst": -30.011,
+     "waveform_none_best": -14.892,
+     "interval_95": {
+      "level": [
+       0.119,
+       0.161
+      ],
+      "offset": [
+       -0.023,
+       0.013
+      ],
+      "attack": [
+       0.272,
+       0.379
+      ],
+      "recovery": [
+       0.349,
+       0.48
+      ],
+      "phase": [
+       0.576,
+       0.715
+      ],
+      "level_other": [
+       0.262,
+       0.301
+      ]
+     },
+     "met": {
+      "level": true,
+      "waveform": true,
+      "phase": true,
+      "offset": true,
+      "own_model": true
+     }
+    },
+    "363": {
+     "recordings": 12,
+     "level": 0.122,
+     "offset": -0.021,
+     "median": 0.06,
+     "p95": 0.213,
+     "largest": 3.911,
+     "level_by_range": [
+      0.16,
+      0.13,
+      0.1,
+      0.1,
+      0.13,
+      0.14
+     ],
+     "offset_by_range": [
+      0.06,
+      -0.06,
+      -0.03,
+      0.03,
+      -0.04,
+      -0.01
+     ],
+     "attack": 0.39,
+     "recovery": 0.323,
+     "phase": 0.524,
+     "level_other": 0.344,
+     "level_none": 7.311,
+     "waveform_worst": -34.453,
+     "waveform_none_best": -15.79,
+     "interval_95": {
+      "level": [
+       0.113,
+       0.131
+      ],
+      "offset": [
+       -0.044,
+       -0.0
+      ],
+      "attack": [
+       0.291,
+       0.486
+      ],
+      "recovery": [
+       0.311,
+       0.333
+      ],
+      "phase": [
+       0.463,
+       0.576
+      ],
+      "level_other": [
+       0.316,
+       0.37
+      ]
+     },
+     "met": {
+      "level": true,
+      "waveform": true,
+      "phase": true,
+      "offset": true,
+      "own_model": true
+     }
+    }
+   }
+  }
+ }
+}

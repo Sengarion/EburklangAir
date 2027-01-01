@@ -18,6 +18,10 @@ target_compile_options(EburklangAirWarnings INTERFACE -Wall -Wextra -Wpedantic)
 
 add_library(air SHARED tools/fit/capi.cpp) # the model, for the Python tools
 set_target_properties(air PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+add_library(airengine SHARED tools/listening/engine.cpp) # the plugin's whole engine, for the listening tests
+set_target_properties(airengine PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+target_include_directories(airengine PRIVATE Source)
+target_link_libraries(airengine PRIVATE EburklangAirWarnings)
 add_executable(EburklangAirBench tools/bench/bench.cpp) # how much of a processor core it takes
 target_include_directories(EburklangAirBench PRIVATE Source)
 target_link_libraries(air PRIVATE EburklangAirWarnings)

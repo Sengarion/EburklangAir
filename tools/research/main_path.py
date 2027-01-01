@@ -10,7 +10,7 @@ if sys.argv[1:] == ["fit"]:
     to = trial.copy("main_path_dip")
     for u in ("362", "363"):
         p = to / f"tools/fit/params/{u}.json"; p.write_text(json.dumps(json.loads(p.read_text()) | {"dip": 13400, "dipQ": 2.5, "dipDepth": 0.33}))
-    for job in [subprocess.Popen([sys.executable, "tools/fit/fit.py", u, "75"], cwd=to) for u in ("362", "363")]: assert job.wait() == 0
+    if any([job.wait() for job in [subprocess.Popen([sys.executable, "tools/fit/fit.py", u, "75"], cwd=to) for u in ("362", "363")]]): sys.exit("a fit failed")
 else: sys.path[:0] = [str(ROOT / "tools" / d) for d in ("validation", "fit", "measurement")]
 from waveform import *
 import response as rp

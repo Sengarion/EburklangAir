@@ -3,7 +3,8 @@
 """final_test.py validation|test : the final check on noise recordings. Method and limits: docs/FINAL_TEST.md.
 "test" opens the test split. It works once: only from a committed state, and not when a result exists."""
 import datetime, hashlib, json, subprocess, sys, pathlib
-split = sys.argv[1]; assert split in ("validation", "test")
+split = sys.argv[1] if len(sys.argv) == 2 else ""
+if split not in ("validation", "test"): sys.exit(__doc__)
 ROOT = pathlib.Path(__file__).resolve().parents[2]; OUT = ROOT / f"docs/final_{split}.json"
 if split == "test":
     if OUT.exists(): sys.exit("The test split has been opened already; the result is in docs/final_test.json.")
