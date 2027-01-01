@@ -1,0 +1,43 @@
+--- a/Source/dsp/Encoder.h
++++ b/Source/dsp/Encoder.h
+@@ -10,6 +10,7 @@
+ // Filters, band construction and the resistors and capacitors of the control circuit come from the CAT 22 schematic;
+ // everything in Params is fitted or measured. Part numbers in comments are band 4's.
+ // One mono channel, no framework, no allocation. Run it at 176.4 kHz or more: detector, clipper and FETs are nonlinear.
++extern "C" { double X[16], Z[6]; } // trial amounts, all 0 = the model as it is
+ namespace eburklangair::air
+ {
+ struct Params
+@@ -149,20 +150,29 @@
+         // at the same signal, written so that it stays above zero. The shape and that share come from the third harmonic at 500 Hz and 5 kHz.
+         const Vec off = u - 2.85f, bend = swing * last * last / (4.0f + 0.529f * off * off);
+         // Gain cell: 10k, shunt of 3k3 + FET, R408, shunt FET. w1 and w2 are the conductances of the FETs.
+-        const Vec w1 = flat * flat / (flat + 0.134f * bend * ratio), w2 = flat + bend, z1 = 3300.0f * w1 + 1.0f, z2 = Vec { 47e3f, 10e3f, 47e3f, 47e3f } * w2 + 1.0f;
++        const auto four = [] (int i) { return Vec { float (X[i]), float (X[i + 1]), float (X[i + 2]), float (X[i + 3]) }; };
++        Vec conduct = all (0); // what a shift of the gate by one volt adds, and a freely shaped curvature on top
++        for (int i = 0; i < 4; ++i)
++        {
++            conduct[i] = float (X[4 + i]) / (1 + std::exp (-u[i]));
++            for (int k = 0; k < 6; ++k) { constexpr float at[] { -4, -1, 2, 5, 9, 15 }, wide[] { 2, 2, 2, 2.5f, 3, 5 }; const float d = (u[i] - at[k]) / wide[k]; conduct[i] += float (Z[k]) * std::exp (-d * d); }
++        }
++        Vec first; for (int i = 0; i < 4; ++i) first[i] = 1 / (1 + std::exp (-u[i]));
++        const Vec across = last * root (ratio) / (1.0f + 3300.0f * flat);
++        const Vec w1 = flat * flat / (flat + 0.134f * bend * ratio) + fet * perSoft * first * four (8) * across, w2 = flat + bend + fet * perSoft * conduct * last, z1 = 3300.0f * w1 + 1.0f, z2 = Vec { 47e3f, 10e3f, 47e3f, 47e3f } * w2 + 1.0f;
+         const Vec pass = z1 / (z1 * z2 + 10e3f * (w1 * z2 + w2 * z1)), out = pass * in, r21 = z2 / z1; cell = weight * pass;
+         last = out; ratio = r21 * r21; // ratio: signal across the first FET over that across the second, squared
+ 
+         // The roll-off, a filter like Svf. Band 1 has none.
+         const Vec wide = weight * out, hp = (wide - (rollG + rollK) * roll1 - roll2) * rollA, bp = rollG * hp + roll1, lp = rollG * bp + roll2;
+         roll1 = rollG * hp + bp; roll2 = rollG * bp + lp;
+-        const Vec raw { wide[0], lp[1], lp[2], lp[3] };
++        Vec raw { wide[0], lp[1], lp[2], lp[3] }; raw += four (12) * raw * raw;
+         const Vec r = raw * unclip, r2 = r * r, r4 = r2 * r2, big = 1.0f + r4 * r4;
+         const Vec y = std::max (std::max (r4[0], r4[1]), std::max (r4[2], r4[3])) < 1e-4f ? raw : raw / root (root (root (big))); // below that it is 1 in float
+ 
+         // Volts above rest. v1: C410, charged through R436 + R437 and discharged through R435 as well. The follower
+         // Q409 (e) taps between R436 and R437. v2: C406, the FETs' gates, charged and discharged through R440 and diodes.
+-        const Vec rect = sense * (y < 0.0f ? -y : y), rise = rect - v1, past = rect - bypass;
++        const Vec rect = sense * ((y < 0.0f ? -y : y) + four (0) * y), rise = rect - v1, past = rect - bypass;
+         const auto falls = rise <= 0.0f, fast = rise > 2.0f * bypass;
+         const Vec e = falls ? v1 * tap : fast ? past : 0.5f * (v1 + rect);
+         v1 += (falls ? fall1 : fast ? fast1 : rise1) * ((falls ? all (-below) : fast ? past : rect) - v1); v1 = v1 > 0.0f ? v1 : all (0);

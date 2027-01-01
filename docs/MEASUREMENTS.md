@@ -80,9 +80,9 @@ channel 1 can't do much better on channel 2. The validation figures rest on two 
 - The unprocessed input scores -12.8 to -15.1 dB in the waveform check.
 - The model's phase is within 4 degrees of the hardware's from 500 Hz to 19.5 kHz at every level, and within about 3 degrees down to 38 Hz.
 - In loud noise it is 0.2 to 0.5 dB too high from 40 to 100 Hz. Before the band signals got their own coupling (next section) that was 0.1 to 0.4 dB.
-- From 12 to 15 kHz it is 0.1 to 0.3 dB too high in loud noise ([What was tried](#loud-highs-what-was-tried)).
+- From 12 to 15 kHz it is 0.1 to 0.3 dB too high in loud noise ([Cause](#loud-highs-a-dip-in-the-main-path)).
 - Its third harmonic is within 2.5 dB of the hardware's at 500 Hz and 5 kHz from -26 to -14 dBFS, and within about 4 dB from -36 to -30. At -42 dBFS and 500 Hz it is 6 to
-  8 dB too low, near -75 dB. Until 2026-12-31 it was up to 15 dB too low at 500 Hz ([How it was found](#where-the-third-harmonic-comes-from)). It makes no second harmonic.
+  8 dB too low, near -75 dB. Until 2026-12-31 it was up to 15 dB too low at 500 Hz ([How it was found](#where-the-third-harmonic-comes-from)). It makes no second harmonic ([Why](#second-harmonic-what-was-tried)).
 
 ## Where the low end is lost
 
@@ -119,7 +119,44 @@ frequencies and five levels. Error on the slow noise ramp, which isn't used for 
 
 The second row is in use. The other two add parts to the model, gain little more, and don't remove the error either. Taken apart with free gains, the recordings say that the
 bands arrive about 1.5 to 2 us earlier in loud noise than in quiet noise, in all four channels, and that the model's band 4 is up to a fifth too strong there.
-What causes that isn't known. A sine at 12 kHz through the hardware would help.
+What causes that wasn't known then. The next section has an answer.
+
+## Loud highs: a dip in the main path
+
+Not in the plugin. The bands don't get faster in loud noise: the time they seem to arrive earlier, times their strength, stays at about 0.3 us, over 20 dB
+in the 362 and over the loudest 10 dB in the 363. So a fixed part is missing that only shows once the bands are turned down. Separated by how each changes with level, the hardware's main path differs from the
+model's like this, in dB:
+
+| kHz | 5 | 8 | 9.5 | 11 | 12.5 | 14 | 15.5 | 17 | 18.5 |
+|---|---|---|---|---|---|---|---|---|---|
+| 362, channel 1 / 2 | +0.1 / +0.1 | 0.0 / 0.0 | -0.1 / -0.2 | -0.3 / -0.3 | -0.3 / -0.4 | -0.3 / -0.4 | -0.2 / -0.3 | 0.0 / -0.2 | +0.1 / 0.0 |
+| 363, channel 1 / 2 | +0.1 / +0.1 | +0.1 / +0.1 | 0.0 / 0.0 | -0.1 / -0.1 | -0.2 / -0.2 | -0.2 / -0.2 | -0.2 / -0.2 | -0.1 / -0.1 | 0.0 / 0.0 |
+
+- It is a shallow dip with the phase of a real filter: behind below the middle, ahead above it. The converters alone are flat within 0.04 dB there.
+- It belongs to the main path. The same dip on the whole signal cures loud noise and spoils quiet noise by as much.
+- With a dip in the main path, both units fitted again separately put it at 13.26 and 13.18 kHz, 0.6 and 0.3 dB deep.
+
+| Validation split, held out | 362 now | 362 with dip | 363 now | 363 with dip |
+|---|---|---|---|---|
+| Level in narrow ranges, dB RMS | 0.107, 0.071 | 0.088, 0.050 | 0.087, 0.098 | 0.080, 0.091 |
+| the same above 8 kHz | 0.124, 0.082 | 0.084, 0.044 | 0.093, 0.096 | 0.081, 0.083 |
+| Phase, degrees RMS | 0.92, 0.73 | 0.64, 0.32 | 0.79, 0.75 | 0.69, 0.65 |
+| Waveform, dB | -29.6, -30.8 | -31.0, -32.6 | -30.6, -30.9 | -31.7, -32.2 |
+| Loud ramp at 12 kHz, channel 1 / 2, dB | +0.22 / +0.26 | -0.03 / +0.01 | +0.12 / +0.20 | +0.02 / +0.10 |
+
+Fitting again without the dip, for the same time, changes nothing. The other scores change by 0.03 dB at most. Which parts make the dip hasn't been found in the schematic. A model with it would
+need a new final test. `tools/research/main_path.py`, and `main_path.py fit` for the second table.
+
+## Second harmonic: what was tried
+
+The model stays without one. Compared with its phase, on the slow sine ramps, as the share left over (0 = all explained, 1 = nothing):
+
+- At 500 Hz the phase is 0 or 180 degrees, so the signal itself is bent there. Ripple on the control voltage would turn it.
+- One cause alone, such as an uneven rectifier, a curved FET or a curved amplifier, leaves 0.5 to 0.9. Four together still leave 0.2 to 0.6, and differ from channel to channel.
+- With the second FET's curvature shaped freely at 500 Hz, 0.2 to 0.4 is left there. The same shape leaves 0.5 to 1.3 in the other channel, 2.2 to 3.1 at 5 kHz and 0.7 to 2.5 at 40 Hz:
+  mostly worse than no second harmonic.
+
+So it could only be copied as a separate curve for each channel and frequency, with nothing known in between. It lies between -48 and -93 dB. `tools/research/second_harmonic.py`.
 
 ## Where the third harmonic comes from
 

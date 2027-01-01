@@ -14,6 +14,7 @@ tools/measurement/            calibration, settled gain, attack and recovery
 tools/fit/                    fitting; runs the C++ model through capi.cpp. parameters.py: names, order and ranges of the fitted numbers
 tools/release/                packing and validating, used by .github/workflows/build.yml
 tools/validation/             scores, figures, distortion and aliasing
+tools/research/               trials that are not in the plugin, as patches on a temporary copy
 tools/bench/                  speed
 ../EburklangAir-data/            recordings and results, outside the source tree (or set EBURKLANGAIR_DATA)
 ```
