@@ -16,6 +16,8 @@
    every size makes the 363's recovery 9 to 19% better and its steady sound worse; no version met the rule, so nothing was built in.
    **The channels differ by band:** up to 0.0.9 the model had one diode voltage for all bands, and the 363's second channel needed another one in the highs ([Measurements](MEASUREMENTS.md#why-the-363s-second-channel-is-worse-in-noise-2027-01-01)).
    The [sixth test](SIXTH_TEST.md) confirmed the 362's second channel and not the 363's. Since then a [voltage for each band](TRIAL_363_SECOND.md) has brought the 363's from 0.37 to 0.28 dB, confirmed by the [seventh test](SEVENTH_TEST.md). Above 5 kHz it gained nothing in noise.
+   Looked at again ([Recovery mechanism](RECOVERY_MECHANISM.md)): gain cell and control path are wrong together. With a free gain curve the 363's control path moves towards the schematic, and about half of the
+   recovery error goes, in recordings left out of the fit. Sine bursts get worse in its first channel, and no circuit for the curve is known yet, so nothing was built in.
 3. **What pulls the first smoother below rest** ([Circuit](CIRCUIT.md)), and why the 363 charges it twice as fast as the 362's parts would. What delays the bands is answered: C403 and C530.
 4. **What the fitted numbers mean.** Detector gain, starting voltage and steepness can still trade against each other, so the voltages are
    plausible but not measured.
