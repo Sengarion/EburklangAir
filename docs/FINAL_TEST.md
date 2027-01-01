@@ -63,4 +63,4 @@ All numbers: [final_test.json](final_test.json).
 parameters are also those of `ea7d0904aff1ffa806a3345d2a48b944b5e37c93`, before the test script was added.
 Full SHA-256 of the parameters: 362 `187af81ba4eed1ecb3809cb4c3217edcf7e81071d2f3e5e63782066de2a1de03`, 363 `a18aa5f77174a337cb2dab78faf116077457541f0acc8b7dbb149174a66e9bf6`.
 
-The present model has changed since. A [second test](SECOND_TEST.md) on other recordings is prepared.
+The present model has changed since. It passed a [second test](SECOND_TEST.md) on 24 other recordings.

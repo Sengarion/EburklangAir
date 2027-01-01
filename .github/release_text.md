@@ -1,5 +1,7 @@
 **New:** changes of the controls are exact. In CLAP, automation is heard at its own sample; before, a change could come up to one block early. Switching to Mono, changing Model twice in a row and switching off Auto Gain no longer depend on the host's block size. Damaged saved settings are refused and reported to the host (CLAP). The sound of settled controls and the settings are those of 0.0.4.
 
+**Checked:** Full was compared once with 24 hardware recordings that had never been opened, after the limits had been published. All limits were met; the level error is 0.14 dB (Vintage) and 0.15 dB (Modern) RMS.
+
 Eburklang Air is a free, open-source high-frequency enhancer (VST3 and CLAP), modelled on a classic four-band noise reduction encoder that engineers used without its decoder to add air to vocals.
 
 **This is an early version.** It passes its tests and two plugin validators, but listening tests haven't been done yet and nobody has used it in real projects. Its sound and the ranges of its controls can still change between versions. The Windows and Linux versions have only been built and tested automatically. Please report how it goes under Issues.
