@@ -186,6 +186,14 @@
    "bytes": 3969044,
    "sha256": "46cf0bae5cdbb45baffe6376d5491cd5836ea1bcdceddb043fcf9c94d5b46f25"
   },
+  "Inputs/TrainingProbes/training_probe_00244_input.wav": {
+   "bytes": 3969044,
+   "sha256": "a7772fb393b757eb1b68f5215ad443fd9ec39c9efc9b42345413a756e6ba742f"
+  },
+  "Inputs/TrainingProbes/training_probe_00331_input.wav": {
+   "bytes": 3969044,
+   "sha256": "8b97bbff1e9aa61fb17330179cda7ec8a766797cc36a8d22421989ac1571cc94"
+  },
   "Inputs/TrainingProbes/training_probe_00340_input.wav": {
    "bytes": 3969044,
    "sha256": "502201ec34a67c78fa48bfdd3049754c11f9d6089af48f9e502255bdd697ccd2"
@@ -193,6 +201,10 @@
   "Inputs/TrainingProbes/training_probe_00382_input.wav": {
    "bytes": 3969044,
    "sha256": "d075863f06795e980975be7279d369cd4e7a8b1c2d3fab0dfbc3618ef4d3ffa0"
+  },
+  "Inputs/TrainingProbes/training_probe_00396_input.wav": {
+   "bytes": 3969044,
+   "sha256": "9b9fda8ca1816702063adc418efebe5830331c4abdfa7943b51dc3957504ebae"
   },
   "Inputs/TrainingProbes/training_probe_00541_input.wav": {
    "bytes": 3969044,
@@ -206,9 +218,17 @@
    "bytes": 3969044,
    "sha256": "4657920917c3b1b66d15d0d51c9c0f43fd5fa4acbc47aabf79b003c9942f936d"
   },
+  "Inputs/TrainingProbes/training_probe_00583_input.wav": {
+   "bytes": 3969044,
+   "sha256": "203a8c4d82e431fa9ac85a070fc5010283027296d9f3593c2136d9df7529ea3b"
+  },
   "Inputs/TrainingProbes/training_probe_00656_input.wav": {
    "bytes": 3969044,
    "sha256": "7e0382a662d292eebe3369b479f97119e4f22572e1c9d544f8153f3049eb3045"
+  },
+  "Inputs/TrainingProbes/training_probe_00658_input.wav": {
+   "bytes": 3969044,
+   "sha256": "491280ad0a7c2697111cb4394aa75d9c1419ea3f1aca514f368441dc5c960511"
   },
   "Inputs/TrainingProbes/training_probe_00816_input.wav": {
    "bytes": 3969044,
@@ -230,9 +250,41 @@
    "bytes": 3969044,
    "sha256": "49ed002f69d6e959c6b57261ef761753a7775435251a899c6d55ad88446b902e"
   },
+  "Inputs/TrainingProbes/training_probe_00910_input.wav": {
+   "bytes": 3969044,
+   "sha256": "247f681bb30cd1092936d92bc0abb430cc31aa70dd5d9b393a53c525470cd78a"
+  },
+  "Inputs/TrainingProbes/training_probe_00929_input.wav": {
+   "bytes": 3969044,
+   "sha256": "1959590e212c8ee87c4e6d55ae6d16a9a5075e9f2a0de01ca5eec13cd9bf4466"
+  },
+  "Inputs/TrainingProbes/training_probe_01003_input.wav": {
+   "bytes": 3969044,
+   "sha256": "0c048fad2779e0843cd35d1cf9f68a795ba223ed489e75d3b8e30a562ad44a7f"
+  },
   "Inputs/TrainingProbes/training_probe_01110_input.wav": {
    "bytes": 3969044,
    "sha256": "76e78e87d2ab4d5a85e3a1d6da929bf32b6c2e49522f719e0dfb2e447ac98511"
+  },
+  "Inputs/TrainingProbes/training_probe_01130_input.wav": {
+   "bytes": 3969044,
+   "sha256": "3ae8efc4c22ea7ce2af01f98d3e97b672c828958e33bf69129912da9fa451470"
+  },
+  "Inputs/TrainingProbes/training_probe_01150_input.wav": {
+   "bytes": 3969044,
+   "sha256": "f627d667422cde0589fd3689a4d24142ac8768be86d6a7d9786d74797d901db2"
+  },
+  "Inputs/TrainingProbes/training_probe_01159_input.wav": {
+   "bytes": 3969044,
+   "sha256": "32bb0077a669c59011d09bc4e6ffe410fd71c36c5b70a2a9520b4dd80340c7e7"
+  },
+  "Inputs/TrainingProbes/training_probe_01185_input.wav": {
+   "bytes": 3969044,
+   "sha256": "ebcc8cb988e65d1373a6a39ad80121c87469cb528a60e8a590248314694896dd"
+  },
+  "Inputs/TrainingProbes/training_probe_01213_input.wav": {
+   "bytes": 3969044,
+   "sha256": "edbe55a4d5070613665d2cde45865288a12030927974772da8a06a66de779c2d"
   },
   "Inputs/TrainingProbes/training_probe_01236_input.wav": {
    "bytes": 3969044,
@@ -250,9 +302,21 @@
    "bytes": 3969044,
    "sha256": "0db61f0a616e3d250c4fad1bafb3165c28d04528ed4c2dad8cccfd1d00306a94"
   },
+  "Inputs/TrainingProbes/training_probe_01380_input.wav": {
+   "bytes": 3969044,
+   "sha256": "f2be877f56f04d4713e57245bb9da0e448250102d4638605f67ce84f13deb3fc"
+  },
   "Inputs/TrainingProbes/training_probe_01402_input.wav": {
    "bytes": 3969044,
    "sha256": "78284fbce148f45540b60a509b097de27be729664223e035aa6c6350e733b019"
+  },
+  "Inputs/TrainingProbes/training_probe_01439_input.wav": {
+   "bytes": 3969044,
+   "sha256": "d990ca5553f8fbba04171b92acdc45f3417afae24ef2d5a3719a3d27dffbd8f9"
+  },
+  "Inputs/TrainingProbes/training_probe_01447_input.wav": {
+   "bytes": 3969044,
+   "sha256": "8ae6afc80c90a6446f970020d69921eea093bc6d9aa913b87a475c2d7e1d54ad"
   },
   "Inputs/TrainingProbes/training_probe_01478_input.wav": {
    "bytes": 3969044,
@@ -269,6 +333,10 @@
   "Inputs/TrainingProbes/training_probe_01573_input.wav": {
    "bytes": 3969044,
    "sha256": "eba768c61ade12b775405ab8470ca6a2aa469f0c1853396a49c64c7af268897c"
+  },
+  "Inputs/TrainingProbes/training_probe_01577_input.wav": {
+   "bytes": 3969044,
+   "sha256": "694ddaa399fed54ba4a743589bc6fc91e961206ad2b507ef2f10d14bc8603bdb"
   },
   "Inputs/TrainingProbes/training_probe_01628_input.wav": {
    "bytes": 3969044,
@@ -294,6 +362,10 @@
    "bytes": 3969044,
    "sha256": "5c368c1b6b6d1daeabce2b6651121390d98530b67f123c13da37e0d348128984"
   },
+  "Inputs/TrainingProbes/training_probe_01935_input.wav": {
+   "bytes": 3969044,
+   "sha256": "30cdd3ce14bf2be64e091eb69ecb5f88a7f1ae9860cc137af8dae1e08e77bc8c"
+  },
   "Inputs/TrainingProbes/training_probe_01943_input.wav": {
    "bytes": 3969044,
    "sha256": "740398fb843e60149962b1015f8e6f3576e1bebd617be0e789e4b319765d2d7f"
@@ -309,6 +381,10 @@
   "Inputs/TrainingProbes/training_probe_02070_input.wav": {
    "bytes": 3969044,
    "sha256": "a0140c9778f14bd9fb855c6fcdb8cd9ffc735cbd409a4940e336b791cd1160bd"
+  },
+  "Inputs/TrainingProbes/training_probe_02174_input.wav": {
+   "bytes": 3969044,
+   "sha256": "1840fb6551593ed3740c01ceaef298cc0dd272b9b9a305e20b97e2b609cd15f5"
   },
   "Inputs/TrainingProbes/training_probe_02217_input.wav": {
    "bytes": 3969044,
@@ -334,6 +410,18 @@
    "bytes": 3969044,
    "sha256": "4f2ae7cc9c032b08661bb0c719cd3dab0e8963b16c96a7183cbea2d02ed76a1d"
   },
+  "Inputs/TrainingProbes/training_probe_02429_input.wav": {
+   "bytes": 3969044,
+   "sha256": "3e9418455a7992f93c514d4dedfc4c1f0fc8bf932c8cb183b93b2dd6bad5179f"
+  },
+  "Inputs/TrainingProbes/training_probe_02466_input.wav": {
+   "bytes": 3969044,
+   "sha256": "1c9f8a0a483690a676fcb199609527c6858b31952d395039b8dc7ef842a2a92d"
+  },
+  "Inputs/TrainingProbes/training_probe_02467_input.wav": {
+   "bytes": 3969044,
+   "sha256": "1adab6416129e7c93166c45cccffba062204bf98eb247c9c2fb06e9f77c63491"
+  },
   "Inputs/TrainingProbes/training_probe_02482_input.wav": {
    "bytes": 3969044,
    "sha256": "bac962e308ee9d5943f91daee8bd7bacb5da8fcd4d84abaf05267b77204ab96d"
@@ -358,9 +446,17 @@
    "bytes": 3969044,
    "sha256": "c01b6ebcde43551a815df15c96f6b301cdd0f6676a39e622d29e9d4aafdffbfd"
   },
+  "Inputs/TrainingProbes/training_probe_02721_input.wav": {
+   "bytes": 3969044,
+   "sha256": "b9f0ef09c9152dd8fba0b8cb5d5538afc7577d6bc47f94dc7ea9d30bf55cdf18"
+  },
   "Inputs/TrainingProbes/training_probe_02824_input.wav": {
    "bytes": 3969044,
    "sha256": "a756b1496eb9978f016fe7864bf07781a21b6b490612368a5e0128e61cddf019"
+  },
+  "Inputs/TrainingProbes/training_probe_03004_input.wav": {
+   "bytes": 3969044,
+   "sha256": "052e9b9073f9368ee40f783307b6a5b3c1ec35beaa024279e969df17e11f65b2"
   },
   "Inputs/TrainingProbes/training_probe_03022_input.wav": {
    "bytes": 3969044,
@@ -914,6 +1010,14 @@
    "bytes": 3969044,
    "sha256": "72764f69f9dd6475cd1e6bb078db11c050af1ff7fba308ef90c8da478db0cef3"
   },
+  "Outputs/Encoded/TrainingProbes/training_probe_00244_363_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "9dfd056142cda52cd07ae63041d910118ccb87d9c933d88ff5f238eb29f0ffce"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_00331_362_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "ed6de2a7f8d3ea398d9f09ba92e46127e20afe3390b523addf158a2a7c847920"
+  },
   "Outputs/Encoded/TrainingProbes/training_probe_00340_362_encode.wav": {
    "bytes": 3969044,
    "sha256": "5b7ee72d2dce6b8b47545f7d6b3b70e2e1f562f8c7ca95c20f2e57fbb8c27d9b"
@@ -921,6 +1025,10 @@
   "Outputs/Encoded/TrainingProbes/training_probe_00382_363_encode.wav": {
    "bytes": 3969044,
    "sha256": "70223d2dcfd56d910115a7c2c962b0bf1b1e87a667abc5ec514b2ba4f10328cd"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_00396_362_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "92aef8358fd2eb28e2c92702e368034114c7235e4fb2be46595a310bd18a6d02"
   },
   "Outputs/Encoded/TrainingProbes/training_probe_00541_363_encode.wav": {
    "bytes": 3969044,
@@ -934,9 +1042,17 @@
    "bytes": 3969044,
    "sha256": "c053356e88f3397300cfcce428dee7def10bbb4e7d56185515abdf47df02823f"
   },
+  "Outputs/Encoded/TrainingProbes/training_probe_00583_362_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "0fddf97cbce334457330d2394df722c9cd2316298d662b5dbe676dc19ea92485"
+  },
   "Outputs/Encoded/TrainingProbes/training_probe_00656_363_encode.wav": {
    "bytes": 3969044,
    "sha256": "514101cd36ae22b3f13362ff2a9f89f73e4a794aad81bef2af25c107aa88461f"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_00658_362_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "0a511aa466b0e2eb0273e034d9b8843f443b3dba811b1f95b7783ba3d058ad36"
   },
   "Outputs/Encoded/TrainingProbes/training_probe_00816_362_encode.wav": {
    "bytes": 3969044,
@@ -958,9 +1074,41 @@
    "bytes": 3969044,
    "sha256": "93bd7c8df85e5a6e6f7c0bf95bfea049187aa5437927939ee847fbdf02c8e234"
   },
+  "Outputs/Encoded/TrainingProbes/training_probe_00910_363_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "6df2be248361fa6e47ef152198de7cb3c68a3844f118a53bb994f7b3882ba735"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_00929_363_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "0e57db9fa3282d52babe79998d7aed420e6ede297c879665768c45efae3b0f0d"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_01003_363_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "bab01943ce61f1adc93346ca181d571be5275a09d09136e5fc55748a787c4e30"
+  },
   "Outputs/Encoded/TrainingProbes/training_probe_01110_362_encode.wav": {
    "bytes": 3969044,
    "sha256": "7ec5b6f27a549118090d5816aedf8bbb13cdf88c1fb6ba9f7ab761d46dd5624f"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_01130_363_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "85dde41aa8748d9e355a62e15b368d72897284f08662d720158d3d510eb498de"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_01150_363_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "c820a4d6fc626e60dc3f9513d4a7cdd0f38f9387943f981f73b5437d2364066a"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_01159_362_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "3872a28b8f872db9cf40c5406140f1bc5a270ebd8b58df018287408fdc1bb8d7"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_01185_362_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "2e77e9fbc72ac338373d5dae0f7a1c8467cda090b9af49e8d6b5ad3be88a5cd5"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_01213_362_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "230d9880b065dcac2e7f94c95613ab92fb21df43c4803b19c92ef4f94f46426b"
   },
   "Outputs/Encoded/TrainingProbes/training_probe_01236_363_encode.wav": {
    "bytes": 3969044,
@@ -978,9 +1126,21 @@
    "bytes": 3969044,
    "sha256": "1391b2622a01a7bcfba13f84a0fb1750d8ebc6e742863ad3c6f26683688ec7cb"
   },
+  "Outputs/Encoded/TrainingProbes/training_probe_01380_363_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "3f94e2dd391157e806f498456213e278069cb3d665e13922ca6295353e10229d"
+  },
   "Outputs/Encoded/TrainingProbes/training_probe_01402_363_encode.wav": {
    "bytes": 3969044,
    "sha256": "c6bc2a39bbca8d4782cd6836d6d32db3d8a87856702d84fbd36be2ba043a6f6d"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_01439_363_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "c5599fab82728c3349b3faf98b3e8e3fc27caf258485c0b7f4ebf7d3b5441e3f"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_01447_362_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "16ee283b64cf8b311674638d3be4babc22a23e34f71467ddcb55c577059f1f4f"
   },
   "Outputs/Encoded/TrainingProbes/training_probe_01478_362_encode.wav": {
    "bytes": 3969044,
@@ -997,6 +1157,10 @@
   "Outputs/Encoded/TrainingProbes/training_probe_01573_362_encode.wav": {
    "bytes": 3969044,
    "sha256": "cd85c60f20ea5eba1464cf444c4bd181b224872df14162f4ae7cc12824c63bc4"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_01577_363_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "b62df4bcd37bb781936788e1eaf9b980bafce41865ea000cfb6a08c94c03a80d"
   },
   "Outputs/Encoded/TrainingProbes/training_probe_01628_362_encode.wav": {
    "bytes": 3969044,
@@ -1022,6 +1186,10 @@
    "bytes": 3969044,
    "sha256": "fc5f07a19fcdad808a75942ce3a1a5605e40c29091141239d71072944b58cffe"
   },
+  "Outputs/Encoded/TrainingProbes/training_probe_01935_362_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "35a492e445e318f634a7b1bd5989b196b128e49e4d200e96596e4ffcc61b6631"
+  },
   "Outputs/Encoded/TrainingProbes/training_probe_01943_363_encode.wav": {
    "bytes": 3969044,
    "sha256": "09cf16d1cca7abed5673298ac25a9ebc2bc0bac93547c06dab8d0a4cb354df64"
@@ -1037,6 +1205,10 @@
   "Outputs/Encoded/TrainingProbes/training_probe_02070_363_encode.wav": {
    "bytes": 3969044,
    "sha256": "0a66dfbba9076498ac2e9cc015508ab5ca356e869844841819486e82ad2f7586"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_02174_362_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "87c81358af9e3350a5e7ab845184071e5dd481b128df6531fe4919cbe57b0350"
   },
   "Outputs/Encoded/TrainingProbes/training_probe_02217_363_encode.wav": {
    "bytes": 3969044,
@@ -1062,6 +1234,18 @@
    "bytes": 3969044,
    "sha256": "df2bfca0aa9ee6362709bd03efbd6288efd3e3989ab1be015f4e9a69d86fe49c"
   },
+  "Outputs/Encoded/TrainingProbes/training_probe_02429_362_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "3d94f70fc314170bbd619b34b4e4bc5cbe99883ba45b086ee141a1f37e5dd58a"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_02466_363_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "27e2e841987e8e1042c70e16836b20a7cffced55e491a8542a78559b6f79cdfb"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_02467_363_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "a36ca7105005a9cf7abb43a60bbf76d8f99c53f40072eeb9e05b97767d30b96c"
+  },
   "Outputs/Encoded/TrainingProbes/training_probe_02482_363_encode.wav": {
    "bytes": 3969044,
    "sha256": "4f68616c842e708f333fa443353162d1533a6b137ce5343b59df4a56594d81cc"
@@ -1086,9 +1270,17 @@
    "bytes": 3969044,
    "sha256": "fd0bef9b7485ed94ed9810c3e9f3fe7e610e0cbe15ca280cbb4aa3967d837427"
   },
+  "Outputs/Encoded/TrainingProbes/training_probe_02721_363_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "f59c599a6d456f6831dafeeb26db165261ae02db5707edd00950a2fe0c40251b"
+  },
   "Outputs/Encoded/TrainingProbes/training_probe_02824_363_encode.wav": {
    "bytes": 3969044,
    "sha256": "4c87254c438680e3f78be3c0bcad261507c15c82a17fc0dda0d32a33ea80f6fa"
+  },
+  "Outputs/Encoded/TrainingProbes/training_probe_03004_362_encode.wav": {
+   "bytes": 3969044,
+   "sha256": "378900b1462b263b765aded8f7fd7b4263e38eae4b232b25ee4ff34ae2640c77"
   },
   "Outputs/Encoded/TrainingProbes/training_probe_03022_363_encode.wav": {
    "bytes": 3969044,
