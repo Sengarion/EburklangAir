@@ -435,6 +435,9 @@ With blocks of one sample 0.0.4 and 0.0.5 give the same output, bit for bit, in 
 REAPER 7.86 on macOS, VST3 and CLAP, 2026-12-31. Renders of noise with level jumps, compared with the engine run outside the host. Repeated on 2027-01-01 with the published package of 0.0.7 and
 all ten controls: the same within these limits, -137 dB or lower at every sample rate with fixed settings, Difference -211. Bypassed, nothing is left. The delay is reported correctly (72 samples at 48 kHz, 64 at 96 kHz).
 
+Repeated again on 2027-01-01 with the published package of 0.1.0. Every mode in both models and all four channel modes, 40 settings in VST3 and CLAP: identical to the engine, sample for sample. Against the sound code of 0.0.9 the same renders are identical in Vintage,
+in Mono and on the left in Dual Mono; only Modern differs, through its second channel, as intended (in Stereo and Mid/Side on both outputs). Projects saved with 0.0.7 open with all settings in every channel mode. The rest is as in the table.
+
 | Render | Difference, dB against the signal |
 |---|---|
 | Seven settings, saved and reopened, mono recording, 44.1 and 96 kHz | -139 or lower |
