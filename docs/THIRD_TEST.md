@@ -3,6 +3,8 @@
 **Run once, on 2026-12-31: [all limits met](#result-2026-12-31-all-limits-met).** Method, limits and the list of recordings were fixed here before any of them was downloaded. The [second test](SECOND_TEST.md) belongs to the model of 0.0.5. In 0.0.6 the detector also hears the band before its
 gain cell, as in the [circuit](CIRCUIT.md#the-detectors-second-input-s-found-on-2026-12-31), and every fitted number is new, so this model needs recordings of its own.
 
+**The model has changed once more since:** 0.0.7 has no final test yet, and the results here don't apply to it.
+
 ## What is tested
 
 - The model of `Source/dsp/Encoder.h` with the numbers in `tools/fit/params/`, 4x oversampling: the plugin's Full mode at 100%.

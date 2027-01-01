@@ -20,13 +20,9 @@ for m in Q:
         b = np.concatenate([i.error(run(Q[m], i.x, 4)) for i in (Noise(p, q, 27) for p, q in split_files("validation", u))])
         print(f"  model {m} on unit {u}: {rms(a):.2f} | {rms(b):.2f}")
 
-print("\nPeak level error in the first 3 ms after a step up, dB (model minus hardware, mean of steps)")
+print("\nPeak level error in the first 3 ms after the first step up (one cycle at 40 Hz), dB, model minus hardware, converters included on both sides")
 for r in (r for r in rows if r["probe_type"] == "sine_burst" and r["feature_length_ms"] == 100):
-    x = read(r["audio_in_path"]); env = np.abs(x) > 10 ** (-27 / 20); idx = np.flatnonzero(env)
-    st = idx[np.r_[True, np.diff(idx) > 0.1 * FS]]; st = st[st < len(x) - 1000]; w = int(max(0.003, 1 / r["frequency"]) * FS); out = []
-    for u in Q:
-        h, y = read(r[f"encode_path_{u}_ch1"]) * 10 ** (LOSS[0] / 20), run(Q[u], x, 4)
-        out.append(np.mean([db(np.abs(y[s:s + w]).max() / np.abs(h[s:s + w]).max()) for s in st]))
+    out = [i.error(run(Q[u], i.x, 4))[0] for u in Q for i in [Peak(r, u + "_ch1")]]
     print(f"  {r['frequency']:6.0f} Hz   362 {out[0]:+.2f}   363 {out[1]:+.2f}")
 
 fig, ax = plt.subplots(2, 4, figsize=(15, 7), layout="constrained")

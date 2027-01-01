@@ -21,12 +21,11 @@ struct Params
     double fet = 4.3, soft = 0.14;                         // FETs: steepness, and width of their exponential start in volts
     double swing = 33;                                     // how much the signal across the second FET changes its resistance
     double clip = 0.086;                                   // clipper level of band 2; the others follow from the summing resistors
-    double bypass = 1.2, feed = 1;                         // drop of D404 + D405, volts; scale of R436 + R437 while charging
-    double up = 0.5, down = 0.6;                           // drops of D406 + D407 and of D408, volts
-    double upOhms = 900, downOhms = 8000;                  // resistance of those while they conduct
-    double hold = 1;                                       // scale of R435, which sets how long the first smoother holds
-    double hold1 = 0.77;                                   // the same for band 1 alone, on top of hold
-    double below = 0.2, linger = 0.62;                     // first smoother: how far below rest it aims while falling, volts; second: speed of small falls
+    double feed = 1;                                       // scale of R436 + R437 while charging
+    double up = 0.9, down = 1;                             // D406 + D407 with Q409, and D408: their voltage at 0.1 mA
+    double upOhms = 100;                                   // resistance in series with D406 + D407
+    double hold1 = 1;                                      // scale of R135, which sets how long band 1's first smoother holds
+    double below = 0.6;                                    // how far below rest the first smoother aims while falling, volts
     double top = 30e3;                                     // first-order roll-off of the input, Hz
     double hears = 0.11;                                   // how much of band 2's input its detector hears, next to the output; the others follow from the summing resistors
     double roll = 50e3;                                    // first-order roll-off of the amplifiers of bands 2 to 4 (C403), Hz
@@ -70,24 +69,23 @@ public:
             constexpr double sum[] { 11.3 / 11.0, 1, 11.3 / 8.87, 11.3 / 9.53 }; // R109, R209, R309, R409
             constexpr double r435s[] { 560e3, 560e3, 270e3, 270e3 }, r436[] { 20e3, 20e3, 10e3, 10e3 }, c406[] { 2.2e-6, 2.2e-6, 1e-6, 1e-6 };
             constexpr double c410 = 0.1e-6, r440 = 47e3;
-            const double r435 = p.hold * (b == 0 ? p.hold1 : 1) * r435s[b], ra = r436[b], charge = p.feed * ra;
+            const double r435 = (b == 0 ? p.hold1 : 1) * r435s[b], ra = r436[b];
             weight[b] = float (p.weight[size_t (b)]); sense[b] = float (p.sense[size_t (b)]); start[b] = float (p.start[size_t (b)]);
             unclip[b] = float (1 / (p.clip * sum[b])); hears[b] = float (p.hears * sum[b]);
             tap[b] = float (1 - ra / (r435 + 2 * ra));
-            fall1[b] = part (dt / (r435 + 2 * ra) / c410); rise1[b] = part (dt / (2 * charge) / c410); fast1[b] = part (dt / charge / c410);
-            slow2[b] = part (dt / r440 / c406[b]); sink2[b] = part (dt * p.linger / r440 / c406[b]);
-            up2[b] = part (dt * (1 / r440 + 1 / p.upOhms) / c406[b]); down2[b] = part (dt * (1 / r440 + 1 / p.downOhms) / c406[b]);
-            upDrop = float (p.up / (p.upOhms / r440 + 1)); downDrop = float (p.down / (p.downOhms / r440 + 1));
+            fall1[b] = part (dt / (r435 + 2 * ra) / c410); rise1[b] = part (dt / (p.feed * ra) / c410);
+            slow2[b] = part (dt / r440 / c406[b]); up2[b] = float (upSlope) * part (dt / p.upOhms / c406[b]);
+            downStart[b] = float (p.down / slope - std::log (testAmps * dt / (c406[b] * slope)));
         }
         rollG = float (onePole (p.roll)); sumG = onePole (fSum);
         perSoft = float (1 / p.soft); fet = float (p.fet * p.soft / 13300); swing = float (p.swing * p.fet / 13300);
-        bypass = float (p.bypass); upStart = float (p.up); downStart = float (p.down); below = float (p.below);
-        rest = quiet (p); reset();
+        below = float (p.below); upStart = float (std::log (testAmps * p.upOhms / upSlope) - p.up / upSlope);
+        rest = quiet (p); settle(); reset();
     }
     void reset() noexcept
     {
         for (auto* f : { &coupling, &low, &high3, &high4 }) f->reset();
-        topS = addedS = sumS = 0; v1 = v2 = gate = cell = rolled = last = all (0); ratio = all (1); for (int b = 0; b < 4; ++b) seen[b] = float (rest[size_t (b)]);
+        topS = addedS = sumS = 0; v1 = quiet1; emitter = v2 = gate = quiet1 * tap; cell = rolled = last = all (0); ratio = all (1); for (int b = 0; b < 4; ++b) seen[b] = float (rest[size_t (b)]);
     }
 
     // use: how much of each band signal is added (1 = as the hardware). direct: how much of the main path stays; 0 leaves only what is added.
@@ -140,19 +138,43 @@ private:
     static Vec all (float x) noexcept { return Vec { x, x, x, x }; }
     static Vec root (Vec x) noexcept { for (int i = 0; i < 4; ++i) x[i] = std::sqrt (x[i]); return x; }
 
-    // All bands at once and without branches. The gates act one sample late (6 us), so that a sample needn't wait for the last one.
+    // ln (1 + e^u), an exponential start that turns into a straight line. Without calls to exp and log: for u < 0 it is 1 / a^8, off by less than 0.0003.
+    static Vec plus (Vec u) noexcept
+    {
+        const Vec t = u < 0.0f ? -u : u, t2 = t * t;
+        const Vec a = 1.04687979f + 0.0943955179f * t + t2 * (0.0153331381f - 0.000428578099f * t + 3.66037954e-5f * t2), a2 = a * a, a4 = a2 * a2;
+        return (u > 0.0f ? u : all (0)) + 1.0f / (a4 * a4);
+    }
+    // A diode and a resistor in series. z: the voltage across both, in units of the diode's slope, plus a constant for its size. The voltage across the
+    // resistor in the same unit is w in w + ln w = z (Lambert's W). Takes l = plus (z); within 0.6% for z from -12 to 130.
+    static Vec series (Vec l) noexcept { return l - l * l * (0.5f + 0.00040752f * l) / (1.0f + l * (1.16264688f + 0.113954825f * l)); }
+
+    // The first smoother. It charges through the rectifier's diodes, R436 and R437; D404 + D405 lie across R436 and take over above
+    // their voltage. Returns the voltage of Q409's emitter, which taps between R436 and R437. It discharges through R435 as well.
+    Vec first (Vec rect) noexcept
+    {
+        const Vec both = float (slope) * series (plus ((rect - v1) * float (1 / slope) + leak)), half = 0.5f * both;
+        const Vec more = half - float (bypass), push = half + (more > 0.0f ? more : all (0)), e = v1 * tap + push;
+        v1 += rise1 * push - fall1 * (v1 + below); return e;
+    }
+    void settle() noexcept // finds where the first smoother rests: a balance of the diodes' leakage and R435
+    {
+        const Vec r = rise1, f = fall1; rise1 = all (0.02f); fall1 = 0.02f * f / r; v1 = all (0);
+        for (int i = 0; i < 4000; ++i) first (all (0));
+        quiet1 = v1; rise1 = r; fall1 = f;
+    }
+
+    // All bands at once and without branches. The two smoothers and the gates act one sample after another (6 us each), so that a
+    // sample needn't wait for the last one.
     Vec compress (Vec in) noexcept
     {
-        // How far each FET conducts: ln (1 + e^u), an exponential start that turns into a straight line. Without calls to
-        // exp and log: for u < 0 it is 1 / a^8, off by less than 0.0003.
-        const Vec u = (gate - start) * perSoft, t = u < 0.0f ? -u : u, t2 = t * t; gate = v2;
-        const Vec a = 1.04687979f + 0.0943955179f * t + t2 * (0.0153331381f - 0.000428578099f * t + 3.66037954e-5f * t2), a2 = a * a, a4 = a2 * a2;
-        const Vec flat = fet * ((u > 0.0f ? u : all (0)) + 1.0f / (a4 * a4));
-        // A signal across the second FET makes it conduct more, most of all about 0.8 V above the start. The first one loses 0.089 times as much
+        // How far each FET conducts.
+        const Vec u = (gate - start) * perSoft, flat = fet * plus (u); gate = v2;
+        // A signal across the second FET makes it conduct more, most of all about 1 V above the start. The first one loses 0.14 times as much
         // at the same signal, written so that it stays above zero. The shape and that share come from the third harmonic at 500 Hz and 5 kHz.
-        const Vec off = u - 7.7f, bend = swing * last * last / (4.0f + 0.39f * off * off);
+        const Vec off = u - 5.9f, bend = swing * last * last / (4.0f + 0.8f * off * off);
         // Gain cell: 10k, shunt of 3k3 + FET, R408, shunt FET. w1 and w2 are the conductances of the FETs.
-        const Vec w1 = flat * flat / (flat + 0.089f * bend * ratio), w2 = flat + bend, z1 = 3300.0f * w1 + 1.0f, z2 = Vec { 47e3f, 10e3f, 47e3f, 47e3f } * w2 + 1.0f;
+        const Vec w1 = flat * flat / (flat + 0.14f * bend * ratio), w2 = flat + bend, z1 = 3300.0f * w1 + 1.0f, z2 = Vec { 47e3f, 10e3f, 47e3f, 47e3f } * w2 + 1.0f;
         const Vec pass = z1 / (z1 * z2 + 10e3f * (w1 * z2 + w2 * z1)), out = pass * in, r21 = z2 / z1; cell = weight * pass;
         last = out; ratio = r21 * r21; // ratio: signal across the first FET over that across the second, squared
 
@@ -165,23 +187,23 @@ private:
         // The detector hears the band's output through R425 (4.3k) and its input, before the gain cell, through R426 (10k). So it
         // keeps turning down when the output hardly grows any more. Left out up to 0.0.5, which made loud highs up to 0.3 dB too loud.
         const Vec heard = y + hears * in;
-        // Volts above rest. v1: C410, charged through R436 + R437 and discharged through R435 as well. The follower
-        // Q409 (e) taps between R436 and R437. v2: C406, the FETs' gates, charged and discharged through R440 and diodes.
-        const Vec rect = sense * (heard < 0.0f ? -heard : heard), rise = rect - v1, past = rect - bypass;
-        const auto falls = rise <= 0.0f, fast = rise > 2.0f * bypass;
-        const Vec e = falls ? v1 * tap : fast ? past : 0.5f * (v1 + rect);
-        v1 += (falls ? fall1 : fast ? fast1 : rise1) * ((falls ? all (-below) : fast ? past : rect) - v1); v1 = v1 > 0.0f ? v1 : all (0);
-        const Vec d = e - v2;
-        const auto up = d > upStart, down = d < -downStart;
-        v2 += (up ? up2 : down ? down2 : d < 0.0f ? sink2 : slow2) * (d - (up ? all (upDrop) : down ? all (-downDrop) : all (0)));
+        // Volts above rest. v1: C410, the first smoother. v2: C406, the FETs' gates, charged and discharged through R440 and diodes. The diodes start to conduct
+        // gradually. Up to 0.0.6 they were switches with a fixed drop, which turned the bands down too fast after a jump to a medium level.
+        const Vec drive = sense * heard, rect = drive < 0.0f ? (drive > -float (swing1) ? -drive : all (float (swing1))) : (drive < float (swing2) ? drive : all (float (swing2)));
+        const Vec d = emitter - v2, l = plus (d > 0.0f ? d * float (1 / upSlope) + upStart : d * float (-1 / slope) - downStart);
+        emitter = first (rect); v2 += slow2 * d + (d > 0.0f ? up2 * series (l) : float (-slope) * l);
         return y;
     }
 
     static constexpr double f1 = 80.8, q1 = 0.729, f3 = 2977, q3 = 0.700, f4 = 9582, q4 = 0.795, share = 1.0327, // share: R280 / R282 / 2
                             fSum = 44.4e3; // C530, 1500 pF, across the four summing resistors and R537
+    // The control circuit's diodes, volts. slope: per factor e of current, for a 1N914. upSlope: the same for D406, D407 (germanium) and Q409 in series.
+    // bypass: D404 + D405. swing1, swing2: as far as Q408 can drive the rectifier, one half of the wave and the other.
+    static constexpr double slope = 0.049, upSlope = 0.1, bypass = 1.25, swing1 = 5.6, swing2 = 3.4, testAmps = 1e-4;
+    static constexpr float leak = -1.58923520511658f; // ln (0.01 V / slope): D402's and D403's current at rest, 0.5 uA, through R436 + R437
     Svf coupling, low, high3, high4;
     double mainGain = 1, topG = 1, topS = 0, addedG = 0, addedS = 0, sumG = 1, sumS = 0; Gains rest {};
-    Vec v1 {}, v2 {}, gate {}, cell {}, rolled {}, last {}, ratio {}, seen {}, weight {}, sense {}, start {}, unclip {}, hears {}, tap {}, fall1 {}, rise1 {}, fast1 {}, slow2 {}, sink2 {}, up2 {}, down2 {};
-    float rollG = 0, below = 0, fet = 0, perSoft = 1, swing = 0, bypass = 0, upStart = 0, downStart = 0, upDrop = 0, downDrop = 0;
+    Vec v1 {}, v2 {}, gate {}, cell {}, rolled {}, last {}, ratio {}, seen {}, weight {}, sense {}, start {}, unclip {}, hears {}, tap {}, fall1 {}, rise1 {}, slow2 {}, up2 {}, downStart {}, quiet1 {}, emitter {};
+    float rollG = 0, below = 0, fet = 0, perSoft = 1, swing = 0, upStart = 0;
 };
 }

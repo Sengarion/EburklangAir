@@ -26,7 +26,7 @@ With input x after the coupling high-pass and the input roll-off, band signals b
     y = M (x + s(h(u₁c₁ + u₂c₂) + u₃c₃ + u₄c₄)),    h: high-pass near 6 Hz; bands 3 and 4 don't need it. s: C530, 44.4 kHz
     cₙ = clip(roll-off(wₙ A(v₂) bₙ))
     A(v): 10k into 3.3k + FET, then R408 into FET;    FET conductance = k · softplus(v₂ − v₀ₙ) ± a part for the signal across it
-    v₁: charges towards sₙ |cₙ + eₙbₙ| through R436 + R437, discharges through R435 to a little below rest
+    v₁: charges towards sₙ |cₙ + eₙbₙ|, at most 5.6 or 3.4 V, through two diodes and R436 + R437, discharges through R435 to a little below rest
     v₂: follows v₁ through R440, and through diodes for large differences
 
 - eₙ is what the detector hears of the band before its gain cell. One number per unit is fitted; the four follow from the summing resistors.
@@ -36,11 +36,12 @@ With input x after the coupling high-pass and the input roll-off, band signals b
   Both bands need it: with band 3 held down, band 4 alone would take away near 5 kHz.
 - Presence is band 3 with its fill, Silk band 4 with its fill. The compressors run the same in every mode, so the two add up to Air Smooth exactly; a
   test checks it.
-- Fitted per unit to levels and phase: M, wₙ, sₙ, v₀ₙ, k, the bend, clip level, five numbers for the first smoother's charge and discharge and the second's
-  small falls, drop and resistance of two diode paths, input roll-off, the discharge of band 1, e, and both coupling high-passes. That is 30 numbers, plus the scale of R435 and C403's roll-off for the 363.
+- Diodes are exponential. A diode in series with a resistor needs Lambert's W function; the model uses a fraction that is within 0.6% of it, without calls to `exp` or `log`.
+- Fitted per unit to levels and phase: M, wₙ, sₙ, v₀ₙ, k and the softness of the FETs' start, clip level, the scale of R436 + R437, voltages of both diode paths of the second smoother and the resistance of one, the rest
+  the first smoother falls to, the discharge of band 1, input roll-off, e, and both coupling high-passes. That is 27 numbers, plus C403's roll-off for the 363.
 - Set separately: the FETs' signal term, from the third harmonic.
 - The band filters and the capacitors aren't fitted.
-- The gates act one sample late (6 us), so that the processor can work on several samples at once.
+- Both smoothers and the gates act one sample after another (6 us each), so that the processor can work on several samples at once.
 
 ## Rules
 
@@ -52,7 +53,7 @@ With input x after the coupling high-pass and the input roll-off, band signals b
 
 `Engine` runs input → oversampling → calibration gain → encoder → the same gain taken out → downsampling → output gain → bypass.
 
-- **Level:** the main path's fitted gain (-0.05 dB in the 362, +0.14 dB in the 363) is taken out, so Amount 0 is 0 dB and both models agree. Otherwise
+- **Level:** the main path's fitted gain (+0.09 dB in the 362, +0.15 dB in the 363) is taken out, so Amount 0 is 0 dB and both models agree. Otherwise
   Full at 100% is exactly the tested model; a test compares them.
 - **Amount** scales u₁…u₄ and Mode sets u₁ = u₂ = 0 or adds the fill. The compressors keep working in all bands, so neither needs a separate dry path or clicks.
 - **Calibration** acts at the oversampled rate, sample by sample, so it cancels while it moves.
@@ -61,6 +62,7 @@ With input x after the coupling high-pass and the input roll-off, band signals b
   sample. The capacitors keep their own voltages, so the louder channel works as if alone and equal channels don't change. Mono feeds (L + R) / 2 to both.
 - **Mid/Side** turns L and R into (L + R) / 2 and (R - L) / 2 right before the encoder and back right after it, at the oversampled rate, so both use the same
   matrix also while it moves. Each has its own amount and its compressors work alone. The side is usually quieter, so it gets more lift.
+  The rectifier reaches further on one half of the wave, so turning a loud sound upside down, or swapping left and right here, changes the result slightly (-55 dBFS at most for noise of -25 dBFS).
 - **Auto gain** compares the weighted power of input and output over up to 1.5 s, both channels together, and moves its gain with 0.75 s once settled. After a change of
   setting it starts from the last 0.2 s. Below -70 dB it holds, within ±24 dB it corrects. It depends on what was played before, so two renders can differ.
 - **Difference** leaves out the main path inside the model, so only what Amount adds comes out. With the same sound at Amount 0 it adds up to the whole; a test checks it.

@@ -6,7 +6,7 @@ import os; os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import concurrent.futures as cf, json, sys, time
 import pyarrow.parquet as pq
 from scipy.optimize import least_squares
-from scipy.signal import bilinear, lfilter
+from scipy.signal import bilinear, butter, lfilter, sosfilt
 from model import *
 from recordings import DATA, FS, RAW, db, phasor, probes, read
 
@@ -65,13 +65,24 @@ class Timing:
     def every(s, y): return db(phasor(y, s.f, s.win, s.hop)[1] / s.zx) - s.target
     def error(s, y): return s.every(y)[s.ok]
 
+def _half():
+    """Half of the converters' response, for one of the two: half the level in dB and half the phase, from the recording made without the hardware."""
+    r = next(r for r in probes() if r["probe_type"] == "mls_ramp"); x, c = read(r["audio_in_path"]), read(r["DA_AD_path"]); n = 1 << 21
+    X, C = rfft(x, n), rfft(c, n); ir = irfft(C * np.conj(X) / (np.abs(X) ** 2 + 1e-4 * np.mean(np.abs(X) ** 2)), n); ir = np.r_[ir[-1024:], ir[:1024]] * np.hanning(2048)
+    H = rfft(np.roll(np.r_[ir, np.zeros(6144)], -1024)); phase = np.unwrap(np.angle(H)); top = np.argmax(np.arange(len(H)) * FS / 8192 > 21000); phase[top:] = phase[top]
+    return np.sqrt(np.abs(H)) * np.exp(0.5j * phase)
+HALF = _half()
+def converter(x): # short signals only
+    n = 8192; assert len(x) < n - 2048; return irfft(rfft(x, n) * HALF, n)[:len(x)]
+
 class Peak:
-    """Peak level in the first 3 ms after a step up (one cycle at 40 Hz). Timing starts too late to see it."""
+    """Peak level in the first 3 ms after a step up (one cycle at 40 Hz). Timing starts too late to see it.
+    The converters are in it: their steep filter alone makes the first 0.3 ms at 18 kHz quieter."""
     def __init__(s, r, ch):
-        s.x = read(r["audio_in_path"])[:int(1.1 * FS)]; a = np.flatnonzero(np.abs(s.x) > 10 ** (-27 / 20))[0]
-        s.part = slice(a, a + int(max(0.003, 1 / r["frequency"]) * FS)); s.weight = 0.5
-        s.target = db(np.abs(read(r[f"encode_path_{ch}"])[s.part]).max()) + LOSS[0]
-    def error(s, y): return np.array([db(np.abs(y[s.part]).max()) - s.target])
+        x = read(r["audio_in_path"]); a = np.flatnonzero(np.abs(x) > 10 ** (-27 / 20))[0]; n = int(max(0.003, 1 / r["frequency"]) * FS)
+        s.through = converter if r["frequency"] > 200 else lambda y: y * 10 ** (-LOSS[0] / 20) # a short piece says nothing about 40 Hz, where the converters only lose level
+        s.x = converter(x[a - 3000:a + n + 1000]) if r["frequency"] > 200 else x[a - 3000:a + n + 1000]; s.part = slice(2990, 3000 + n); s.weight = 0.5; s.target = db(np.abs(read(r[f"encode_path_{ch}"])[a - 10:a + n]).max())
+    def error(s, y): return np.array([db(np.abs(s.through(y)[s.part]).max()) - s.target])
 
 class Third:
     """Third harmonic against the fundamental on the slow sine ramps, dB, where the hardware's is clear of the noise."""
@@ -118,9 +129,21 @@ class Noise:
         s.weight = 2.0 / np.sqrt(s.ok.sum())
     def error(s, y): return (bands(y) - s.target)[s.ok]
 
+MS = np.array([0, 1, 2, 3, 4, 6, 8, 12]); BANDS = [butter(3, b, "band", fs=FS, output="sos") for b in zip(EDGES[1:-1], EDGES[2:])]
+def jumps(x):
+    """Where noise rises by 10 dB or more within 3 ms."""
+    n = 44; l = 10 * np.log10(np.convolve(x ** 2, np.ones(n) / n, "valid")[::n] + 1e-12); out = []; last = -FS
+    level = lambda y: 10 * np.log10(np.mean(y ** 2) + 1e-12)
+    for a in np.flatnonzero(l[3:] - l[:-3] >= 9) * n:
+        if a - last < 15 * n: continue
+        b = a + 4 * n; after, before = level(x[b:b + 441]), level(x[max(a - 441, 0):a])
+        if after - before < 10: continue
+        last = a; p = a + np.argmax(np.convolve(x[a:b + n] ** 2, np.ones(8) / 8, "same") > 10 ** ((max(before, -70) + after) / 20))
+        if p > FS // 5 and p + 600 < len(x): out.append(p)
+    return np.array(out, int)
 class Phase:
     """Gain and phase of the noise files at eight frequencies. Gain: at five levels, in dB. The ranges of Noise are so wide that too much at
-    12 kHz and too little at 18 kHz cancel out there. Phase: how the phase turns between loud and quiet passages. Compared with the loudest
+    12 kHz and too little at 18 kHz cancel out there. The level of five bands in the first 12 ms after each jump, in dB. Phase: how the phase turns between loud and quiet passages. Compared with the loudest
     passages, the converters and the delay cancel out. In dB of error signal: 6.6 degrees are as far off as 1 dB."""
     N, CENTRES = 1024, np.array([2000, 3000, 4500, 6500, 9000, 12000, 15000, 17000])
     def __init__(s, pin, pout, seconds, start=2.0):
@@ -128,7 +151,7 @@ class Phase:
         level = 10 * np.log10(np.sum(np.abs(X) ** 2, 1) / s.N ** 2 / 0.375 * 2 + 1e-12); s.groups = [(level > lo) & (level <= hi) for lo, hi in ((-60, -46), (-46, -39), (-39, -33), (-33, -27), (-20, 0))]
         f = np.fft.rfftfreq(s.N, 1 / FS); s.bins = [(f > c / 1.1) & (f < c * 1.1) for c in s.CENTRES]; s.X = X; full = [g.sum() > 40 for g in s.groups]
         s.ok = np.repeat(full[:4], len(s.CENTRES)) & full[4]; s.target = s.turn(hw); s.weight = 1.5 / np.sqrt(max(s.ok.sum(), 1))
-        s.loss = np.interp(f, (EDGES[:-1] + EDGES[1:]) / 2, LOSS) - cut_at(f) / 2; s.all = np.repeat(full, len(s.CENTRES)); s.levels = s.gain(hw * 10 ** (s.loss / 20))
+        s.loss = np.interp(f, (EDGES[:-1] + EDGES[1:]) / 2, LOSS) - cut_at(f) / 2; s.all = np.repeat(full, len(s.CENTRES)); s.levels = s.gain(hw * 10 ** (s.loss / 20)); s.at = jumps(s.x); s.rises = s.rise(read(pout)[a:a + n]) + LOSS[1:, None, None]; s.clear = s.rises > -62; s.extra = 1 / np.sqrt(s.rises.size) / s.weight
     def spectra(s, x): return np.fft.rfft(np.lib.stride_tricks.sliding_window_view(x, s.N)[::s.N // 2] * np.hanning(s.N))
     def turn(s, Y):
         cross = [(Y[g] * np.conj(s.X[g])).sum(0) for g in s.groups]; loud = cross[4]
@@ -136,8 +159,12 @@ class Phase:
     def gain(s, Y):
         cross = [(Y[g] * np.conj(s.X[g])).sum(0) / (np.abs(s.X[g]) ** 2).sum(0) if g.any() else np.ones(s.X.shape[1]) for g in s.groups]
         return np.array([np.mean(db(c[b])) for c in cross for b in s.bins])
+    def rise(s, y):
+        out = []
+        for k in BANDS: e = np.r_[0, np.cumsum(sosfilt(k, y) ** 2)]; out.append(10 * np.log10(np.diff(e[s.at[:, None] + (MS * 44.1).astype(int)], axis=1) + 1e-12))
+        return np.array(out)        # band, jump, part of MS
     def parts(s, y): Y = s.spectra(y); return (s.gain(Y) - s.levels)[s.all], np.degrees(np.angle(s.turn(Y) * np.conj(s.target)))[s.ok] / 6.6
-    def error(s, y): return np.concatenate([e * k for e, k in zip(s.parts(y), (2 * np.sqrt(s.ok.sum() / s.all.sum()), 1))])
+    def error(s, y): return np.concatenate([e * k for e, k in zip(s.parts(y), (2 * np.sqrt(s.ok.sum() / s.all.sum()), 1))] + [((s.rise(y) - s.rises) * s.clear).ravel() * s.extra])
 
 def prepare(items):
     for i in items: i.up = up(i.x, FACTOR)
@@ -148,6 +175,7 @@ def simulate(q, i):
 
 # Not fitted here. The swing comes from the third harmonic (tools/validation/distortion.py swing): fitted with the levels, it would pull them off.
 FIXED = {"swing"}
+LOW, HIGH = np.array([RANGES[n] for n in NAMES]).T
 VOLTS = np.array([n.startswith("start") for n in NAMES])      # may move by volts, everything else by a factor
 
 if __name__ == "__main__":
@@ -159,10 +187,10 @@ if __name__ == "__main__":
         + [Phase(a, b, 12) for a, b in split_files("train", unit)[:4]]
         + [LowSteady(r, ch) for r in rows if r["probe_type"] == "mls_ramp"] + [LowBurst(r, ch) for r in rows if r["probe_type"] == "sine_burst" and r["frequency"] == 40 and r["feature_length_ms"] == 100])
     pool = cf.ThreadPoolExecutor(7)
-    fitted = np.array([n not in FIXED and (n not in ("hold", "roll") or unit != "362") for n in NAMES])     # the 362's are on the schematic: R435, and C403 with 6.45k
+    fitted = np.array([n not in FIXED and (n != "roll" or unit != "362") for n in NAMES])     # the 362's is the schematic's: C403 with 6.45k
     first = np.array(values(unit))
     def full(z):
-        change = np.zeros(len(first)); change[fitted] = z; return np.where(VOLTS, first + change, first * np.exp(change))
+        change = np.zeros(len(first)); change[fitted] = z; return np.clip(np.where(VOLTS, first + change, first * np.exp(change)), LOW, HIGH)
     def residuals(z):
         return np.concatenate([e * i.weight for e, i in zip(pool.map(lambda i: simulate(full(z), i), items), items)])
     def jac(z):

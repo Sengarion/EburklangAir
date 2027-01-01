@@ -5,6 +5,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <random>
 
 using namespace eburklangair::air;
 using Catch::Matchers::WithinAbs;
@@ -70,6 +71,24 @@ TEST_CASE ("The gain is held down just after a burst, as in the recordings", "[h
         if (i >= mid - half) { in += x * x; out += y * y; }
     }
     CAPTURE (r.hz, r.ms); CHECK_THAT (10 * std::log10 (out / in), WithinAbs (r.gain, 0.2));
+}
+
+TEST_CASE ("After a jump to a medium level the gain comes down as slowly as in the recordings", "[hardware]")
+{
+    // Noise from -54 to -30 dBFS, the gain 1 to 4 ms after the jump, 170 Hz to 18 kHz. The training recordings' noise has other spectra, so the hardware's
+    // gain is carried over: what the model gets here, corrected by its error on 10 (362) and 16 (363) such jumps in them. Up to 0.0.6 the diodes of the
+    // control circuit were switches, and the gain was 1.8 and 2.1 dB lower.
+    const auto [p, expected] = GENERATE (std::pair (fitted362, 8.4), std::pair (fitted363, 7.9));
+    const double fs = 176400; Encoder e; e.prepare (fs, p); std::mt19937 random (1); std::normal_distribution<double> normal; double in = 0, out = 0, held = 0;
+    struct Band { double a = 0, b = 0; double operator() (double x) { a += 0.47 * (x - a); b += 0.006 * (a - b); return a - b; } } before, after; // 18 kHz and 170 Hz
+    for (int jump = 0; jump < 40; ++jump)
+        for (int i = 0; i < 17640; ++i)
+        {
+            if (i % 4 == 0) held = normal (random);
+            const double x = std::pow (10.0, (i < 8820 ? -54 : -30) / 20.0) * held, a = before (x), b = after (e.process (x, all));
+            if (jump > 0 && i >= 8820 + 176 && i < 8820 + 706) { in += a * a; out += b * b; }
+        }
+    CHECK_THAT (10 * std::log10 (out / in), WithinAbs (expected, 0.7));
 }
 
 TEST_CASE ("Silence in gives exact silence out")

@@ -3,7 +3,7 @@
 import ctypes, os, pathlib, sys
 import numpy as np
 from scipy.fft import irfft, next_fast_len, rfft
-from parameters import NAMES, load, save, values
+from parameters import NAMES, RANGES, load, save, values
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/measurement"))
 # The model as a library, from "cmake --build build --target air". Another build folder: set EBURKLANGAIR_BUILD.

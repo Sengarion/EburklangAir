@@ -183,17 +183,17 @@ TEST_CASE ("Mono puts the middle on both outputs, exactly, also after a switch")
 
 TEST_CASE ("Mid/Side is the model on the middle and on the difference, each with its own amount")
 {
-    // Calculated apart: two single channels, one gets (L + R) / 2, the other (L - R) / 2. Usually they differ by 1e-7. But rounding can make a diode of
-    // the smoother conduct one sample earlier, and the step at its threshold isn't quite even: up to 6e-6 (-105 dBFS) that fades with the smoother.
+    // Calculated apart: single channels that get (L + R) / 2, (R - L) / 2, and (L - R) / 2. The last two aren't quite each other's opposite: the rectifier
+    // can swing further on one half of the wave. So with left and right swapped, the sides change by a little, up to -55 dBFS here.
     const auto mode = Engine::Mode (GENERATE (0, 1, 3)); const auto [amount, side] = GENERATE (std::pair (1.0, 1.0), std::pair (0.0, 1.0), std::pair (0.7, 0.2)); const auto l = noise (-25, 30000, 1), r = noise (-32, 30000, 2);
-    Sound mid (l.size()), difference (l.size()); for (size_t i = 0; i < l.size(); ++i) { mid[i] = 0.5f * (l[i] + r[i]); difference[i] = 0.5f * (l[i] - r[i]); }
+    Sound mid (l.size()), difference (l.size()), reverse (l.size()); for (size_t i = 0; i < l.size(); ++i) { mid[i] = 0.5f * (l[i] + r[i]); difference[i] = 0.5f * (r[i] - l[i]); reverse[i] = -difference[i]; }
     auto a = l, b = r; auto e = make ({ .mode = mode, .channels = Engine::Channels::midSide, .amount = amount, .side = side }), m = make ({ .mode = mode, .amount = amount }), d = make ({ .mode = mode, .amount = side });
-    run (e, a, &b); run (m, mid); run (d, difference);
-    float worst = 0; for (size_t i = 0; i < l.size(); ++i) worst = std::max ({ worst, std::abs (a[i] - mid[i] - difference[i]), std::abs (b[i] - mid[i] + difference[i]) });
+    auto n = make ({ .mode = mode, .amount = side }); run (e, a, &b); run (m, mid); run (d, difference); run (n, reverse);
+    float worst = 0; for (size_t i = 0; i < l.size(); ++i) worst = std::max ({ worst, std::abs (a[i] - mid[i] + difference[i]), std::abs (b[i] - mid[i] - difference[i]) });
     CAPTURE (int (mode), amount, side); CHECK (worst < 1e-5f);
 
     auto x = r, y = l; auto swapped = make ({ .mode = mode, .channels = Engine::Channels::midSide, .amount = amount, .side = side }); run (swapped, x, &y);
-    float other = 0; for (size_t i = 0; i < l.size(); ++i) other = std::max ({ other, std::abs (x[i] - b[i]), std::abs (y[i] - a[i]) });
+    float other = 0; for (size_t i = 0; i < l.size(); ++i) other = std::max ({ other, std::abs (x[i] - mid[i] + reverse[i]), std::abs (y[i] - mid[i] - reverse[i]) });
     CHECK (other < 1e-5f);
 }
 
