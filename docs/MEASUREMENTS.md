@@ -154,7 +154,7 @@ input is silent. In each unit it has two levels and nothing in between (measured
 | | | | 1, 3, 7, 9, 11, 13, 15: -95.8 to -96.0 | -0.04 to +0.13 dB |
 
 The last column (2 to 18 kHz, 12 to 34 ms after the fall) splits the recordings into the same groups, in the direction in which channel 2 differs from channel 1 after sine bursts: clearly in the 362, by little in the 363, where the
-groups overlap from 8 to 28 ms. So the hum's two groups are measured. Which of them is channel 1 is inferred from which hum is louder. That is firm for the 362. In the 363 the levels are 2 to 4 dB away from the silence recording, so it is only likely there.
+groups overlap from 8 to 28 ms. So the hum's two groups are measured. Which of them is channel 1 is inferred from which hum is louder. That is firm for the 362. In the 363 the levels are 2 to 4 dB away from the silence recording, so the hum alone makes it only likely there. Its steady gain confirms it: recordings 4, 8 and 14 match channel 1 of the named noise ramp, the other seven channel 2 ([Trial](TRIAL_FALLS.md)).
 
 In the 362 the highs that came back too late, by up to 1.1 dB on average, were all in the recordings of channel 2. That was no error of the model but the difference between two channels. What channel 1 leaves over:
 

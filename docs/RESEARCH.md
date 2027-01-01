@@ -12,6 +12,8 @@
    ([Measurements](MEASUREMENTS.md#the-noise-recordings-come-from-two-channels-found-on-2027-01-01)). That explains what came back too late in the 362. Still open on channel 1 alone: 0.1 to 0.6 dB too loud
    8 to 35 ms after falls in the 362, both signs in the 363. It depends on the level before the fall: after quiet passages both units
    hold 10 to 30% longer than the model. Bursts from -12 dBFS fit, sines and noise alike. No single number and no part that was tried explains it.
+   Narrowed down since ([Trial](TRIAL_FALLS.md)): all sine bursts fall from -12 to -42 dBFS, so they only fix that one fall. For the others the error follows the control voltage at the moment of the fall, in the 363 also the level after it, and not how long the sound had lasted. Fitting falls of
+   every size makes the 363's recovery 9 to 19% better and its steady sound worse; no version met the rule, so nothing was built in.
    **The channels differ by band:** up to 0.0.9 the model had one diode voltage for all bands, and the 363's second channel needed another one in the highs ([Measurements](MEASUREMENTS.md#why-the-363s-second-channel-is-worse-in-noise-2027-01-01)).
    The [sixth test](SIXTH_TEST.md) confirmed the 362's second channel and not the 363's. Since then a [voltage for each band](TRIAL_363_SECOND.md) has brought the 363's from 0.37 to 0.28 dB, confirmed by the [seventh test](SEVENTH_TEST.md). Above 5 kHz it gained nothing in noise.
 3. **What pulls the first smoother below rest** ([Circuit](CIRCUIT.md)), and why the 363 charges it twice as fast as the 362's parts would. What delays the bands is answered: C403 and C530.
