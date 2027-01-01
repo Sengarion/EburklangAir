@@ -134,7 +134,7 @@ if __name__ == "__main__":
         + [Phase(a, b, 12) for a, b in split_files("train", unit)[:4]])
     pool = cf.ThreadPoolExecutor(7)
     fitted = np.array([n not in FIXED and (n != "hold" or unit != "362") for n in NAMES])     # the 362's hold is on the schematic
-    file = ROOT / f"tools/fit/params/{unit}.json"; first = np.array([json.loads(file.read_text())[n] for n in NAMES])
+    first = np.array(values(unit))
     def full(z):
         change = np.zeros(len(first)); change[fitted] = z; return np.where(VOLTS, first + change, first * np.exp(change))
     def residuals(z):
@@ -152,5 +152,5 @@ if __name__ == "__main__":
         return r
     try: least_squares(tracked, best[1], jac, bounds=(-4, 4), loss="soft_l1", x_scale=0.3, ftol=1e-4, max_nfev=60); why = "converged"
     except Done: why = "time limit"
-    q = full(best[1]); file.write_text(json.dumps(dict(zip(NAMES, q.tolist())), indent=1) + "\n")
+    q = full(best[1]); save(unit, dict(zip(NAMES, q.tolist())))
     print(unit, why, f"{time.time()-began:.0f} s, cost {costs[0]:.4f} to {best[0]:.4f} in {len(costs)} steps", {n: float(f"{v:.4g}") for n, v in zip(NAMES, q)})

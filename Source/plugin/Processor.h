@@ -29,7 +29,8 @@ public:
     const juce::String getProgramName (int) override { return {}; }
     void changeProgramName (int, const juce::String&) override {}
     void getStateInformation (juce::MemoryBlock&) override;
-    void setStateInformation (const void*, int) override;
+    void setStateInformation (const void* data, int size) override { restoreState (data, size); }
+    bool restoreState (const void*, int); // false, with everything left as it was, if this isn't a complete state of this plugin
 
     juce::AudioProcessorValueTreeState parameters;
     eburklangair::air::Engine::Controls controls() const noexcept;
@@ -38,6 +39,7 @@ public:
     // two neighbouring blocks, which nobody can see.
     eburklangair::air::Engine::View shown() const noexcept;
     juce::uint32 blocks() const noexcept { return blockCount; }
+    static constexpr int narrowest = 650, widest = 2000;
     std::atomic<int> editorWidth { 1000 }; // saved with the settings
 
 private:

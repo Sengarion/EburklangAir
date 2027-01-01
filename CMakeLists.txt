@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "15.0" CACHE STRING "Minimum macOS version") # before project(), or the CLAP wrapper picks one
-project(EburklangAir VERSION 0.0.4 LANGUAGES C CXX)
+project(EburklangAir VERSION 0.0.5 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -17,6 +17,7 @@ add_library(EburklangAirWarnings INTERFACE)
 target_compile_options(EburklangAirWarnings INTERFACE -Wall -Wextra -Wpedantic)
 
 add_library(air SHARED tools/fit/capi.cpp) # the model, for the Python tools
+set_target_properties(air PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
 add_executable(EburklangAirBench tools/bench/bench.cpp) # how much of a processor core it takes
 target_include_directories(EburklangAirBench PRIVATE Source)
 target_link_libraries(air PRIVATE EburklangAirWarnings)

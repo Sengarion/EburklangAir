@@ -291,7 +291,7 @@ EburklangAirEditor::EburklangAirEditor (EburklangAirProcessor& p)
     for (auto* c : names) c->setExplicitFocusOrder (++place);
     for (auto* id : { "model", "autogain", "bypass" }) for (auto& k : keys) if (k->getComponentID() == id) k->setExplicitFocusOrder (++place);
 
-    const int w = std::clamp (air.editorWidth.load(), 650, 2000); // before the limits below change the size
+    const int w = std::clamp (air.editorWidth.load(), air.narrowest, air.widest); // before the limits below change the size
     setResizable (true, true); getConstrainer()->setFixedAspectRatio (double (width) / height); setResizeLimits (650, 260, 2000, 800);
     resizableCorner->setAlpha (0.45f);
     setSize (w, juce::roundToInt (w * double (height) / width));

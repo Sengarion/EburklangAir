@@ -9,10 +9,12 @@ juce_add_plugin(EburklangAir
     FORMATS VST3
     VST3_CATEGORIES Fx Dynamics
     COPY_PLUGIN_AFTER_BUILD FALSE)
+include(${PROJECT_SOURCE_DIR}/cmake/EburklangClapState.cmake) # before the next command, which takes the wrapper's files
+# Changes are heard at their own sample. With 16 the wrapper rounds the distance to the next change up, and applies that change at the block's start.
 clap_juce_extensions_plugin(TARGET EburklangAir
     CLAP_ID "ch.holtackers.eburklangair"
     CLAP_FEATURES audio-effect compressor stereo mono
-    CLAP_PROCESS_EVENTS_RESOLUTION_SAMPLES 16
+    CLAP_PROCESS_EVENTS_RESOLUTION_SAMPLES 1
     CLAP_USE_JUCE_PARAMETER_RANGES DISCRETE
     DO_COPY FALSE)
 juce_add_binary_data(EburklangAirLettering HEADER_NAME Lettering.h NAMESPACE Lettering SOURCES font/Barlow-SemiBold.ttf)

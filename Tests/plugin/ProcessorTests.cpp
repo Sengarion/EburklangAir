@@ -99,6 +99,16 @@ TEST_CASE ("Saved settings come back, and foreign data changes nothing")
     check(); const char junk[] = "not a saved state"; b.setStateInformation (junk, sizeof junk); b.setStateInformation (nullptr, 0); check();
 }
 
+TEST_CASE ("A state is taken whole or not at all")
+{
+    EburklangAirProcessor p; set (p, "amount", 40); p.editorWidth = 900; const auto kept = [&] { return std::abs (p.parameters.getRawParameterValue ("amount")->load() - 40) < 1e-3f && p.editorWidth == 900; };
+    const auto load = [&] (const juce::String& text) { juce::MemoryBlock data; const auto xml = juce::parseXML (text); REQUIRE (xml != nullptr); juce::AudioProcessor::copyXmlToBinary (*xml, data); return p.restoreState (data.getData(), int (data.getSize())); };
+    juce::MemoryBlock good; p.getStateInformation (good); for (int n = 0; n < int (good.getSize()) - 1; ++n) if (p.restoreState (good.getData(), n)) FAIL (n);
+    CHECK_FALSE (load ("<SomethingElse><PARAM id='amount' value='10'/></SomethingElse>")); CHECK_FALSE (load ("<EburklangAirState editorWidth='700'><PARAM id='amount' value='nan'/></EburklangAirState>")); CHECK (kept());
+    CHECK (load ("<EburklangAirState editorWidth='999999'><PARAM id='amount' value='1000'/></EburklangAirState>")); CHECK (p.editorWidth == 2000); CHECK (std::abs (p.parameters.getRawParameterValue ("amount")->load() - 100) < 1e-3f);
+    CHECK (load ("<EburklangAirState editorWidth='-5'/>")); CHECK (p.editorWidth == 650);
+}
+
 TEST_CASE ("Processing asks for no memory, whatever the block size and while controls move")
 {
     const int block = GENERATE (1, 63, 512, 5000); EburklangAirProcessor p; start (p, 2, 48000, 512); juce::MidiBuffer midi; auto a = noise (2, block);

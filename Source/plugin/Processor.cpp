@@ -79,14 +79,19 @@ void EburklangAirProcessor::getStateInformation (juce::MemoryBlock& data)
     if (const auto xml = parameters.copyState().createXml()) { xml->setAttribute ("editorWidth", editorWidth.load()); copyXmlToBinary (*xml, data); }
 }
 
-void EburklangAirProcessor::setStateInformation (const void* data, int size)
+bool EburklangAirProcessor::restoreState (const void* data, int size)
 {
-    if (const auto xml = getXmlFromBinary (data, size); xml != nullptr && xml->hasTagName (parameters.state.getType()))
-    {
-        editorWidth = xml->getIntAttribute ("editorWidth", editorWidth);
-        parameters.replaceState (juce::ValueTree::fromXml (*xml));
-        updateHostDisplay (ChangeDetails().withParameterInfoChanged (true)); // CLAP hosts read the new values only when told
-    }
+    // JUCE keeps the text's length in the second word, and would read a shorter piece if the data ends early.
+    constexpr int header = 8;
+    if (data == nullptr || size <= header || juce::ByteOrder::littleEndianInt (static_cast<const char*> (data) + 4) > juce::uint32 (size - header)) return false;
+    const auto xml = getXmlFromBinary (data, size);
+    if (xml == nullptr || ! xml->hasTagName (parameters.state.getType())) return false;
+    for (const auto* p : xml->getChildWithTagNameIterator ("PARAM")) if (! std::isfinite (p->getDoubleAttribute ("value"))) return false;
+
+    editorWidth = std::clamp (xml->getIntAttribute ("editorWidth", editorWidth), narrowest, widest);
+    parameters.replaceState (juce::ValueTree::fromXml (*xml));
+    updateHostDisplay (ChangeDetails().withParameterInfoChanged (true)); // CLAP hosts read the new values only when told
+    return true;
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new EburklangAirProcessor(); }

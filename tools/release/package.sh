@@ -46,7 +46,7 @@ ${display[@]+"${display[@]}"} ctest --test-dir "$work/build" -j4 --output-on-fai
     || { "$root/tools/release/ci_error.sh" "Tests failed" "$work/tests"; exit 1; }
 grep "tests passed" "$work/tests"
 if [ $platform = macOS-universal ] && [ "$(uname -m)" = arm64 ] && arch -x86_64 /usr/bin/true 2>/dev/null; then
-    for suite in DSP Plugin; do
+    for suite in DSP Plugin Clap; do
         arch -x86_64 "$work/build/Tests/EburklangAir${suite}Tests" > "$work/intel" 2>&1 \
             || { "$root/tools/release/ci_error.sh" "Intel $suite tests failed" "$work/intel"; exit 1; }
         echo "Intel, $suite: $(grep "All tests passed" "$work/intel")"

@@ -1,4 +1,4 @@
-**New:** the panel brings its own font (Barlow), so its lettering is the same on macOS, Windows and Linux. The sound and the settings are those of 0.0.3.
+**New:** changes of the controls are exact. In CLAP, automation is heard at its own sample; before, a change could come up to one block early. Switching to Mono, changing Model twice in a row and switching off Auto Gain no longer depend on the host's block size. Damaged saved settings are refused and reported to the host (CLAP). The sound of settled controls and the settings are those of 0.0.4.
 
 Eburklang Air is a free, open-source high-frequency enhancer (VST3 and CLAP), modelled on a classic four-band noise reduction encoder that engineers used without its decoder to add air to vocals.
 

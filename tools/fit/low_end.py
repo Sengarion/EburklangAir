@@ -5,7 +5,7 @@ From the 40 Hz bursts as waveforms, and from gain and phase of the slow noise ra
 import json, sys
 from fit import *
 from scipy.signal import bilinear, lfilter
-UNIT = sys.argv[1]; FILE = ROOT / f"tools/fit/params/{UNIT}.json"; NOW = json.loads(FILE.read_text()); KEYS = ("coupling", "couplingQ", "added")
+UNIT = sys.argv[1]; NOW = load(UNIT); KEYS = ("coupling", "couplingQ", "added")
 def model(p, x): return run([{**NOW, **dict(zip(KEYS, np.abs(p)))}[n] for n in NAMES], x)
 def highpass(x, f): return lfilter(*bilinear([1, 0], [1, 2 * np.pi * f], FS), x)
 def delayed(x, d): n = 2 * len(x); X = rfft(x, n); return irfft(X * np.exp(-2j * np.pi * np.arange(len(X)) * d / n), n)[:len(x)]
@@ -38,4 +38,4 @@ if __name__ == "__main__":
     for name, q in (("now", first), ("fitted", p)): print(UNIT, name, dict(zip(KEYS, np.round(q, 2).tolist())), f"steady {100 * rms(steady.error(q)):.1f}%, burst {db(rms(burst.error(q))):.1f} dB")
     held = [("steady, channel 2", 100 * rms(Steady(noise, f"{UNIT}_ch2").error(p)), "%")] + [(f"{ms} ms burst, channel {c}", db(rms(Burst(sines[ms], f"{UNIT}_ch{c}").error(p))), " dB") for ms, c in ((100, 2), (10, 1), (1000, 1))]
     print("held out:", ", ".join(f"{n} {v:.1f}{u}" for n, v, u in held))
-    if "write" in sys.argv: FILE.write_text(json.dumps({**NOW, **dict(zip(KEYS, np.round(p, 2).tolist()))}, indent=1) + "\n")
+    if "write" in sys.argv: save(UNIT, {**NOW, **dict(zip(KEYS, np.round(p, 2).tolist()))})

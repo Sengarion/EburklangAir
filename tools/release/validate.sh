@@ -44,5 +44,8 @@ check() {
 }
 failed=0
 check clap-validator "$clap" validate "${plugins}Eburklang Air.clap" || failed=1
+# A state that isn't one must be refused. That is only a warning to the validator, which then still ends well, so look for the word.
+if "$clap" validate --json -t '^state-invalid-random$' "${plugins}Eburklang Air.clap" 2>/dev/null | tee state.txt | grep -Eq '"code"[ ]*:[ ]*"success"'; then echo "damaged state: refused"
+else "$here/ci_error.sh" "A damaged state was accepted" state.txt || true; failed=1; fi
 check pluginval "$vst3" --strictness-level 10 --validate-in-process --validate "${plugins}Eburklang Air.vst3" || failed=1
 exit $failed
