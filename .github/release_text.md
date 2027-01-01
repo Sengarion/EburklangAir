@@ -1,9 +1,8 @@
-**New: sudden sounds are closer to the hardware.** The diodes in the circuit's level detector conduct gradually; the model had treated them as switches. After a sudden rise to a medium level it held the sound down too fast, by 1 to 1.5 dB in the first few milliseconds. That is fixed and all values were fitted again. Existing projects can sound slightly different. Controls, settings and saved projects stay the same. The plugin needs a little more computing power, about 0.9% of one core of an Apple M5 Max instead of 0.8%.
+**New: Vintage recovers from loud sounds more like the hardware.** A capacitor in the original circuit holds the lift down after a loud sound, and it empties into a transistor that can only take a small current. The model had let it empty freely. That is fixed, and Vintage's values were fitted again. For about a tenth of a second after a clear drop in level, the lift from 170 Hz to 2 kHz now comes back a little faster: usually 0.2 to 0.3 dB louder than in 0.0.7, now and then about 1 dB. Existing projects with Vintage can sound slightly different. Modern is unchanged. Controls, settings and saved projects stay the same.
 
-**Checked:** Full was compared once with 24 hardware recordings that had never been opened, after the limits had been published. All limits were met; the level error is 0.15 dB (Vintage) and 0.12 dB (Modern) RMS. On the same recordings 0.0.6 has 0.13 dB with both.
-- In the first 12 ms after a sudden rise the error is half of what it was: 0.3 instead of 0.65 dB.
-- **Modern** is as close or closer in everything measured.
-- **Vintage** has become a little less accurate when the lift comes back after loud sounds: 0.45 instead of 0.33 dB.
+**Checked:** Full was compared once with 24 hardware recordings that had never been opened. The limits were fixed before the recordings were downloaded, and all of them were met; the level error is 0.11 dB (Vintage) and 0.12 dB (Modern) RMS.
+- **Vintage** after a drop in level: 0.31 dB off on average (RMS), against 0.43 dB in 0.0.7 on the same recordings. In level it is closer too, 0.11 instead of 0.14 dB.
+- Still off in both models: the highs come out 0.3 to 0.7 dB too loud for a moment after some drops in level.
 
 Eburklang Air is a free, open-source high-frequency enhancer (VST3 and CLAP), modelled on a classic four-band noise reduction encoder that engineers used without its decoder to add air to vocals.
 

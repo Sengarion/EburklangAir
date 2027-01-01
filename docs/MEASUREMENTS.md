@@ -1,8 +1,9 @@
 # Measurements
 
-Fifth model, version 0.0.7, 2027-01-01. "Held out" wasn't used for fitting. The validation split was used to choose between versions, so its scores are
+Sixth model, version 0.0.8, 2027-01-01. Only the 362 has changed since 0.0.7. "Held out" wasn't used for fitting. The validation split was used to choose between versions, so its scores are
 slightly flattering. Each model had a one-time test on unopened recordings: the [first](FINAL_TEST.md) gave 0.14 and 0.14 dB (362, 363), the [second](SECOND_TEST.md), of 0.0.5, 0.14 and 0.15 dB,
-the [third](THIRD_TEST.md), of 0.0.6, 0.11 and 0.14 dB. The [fourth](FOURTH_TEST.md), of the present model, gave 0.15 and 0.12 dB; 0.0.6 has 0.13 and 0.13 dB on those recordings.
+the [third](THIRD_TEST.md), of 0.0.6, 0.11 and 0.14 dB. The [fourth](FOURTH_TEST.md), of 0.0.7, gave 0.15 and 0.12 dB,
+the [fifth](FIFTH_TEST.md), of the present model, 0.11 and 0.12 dB; 0.0.7 has 0.14 and 0.12 dB on those recordings.
 
 ![Hardware and model](figures/hardware_and_model.png)
 
@@ -51,47 +52,49 @@ The second harmonic lies between -48 and -93 dB and differs by up to 16 dB betwe
 
 ## Model: level error, dB RMS
 
-| | 362, 0.0.5 | 0.0.6 | now | 363, 0.0.5 | 0.0.6 | now |
+| | 362, 0.0.6 | 0.0.7 | now | 363, 0.0.6 | 0.0.7 | now |
 |---|---|---|---|---|---|---|
-| Settled gain | 0.07 | 0.08 | **0.07** | 0.09 | 0.09 | **0.09** |
-| Settled gain, channel 2, held out | 0.14 | 0.15 | **0.14** | 0.12 | 0.13 | **0.13** |
-| **Noise, validation split, held out** | 0.15 | 0.13 | **0.13** | 0.14 | 0.12 | **0.11** |
-| Attack, 1 to 10 ms, channel 2, held out | 0.20 | 0.10 | **0.13** | 0.09 | 0.11 | **0.08** |
-| Recovery, long bursts | 0.15 | 0.06 | **0.20** | 0.12 | 0.09 | **0.11** |
-| Recovery, long bursts, channel 2, held out | 0.60 | 0.60 | **0.58** | 0.37 | 0.34 | **0.34** |
-| Recovery, 10 ms bursts, channel 2, held out | 0.68 | 0.66 | **0.73** | 0.37 | 0.39 | **0.37** |
+| Settled gain | 0.08 | 0.07 | **0.08** | 0.09 | 0.09 | **0.09** |
+| Settled gain, channel 2, held out | 0.15 | 0.14 | **0.15** | 0.13 | 0.13 | **0.13** |
+| **Noise, validation split, held out** | 0.13 | 0.13 | **0.10** | 0.12 | 0.11 | **0.11** |
+| Attack, 1 to 10 ms, channel 2, held out | 0.10 | 0.13 | **0.07** | 0.11 | 0.08 | **0.08** |
+| Recovery, long bursts | 0.06 | 0.20 | **0.10** | 0.09 | 0.11 | **0.10** |
+| Recovery, long bursts, channel 2, held out | 0.60 | 0.58 | **0.60** | 0.34 | 0.34 | **0.34** |
+| Recovery, 10 ms bursts, channel 2, held out | 0.66 | 0.73 | **0.67** | 0.39 | 0.37 | **0.37** |
 
 The hardware's own two channels differ by 0.12 / 0.10 dB in settled gain and by 0.62 to 0.64 / 0.34 to 0.37 dB in recovery. A model fitted to
 channel 1 can't do much better on channel 2. The validation figures rest on two recordings per unit.
 
 ## Model: harder checks
 
-| | 362, 0.0.5 | 0.0.6 | now | 363, 0.0.5 | 0.0.6 | now |
+| | 362, 0.0.6 | 0.0.7 | now | 363, 0.0.6 | 0.0.7 | now |
 |---|---|---|---|---|---|---|
-| Waveform error on validation noise, dB | -29.6, -30.8 | -30.7, -32.0 | **-30.6, -31.6** | -30.6, -30.9 | -34.7, -35.5 | **-35.3, -36.1** |
-| Gain error over frequency and level, slow noise ramp, dB RMS | 0.14 | 0.10 | **0.11** | 0.16 | 0.11 | **0.11** |
-| First peak after a step up at 40 Hz, dB | -0.3 | -0.1 | -0.2 | 0.0 | 0.0 | 0.0 |
-| at 500 Hz | 0.0 | -0.3 | +0.1 | -0.1 | -0.4 | 0.0 |
-| at 5 kHz | +0.9 | +1.4 | +0.3 | +0.6 | +1.3 | +0.1 |
-| at 18 kHz | -0.3 | -1.3 | -0.1 | -0.1 | -0.9 | +0.3 |
+| Waveform error on validation noise, dB | -30.7, -32.0 | -30.6, -31.6 | **-30.6, -31.8** | -34.7, -35.5 | -35.3, -36.1 | **-35.3, -36.1** |
+| Gain error over frequency and level, slow noise ramp, dB RMS | 0.10 | 0.11 | **0.11** | 0.11 | 0.11 | **0.11** |
+| First peak after a step up at 40 Hz, dB | -0.1 | -0.2 | -0.2 | 0.0 | 0.0 | 0.0 |
+| at 500 Hz | -0.3 | +0.1 | +0.2 | -0.4 | 0.0 | 0.0 |
+| at 5 kHz | +1.4 | +0.3 | +0.4 | +1.3 | +0.1 | +0.1 |
+| at 18 kHz | -1.3 | -0.1 | -0.1 | -0.9 | +0.3 | +0.3 |
 
-- The first peaks are measured differently than up to 0.0.6, for all three versions: the converters are now in both sides of the comparison. Their steep filter alone makes the first 0.3 ms at 18 kHz quieter, which
+- The first peaks are measured differently than up to 0.0.6, for all versions: the converters are now in both sides of the comparison. Their steep filter alone makes the first 0.3 ms at 18 kHz quieter, which
   used to be counted as the model's error, and hid that 0.0.5 and 0.0.6 were up to 1.4 dB too high at 5 kHz.
 - The unprocessed input scores -12.8 to -15.1 dB in the waveform check.
 - The model's phase is within 3 degrees of the hardware's from 38 Hz to 19.5 kHz at every level.
-- From 38 to 100 Hz noise of -33 dBFS and louder comes out up to 0.3 dB too high; only the loudest level of the 362's channel 2 is too low there, by up to 0.4 dB.
+- From 38 to 100 Hz noise of -33 dBFS and louder comes out up to 0.3 dB too high; only the loudest level of the 362's channel 2 is too low there, by up to 0.5 dB.
 - From 12 to 15 kHz loud noise is within 0.1 dB. Up to 0.0.5 it was 0.1 to 0.3 dB too high ([Cause](#loud-highs-what-looked-like-a-dip)).
 - Its third harmonic is within 2.5 dB of the hardware's at 500 Hz from -42 to -14 dBFS, except 4 to 5 dB too high at -18 dBFS, and at 5 kHz within 3 dB from -30 to -14 dBFS. At 5 kHz it is 6 to 8 dB too high from
   -42 to -36 dBFS (4 to 7 dB in 0.0.6) ([How it was found](#where-the-third-harmonic-comes-from)). It makes no second harmonic ([Why](#second-harmonic-what-was-tried)).
 
 ## After a sudden rise
 
+Fixed in 0.0.7. The numbers of this section are the ones of that time; the [next one](#after-a-sudden-fall-the-362s-recovery) has those of 0.0.8.
+
 Up to 0.0.6 the gain came down too fast after a jump to a medium level. The cause is the control circuit's diodes, which conduct gradually and were switches in the model ([Circuit](CIRCUIT.md#the-diodes-conduct-gradually-built-in-on-2027-01-01)).
 Bursts of sines at -12 dBFS hid it: there the diodes are driven hard, and the first peak was compared in a way that hid the rest.
 
 Validation recordings, two per unit, held out from the fit but used for choosing, with the method of the third test:
 
-| | 362, 0.0.5 | 0.0.6 | now | 363, 0.0.5 | 0.0.6 | now |
+| | 362, 0.0.5 | 0.0.6 | 0.0.7 | 363, 0.0.5 | 0.0.6 | 0.0.7 |
 |---|---|---|---|---|---|---|
 | **First 12 ms after a jump up of 10 dB or more, dB RMS** | 0.55 | 0.78 | **0.35** | 0.50 | 0.68 | **0.34** |
 | Recovery, 12 to 105 ms after a jump down, dB RMS | 0.42 | 0.32 | **0.35** | 0.37 | 0.32 | **0.31** |
@@ -101,20 +104,22 @@ Validation recordings, two per unit, held out from the fit but used for choosing
 
 Jumps from below -48 dBFS to about -30 dBFS in the training recordings, 10 (362) and 16 (363) of them, gain in dB from 170 Hz to 18 kHz:
 
-| After the jump | 362 hardware | 0.0.6 | now | 363 hardware | 0.0.6 | now |
+| After the jump | 362 hardware | 0.0.6 | 0.0.7 | 363 hardware | 0.0.6 | 0.0.7 |
 |---|---|---|---|---|---|---|
 | 1 to 4 ms | 9.0 | 8.0 | 9.0 | 8.3 | 7.0 | 8.2 |
 | 4 to 8 ms | 7.3 | 6.9 | 7.0 | 7.0 | 6.3 | 6.6 |
 | 20 to 40 ms | 5.5 | 5.7 | 5.6 | 5.5 | 5.4 | 5.4 |
 
 - **What got worse:** the 362's recovery after bursts of sines (0.06 to 0.20 dB RMS) and its phase (0.4 to 0.6 degrees). The 363 loses next to nothing.
-- From 4 to 8 ms the gain is still 0.3 to 0.4 dB too low.
+- From 4 to 8 ms the gain was still 0.3 to 0.4 dB too low.
 - The [fourth test](FOURTH_TEST.md), on recordings that were never opened before, confirms both: the attack error is halved in both units (0.65 and 0.66 to 0.31 and 0.32 dB), and the 362's recovery is worse (0.33 to 0.45 dB).
 
-## Not released yet: the 362's recovery (version 0.0.8, 2027-01-01)
+## After a sudden fall: the 362's recovery
 
-Everything else on this page is 0.0.7. In 0.0.8 the 362's control circuit has the limit that Q409 sets ([Circuit](CIRCUIT.md#the-transistor-that-limits-the-discharge-built-in-on-2027-01-01-not-released-yet)).
-The 363's fitted numbers and scores are those of 0.0.7. Chosen on the training and validation recordings. There is no final test of it yet, and the four used ones were not opened for it.
+Fixed in 0.0.8: the 362's control circuit has the limit that Q409 sets ([Circuit](CIRCUIT.md#the-transistor-that-limits-the-discharge-built-in-on-2027-01-01)). The 363's fitted numbers are those of 0.0.7.
+
+On the 12 recordings of the [fifth test](FIFTH_TEST.md), never opened before, the 362's recovery error is **0.31 dB** RMS, against 0.43 in 0.0.7 and 0.33 in 0.0.6; its level error is 0.11 dB against 0.14 and 0.13.
+The training and validation recordings that the change was chosen on say:
 
 | 362, error in dB | 0.0.6 | 0.0.7 | 0.0.8 |
 |---|---|---|---|
@@ -126,12 +131,14 @@ The 363's fitted numbers and scores are those of 0.0.7. Chosen on the training a
 | recovery after 10 ms | | 0.16 | 0.08 |
 | Sine bursts, channel 2 (held out): recovery after 100 ms / 10 ms | | 0.58 / 0.73 | 0.60 / 0.67 |
 
-Validation is only two recordings per unit. The hardware's own two channels differ by 0.62 and 0.64 dB in recovery, so channel 2 can't show more.
+Validation is only two recordings per unit, and the fifth test confirms it. The hardware's own two channels differ by 0.62 and 0.64 dB in recovery, so channel 2 can't show more.
 
 Where it was off: 170 Hz to 2 kHz, 30 to 60 ms after a fall from about -24 dBFS, in the training noise. There 0.0.7 was 0.4 to 0.7 dB too quiet; now the mean is within 0.12 dB. After loud 500 Hz bursts it was 0.5 dB too loud instead, now 0.2 dB.
 One set of numbers couldn't fit both, because the limit depends on how far the capacitor is charged.
 
-Left over in both units: 5 to 18 kHz comes out 0.3 to 0.7 dB too loud 12 to 30 ms after falls from about -32 dBFS. Third harmonic, waveforms (-30.6 dB at worst) and speed (0.9% of a core) are as in 0.0.7.
+Against 0.0.7, on the validation recordings: for 30 to 105 ms after falls of 10 dB or more, 170 Hz to 2 kHz comes out 0.1 to 0.3 dB louder on average, now and then about 1 dB.
+
+Left over in both units: 5 to 18 kHz comes out 0.3 to 0.7 dB too loud 12 to 30 ms after falls from about -32 dBFS. Third harmonic and waveforms are as in 0.0.7.
 
 ## Where the low end is lost
 
@@ -141,7 +148,7 @@ One high-pass for the whole signal can't match the phase at 40 Hz (channel 1, co
 |---|---|---|---|---|
 | 362 hardware, degrees | 20.2 | 25.2 | 21.1 | 16.9 |
 | old model | 18.1 | 23.8 | 22.7 | 21.5 |
-| now | 21.2 | 24.0 | 21.0 | 17.3 |
+| now | 20.8 | 24.7 | 21.2 | 17.3 |
 | 363 hardware, degrees | 29.1 | 34.4 | 30.9 | 27.4 |
 | old model | 27.4 | 33.6 | 32.8 | 31.7 |
 | now | 29.4 | 34.0 | 31.0 | 27.3 |
@@ -150,7 +157,7 @@ The old one turned too little where the bands add most and too much where only t
 places tried, a first-order high-pass on what the bands add, after the compressors, fits best: before them, or anywhere in the whole signal, fits worse in both units.
 The error of the 40 Hz bursts falls from -21 / -22 dB to -29 / -31 dB (channel 1, 100 ms). The bursts of 10 and 1000 ms and channel 2 weren't used and improve too.
 Since 0.0.6 these high-passes are fitted together with everything else. On its own the coupling had made up for errors of band 1's gain. The error of steady noise from 40 to 200 Hz on channel 2,
-which isn't fitted, fell from 3.1 to 2.3% of the signal (362) and from 5.1 to 2.1% (363) against a fit with the coupling kept apart (now 2.5 and 2.1%) (`tools/fit/low_end.py`). Which parts these are hasn't been looked up in the schematic.
+which isn't fitted, fell from 3.1 to 2.3% of the signal (362) and from 5.1 to 2.1% (363) against a fit with the coupling kept apart (now 2.4 and 2.1%) (`tools/fit/low_end.py`). Which parts these are hasn't been looked up in the schematic.
 
 ## Loud highs: what was tried
 
@@ -241,11 +248,11 @@ Everything that folds back below 20 kHz, taken together, in dB against the signa
 
 | Signal | 1x | 2x | 4x | 8x |
 |---|---|---|---|---|
-| Steady sines, 2 to 18 kHz, 0 to -40 dBFS, worst case | -53 | -103 | -112 | -113 |
+| Steady sines, 2 to 18 kHz, 0 to -40 dBFS, worst case | -53 | -103 | -113 | -113 |
 | Two tones, 15 and 17.5 kHz, -30 dBFS each | -58 | -97 | -109 | -111 |
 | 4 ms bursts, 30 dB up, 5 kHz | -37 | -58 | -76 | -92 |
-| the same, 10 kHz | -34 | -42 | -61 | -76 |
-| the same, 15 kHz | -27 | -44 | -55 | -75 |
+| the same, 10 kHz | -34 | -42 | -62 | -76 |
+| the same, 15 kHz | -27 | -42 | -55 | -75 |
 
 Diodes that conduct gradually make fewer sharp corners, so steady sounds fold back less than in 0.0.6 (-92 dB for sines at 4x). Short bursts fold back as much as before.
 The figures below -90 dB may include what the model hasn't finished settling. The base rate is 44.1 kHz.
@@ -253,13 +260,13 @@ The figures below -90 dB may include what the model hasn't finished settling. Th
 
 ## Model: speed
 
-Two channels on an Apple M5 Max, as a share of one core: 0.88% at 44.1 kHz, 0.98% at 96 kHz, 0.92% at 192 kHz (`build/EburklangAirBench`). Oversampling takes 0.05 to 0.07% of that. The plugin's whole engine takes
-0.92% at 44.1 kHz. Measured one after the other on the same day, 0.0.6 takes 0.69, 0.78 and 0.74%, its engine 0.76%. The diodes cost the difference.
+Two channels on an Apple M5 Max, as a share of one core: 0.92% at 44.1 kHz, 1.02% at 96 kHz, 0.96% at 192 kHz (`build/EburklangAirBench`). Oversampling takes 0.05 to 0.07% of that. The plugin's whole engine takes
+0.96% at 44.1 kHz. Measured on the same day, 0.0.7 takes 0.88, 0.98 and 0.92%, its engine 0.92%, and 0.0.6 0.69, 0.78 and 0.74%, its engine 0.76%. The gradual diodes cost most of the difference.
 
 ## One model or two?
 
 Measured with the model of 0.0.5: with the other unit's model the recovery is 2.4 to 2.5 dB off. With only the second smoother's five numbers changed it is 0.7 to 0.8 dB; with
-its own model, 0.12 to 0.15 dB (now 0.11 to 0.20 dB). The second difference is distortion: the 363's third harmonic is 6 to 8 dB higher at 500 Hz and 5 kHz. Settled gain hardly
+its own model, 0.12 to 0.15 dB (now 0.10 dB). The second difference is distortion: the 363's third harmonic is 6 to 8 dB higher at 500 Hz and 5 kHz. Settled gain hardly
 differs. One frame of each was recorded, so this may be these two units and not the designs.
 
 ## High bands only: a prediction
@@ -275,9 +282,9 @@ and 2 dB for loud sines, and the lift for quiet sines is 8 dB at 3 kHz, 11 dB at
 | Input, dBFS peak | Mode | 600 Hz | 1.3 kHz | 2 kHz | 3 kHz | 5 kHz | 8 kHz | 12 kHz | 16 kHz |
 |---|---|---|---|---|---|---|---|---|---|
 | -50 | Air | -1.1 | -3.8 | 1.4 | 7.6 | 10.9 | 12.9 | 15.0 | 15.4 |
-| -50 | Air Smooth | 1.3 | 4.9 | 8.5 | 11.6 | 13.7 | 15.4 | 16.5 | 16.4 |
+| -50 | Air Smooth | 1.3 | 4.9 | 8.5 | 11.7 | 13.7 | 15.4 | 16.5 | 16.4 |
 | -25 | Air | -1.1 | -3.2 | -1.6 | 0.6 | 2.5 | 4.2 | 5.4 | 5.6 |
-| -25 | Air Smooth | 1.3 | 3.8 | 4.7 | 5.7 | 6.2 | 6.4 | 6.4 | 6.1 |
+| -25 | Air Smooth | 1.3 | 3.8 | 4.7 | 5.7 | 6.2 | 6.4 | 6.4 | 6.2 |
 
 Air Smooth's lowest value from 60 Hz to 16 kHz is 0.0 dB. The 363 model gives the same within 0.6 dB. Against 0.0.6 the highs are lifted 0.1 to 0.2 dB less, and against 0.0.5 up to 1.2 dB less. Most of that is the main
 path, which the lift is counted from: its fitted gain was -0.6 and -0.5 dB in 0.0.5 and is now +0.09 and +0.15 dB, close to the 0 dB of the schematic. `tools/validation/tables.cpp` prints this table and the next ones. Neither mode has been
@@ -287,10 +294,10 @@ compared with hardware or judged by ear.
 
 | Input, dBFS peak | Mode | 600 Hz | 1.3 kHz | 2 kHz | 3 kHz | 5 kHz | 8 kHz | 12 kHz | 16 kHz |
 |---|---|---|---|---|---|---|---|---|---|
-| -50 | Presence | 0.8 | 3.7 | 7.2 | 10.4 | 12.0 | 12.0 | 11.8 | 11.4 |
-| -50 | Silk | 0.1 | 0.4 | 1.0 | 2.2 | 5.6 | 9.9 | 11.9 | 11.9 |
+| -50 | Presence | 0.8 | 3.8 | 7.2 | 10.4 | 12.0 | 12.0 | 11.8 | 11.4 |
+| -50 | Silk | 0.1 | 0.4 | 1.0 | 2.2 | 5.6 | 9.9 | 12.0 | 11.9 |
 | -25 | Presence | 0.8 | 2.7 | 3.2 | 3.6 | 3.9 | 3.9 | 3.7 | 3.5 |
-| -25 | Silk | 0.1 | 0.4 | 1.0 | 2.1 | 3.2 | 3.8 | 3.9 | 3.7 |
+| -25 | Silk | 0.1 | 0.4 | 1.0 | 2.1 | 3.3 | 3.8 | 3.9 | 3.7 |
 
 The lowest value is 0.0 dB. Not compared with hardware or judged by ear either.
 
@@ -341,7 +348,7 @@ of a render still used the old settings.
 
 | Mode | Middle | Side, Side Amount 100% | 50% | 25% | 0% |
 |---|---|---|---|---|---|
-| Full | 2.0 | 6.6 | 3.8 | 2.1 | 0.0 |
+| Full | 2.0 | 6.5 | 3.8 | 2.1 | 0.0 |
 | Air | 2.4 | 7.8 | 4.5 | 2.4 | 0.0 |
 | Silk | 2.2 | 6.8 | 3.8 | 2.0 | 0.0 |
 
@@ -351,9 +358,9 @@ At equal amounts the highs get 4 to 5 dB wider here. At 0% nothing is left of it
 
 | Input, dBFS RMS | | Full | Air | Air Smooth | Presence | Silk |
 |---|---|---|---|---|---|---|
-| -40 | weighted | 10.5 | 10.1 | 12.2 | 8.9 | 7.0 |
+| -40 | weighted | 10.5 | 10.1 | 12.1 | 8.9 | 7.0 |
 | -40 | plain level | 9.0 | 7.0 | 8.9 | 6.0 | 4.3 |
-| -20 | weighted | 2.4 | 2.0 | 3.0 | 1.7 | 1.5 |
+| -20 | weighted | 2.4 | 2.0 | 3.0 | 1.7 | 1.4 |
 | -20 | plain level | 1.5 | 0.6 | 1.3 | 0.5 | 0.3 |
 
 With it, less than 0.1 dB is left. A plain level match would leave the high-band modes louder. The noise is made with a new recipe since 0.0.6; with it, 0.0.5 gives up to 0.2 dB more than the old table said. Speed for two

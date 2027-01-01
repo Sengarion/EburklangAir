@@ -94,7 +94,7 @@ down too fast, 1 to 1.5 dB too far in the first 4 ms ([Measurements](MEASUREMENT
 
 With them R435, R436, R437 and R440 have the schematic's values in both units, and four fitted numbers fewer are needed.
 
-## The transistor that limits the discharge (built in on 2027-01-01, not released yet)
+## The transistor that limits the discharge (built in on 2027-01-01)
 
 The second smoother's capacitor C406 discharges through D408 into the emitter of Q409. That transistor can only deliver current, not take any. What C406 gives off has to flow into R438 (47k to
 ground) and R439 (150k to 9.1 V) (S), and Q409 delivers that much less. Together the two resistors pull to 2.17 V through 35.8k (C). Q409 idles at a few ten uA, and C406 would need about 30 uA to fall by 1 V in 30 ms, so the limit matters.

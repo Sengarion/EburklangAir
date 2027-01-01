@@ -3,7 +3,7 @@
 **Run once, on 2026-12-31: [all limits met](#result-2026-12-31-all-limits-met).** Method, limits and the list of recordings were fixed here before any of them was downloaded. The [second test](SECOND_TEST.md) belongs to the model of 0.0.5. In 0.0.6 the detector also hears the band before its
 gain cell, as in the [circuit](CIRCUIT.md#the-detectors-second-input-s-found-on-2026-12-31), and every fitted number is new, so this model needs recordings of its own.
 
-**The model has changed once more since:** 0.0.7 has a [fourth test](FOURTH_TEST.md) of its own, and the results here don't apply to it.
+**The model has changed twice more since:** 0.0.7 has a [fourth test](FOURTH_TEST.md) and 0.0.8 a [fifth](FIFTH_TEST.md) of its own, and the results here don't apply to them.
 
 ## What is tested
 

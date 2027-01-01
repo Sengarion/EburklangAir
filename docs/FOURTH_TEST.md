@@ -3,6 +3,8 @@
 **Run once, on 2027-01-01: [all limits met](#result-2027-01-01-all-limits-met).** Method, limits and the list of recordings were fixed here before any of them was downloaded. The [third test](THIRD_TEST.md) belongs to the model of 0.0.6. In 0.0.7 the control circuit's
 diodes [conduct gradually](CIRCUIT.md#the-diodes-conduct-gradually-built-in-on-2027-01-01), and every fitted number is new, so this model needs recordings of its own.
 
+**The model has changed once more since:** 0.0.8 has a [fifth test](FIFTH_TEST.md) of its own, and the results here don't apply to it.
+
 ## What is tested
 
 - The model of `Source/dsp/Encoder.h` with the numbers in `tools/fit/params/`, 4x oversampling: the plugin's Full mode at 100%.
