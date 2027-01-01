@@ -11,6 +11,7 @@
 | Training probes, validation split, 4 inputs | 8 | choosing between models |
 | Training probes, test split, 6 inputs | 12 | the one-time [final test](FINAL_TEST.md), 2026-12-31 |
 | Training probes, test split, 24 more inputs | 48 | the one-time [second test](SECOND_TEST.md), 2026-12-31 |
+| Training probes, test split, 24 more inputs | 48 | the one-time [third test](THIRD_TEST.md), for 0.0.6 |
 
 The combined subset gives each input to one unit only. Its recordings don't say which channel was used.
 

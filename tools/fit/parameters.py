@@ -14,7 +14,7 @@ FIELDS = (("mainGain", ("main",), 0.5, 1.5),
           ("bypass", ("bypass",), 0.05, 1000), ("feed", ("feed",), 0.1, 10), ("up", ("up",), 0.05, 2), ("down", ("down",), 0.05, 2), # a very large bypass: the diodes never conduct
           ("upOhms", ("upOhms",), 1, 1e6), ("downOhms", ("downOhms",), 1, 1e6), ("hold", ("hold",), 0.1, 10), ("hold1", ("hold1",), 0.1, 10),
           ("below", ("below",), 0, 5), ("linger", ("linger",), 0.01, 10), ("top", ("top",), 10e3, 1e6),
-          ("roll", ("roll",), 10e3, 1e6), ("rollQ", ("rollQ",), 0.2, 5), ("coupling", ("coupling",), 0.1, 100), ("couplingQ", ("couplingQ",), 0.2, 5),
+          ("hears", ("hears",), 0, 1), ("roll", ("roll",), 10e3, 1e6), ("coupling", ("coupling",), 0.1, 100), ("couplingQ", ("couplingQ",), 0.2, 5),
           ("added", ("added",), 0.1, 100))
 NAMES = [n for _, names, _, _ in FIELDS for n in names]
 RANGES = {n: (low, high) for _, names, low, high in FIELDS for n in names}

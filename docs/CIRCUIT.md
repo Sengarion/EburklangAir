@@ -13,13 +13,15 @@ input ─┬──────────────────────�
        ├─ high-pass 3.0 kHz ──── band 3 ─ compressor 3 ─┼─ limiter ─ sum ──┴─ output
        └─ high-pass 9.6 kHz ──── band 4 ─ compressor 4 ─┘
 
-compressor:  in ─ FET attenuator ─ amplifier ─ diode clipper ─┬─ out
-                       └── smoother 2 ── smoother 1 ── rectifier
+compressor:  in ─┬─ FET attenuator ─ amplifier ─ diode clipper ─┬─ out
+                 │       └── smoother 2 ── smoother 1 ── rectifier
+                 └────────────── R426, 10k ──────────────────────┘
 ```
 
 - The main path isn't compressed. Each band signal is added to it.
 - Band 2 is made by subtraction, and band 4 overlaps band 3.
-- The detector listens to the compressor's own output, so this is feedback compression.
+- The detector hears two things: the compressor's output, which makes this feedback compression, and through a second resistor the band before the gain cell.
+  See [The detector's second input](#the-detectors-second-input-s-found-on-2026-12-31).
 - Both units have this structure. The 363's drawing shows its A-type compressors only as a block.
 
 ## Band filters
@@ -53,27 +55,43 @@ The scan is hard to read at R109, R209 and R309; the CAT 300's clear values supp
 Part numbers are band 4's. The first capacitor therefore discharges in 60 ms in the low bands and 29 ms in the high ones (C).
 
 - D404 + D405 bypass R436 while charging; D406 + D407 and D408 bypass R440 on large rises and falls.
-- C403 (330 pF) across R415 (18.2k) rolls bands 2 to 4 off at 26.5 kHz (C). Band 1 doesn't have it.
+- C403 (330 pF) rolls bands 2 to 4 off at 74.7 kHz: it sees R415 (18.2k) and R416 (10k) in parallel, 6.45k (C). Band 1 doesn't have it. Until 2026-12-31 this page
+  said 26.5 kHz, from R415 alone.
+- C530 (1500 pF) lies across the point where the four summing resistors and R537 (47k) meet, which makes 44.4 kHz for all band signals (C). Together the two
+  delay the bands by 5.7 us. The fit had found 5.5 us before either was understood.
+- The input filter (R506, C503, R507, C504, then R510, R511, C505, C506) is of fourth order, flat within 0.05 dB to 20 kHz, and delays everything by 11.5 us (C).
 - C406 doesn't go to ground but to the emitter of Q406, which carries about 5% of the band's output (C). So a little audio reaches the
   FETs' gates, probably to lower their distortion (A). Not modelled.
+
+## The detector's second input (S), found on 2026-12-31
+
+In all four bands the rectifier's amplifier (Q407) adds two signals: the compressor's output through R425 (4.3k), and the band before the gain cell through R426 (10k). In bands 3, 2 and 1
+they are R325 and R326, R225 and R226, R125 and R126. So while a band is turned down and its output hardly grows, the detector still hears the input grow and turns it down further.
+
+| Share of the input, in the units of the added signal | Band 1 | Band 2 | Band 3 | Band 4 |
+|---|---|---|---|---|
+| from the part values (C) | 0.144 | 0.140 | 0.179 | 0.166 |
+| 362 (F, one number for all bands) | 0.123 | 0.120 | 0.152 | 0.143 |
+| 363 (F, the same) | 0.110 | 0.107 | 0.136 | 0.127 |
+
+The fit didn't know the calculated values. Both units come out 14 and 24% lower. Without this path the model made loud highs up to 0.3 dB too loud, which had looked like a
+[dip in the main path](MEASUREMENTS.md#loud-highs-what-looked-like-a-dip).
 
 ## In the model but simplified
 
 - Filters, resistors and capacitors have the schematic's values (S), except as listed here. Diodes are a fixed drop with a resistance (F).
-- C403's roll-off is second order at 38 kHz, Q 0.79 (362) and 36 kHz, Q 1.09 (363) (F). The hardware's bands arrive as late as 26.5 kHz
-  first order would make them, but lose less level. Something besides C403 must delay them; what, isn't known.
-- The input rolls off at 34 kHz (362) and 27 kHz (363), first order (F).
-- Transformers and coupling capacitors are one second-order high-pass for the whole signal, 6.7 Hz, Q 0.73 (362) and 12.0 Hz, Q 0.73 (363), and a first-order one for
-  what the bands add, 8.7 Hz (362) and 7.2 Hz (363) (F, from phase and 40 Hz bursts).
+- C403's roll-off is 74.7 kHz in the 362 (C) and 168 kHz in the 363 (F), C530's 44.4 kHz in both (C).
+- The input filter is a first-order roll-off at 246 kHz (362) or 83 kHz (363) (F): nearly flat, as the schematic's is. Its delay is left out, since it affects everything equally.
+- Transformers and coupling capacitors are one second-order high-pass for the whole signal, 7.6 Hz, Q 0.80 (362) and 13.0 Hz, Q 0.81 (363), and a first-order one for
+  what the bands add, 7.1 Hz (362) and 5.6 Hz (363) (F, from phase and 40 Hz bursts).
 - The signal across the second FET of a gain cell makes it conduct a little more; the first one conducts a little less (F, from the third harmonic).
-- While falling, the first smoother aims 0.3 V (362) or 1.1 V (363) below rest, and small falls of the second smoother are 0.70 or 0.95 times
-  as fast as its parts give (F). The recordings show both; no part has been found that explains them.
-- R436 + R437 act 1.4 times (362) or 0.9 times (363) as large while charging (F). In the 363's fit, D404 + D405 never conduct.
+- While falling, the first smoother aims 0.6 V (362) or 0.7 V (363) below rest (F). The recordings show it; no part has been found that explains it. Small falls of the second
+  smoother are 0.95 or 1.06 times as fast as its parts give (F), so the parts now explain them.
+- R436 + R437 act 0.7 times (362) or 0.5 times (363) as large while charging (F).
 - The FETs have one fitted steepness and an exponential start, and a starting voltage per band, as the cards were trimmed (F).
 - The clipper is a smooth curve (A) at a fitted level (F).
-- The 363's own part values are unknown. It uses the 362's, with R435 scaled by a fitted 1.44.
-- Band 1's first smoother discharges as if its resistor were 0.86 (362) or 0.84 (363, on top of its 1.44) of the 560k read from the scan (F). Both
-  units agree. The scan should be read again there.
+- The 363's own part values are unknown. It uses the 362's, with R435 scaled by a fitted 0.89.
+- Band 1's first smoother discharges as if its resistor were 1.01 (362) or 0.86 (363, on top of its 0.89) of the 560k read from the scan (F). In the 362 that confirms the reading.
 - Left out because it made no difference to the fit: Q409 can't pull its output down.
 - Tried without gain: a dead zone and a soft diode in the rectifier, a rectifier ahead of the roll-off, the clipper ahead of the roll-off, clip levels of their
   own for bands 3 and 4, a limiter on the summed bands, a capacitance across the second FETs, free values for the filters of bands 3 and 4.

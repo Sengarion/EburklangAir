@@ -1,7 +1,7 @@
 # Second test on unopened recordings
 
-**Run once, on 2026-12-31: [all limits met](#result-2026-12-31-all-limits-met).** The first [final test](FINAL_TEST.md) belongs to the model of that day. The low end, the third harmonic and the highs were changed afterwards, so the present
-model needed recordings of its own. Method, limits and the list of recordings were fixed here before any of them was downloaded.
+**Run once, on 2026-12-31: [all limits met](#result-2026-12-31-all-limits-met).** The first [final test](FINAL_TEST.md) belongs to the model of that day. The low end, the third harmonic and the highs were changed afterwards, so the
+model of 0.0.5 needed recordings of its own. That of 0.0.6 has a [third test](THIRD_TEST.md). Method, limits and the list of recordings were fixed here before any of them was downloaded.
 
 ## What is tested
 

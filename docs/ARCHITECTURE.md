@@ -23,12 +23,13 @@ tools/bench/                  speed
 
 With input x after the coupling high-pass and the input roll-off, band signals b₁…b₄ ([Circuit](CIRCUIT.md)) and main gain M:
 
-    y = M (x + h(u₁c₁ + u₂c₂) + u₃c₃ + u₄c₄),    h: high-pass near 8 Hz; bands 3 and 4 don't need it
+    y = M (x + s(h(u₁c₁ + u₂c₂) + u₃c₃ + u₄c₄)),    h: high-pass near 6 Hz; bands 3 and 4 don't need it. s: C530, 44.4 kHz
     cₙ = clip(roll-off(wₙ A(v₂) bₙ))
     A(v): 10k into 3.3k + FET, then R408 into FET;    FET conductance = k · softplus(v₂ − v₀ₙ) ± a part for the signal across it
-    v₁: charges towards sₙ |cₙ| through R436 + R437, discharges through R435 to a little below rest
+    v₁: charges towards sₙ |cₙ + eₙbₙ| through R436 + R437, discharges through R435 to a little below rest
     v₂: follows v₁ through R440, and through diodes for large differences
 
+- eₙ is what the detector hears of the band before its gain cell. One number per unit is fitted; the four follow from the summing resistors.
 - uₙ is 1 in the hardware. The Air configuration sets u₁ = u₂ = 0. All else stays the same.
 - Air Smooth, a creative extension, also adds Q times the band-pass of band 3's and band 4's filters, times the gain of that band's gain cell. The
   compressors don't hear it. For a filter N/D with N = s² + α(w₀/Q)s, α = Q² is the least that keeps |1 + c N/D| from falling below 1 for every gain c.
@@ -36,9 +37,8 @@ With input x after the coupling high-pass and the input roll-off, band signals b
 - Presence is band 3 with its fill, Silk band 4 with its fill. The compressors run the same in every mode, so the two add up to Air Smooth exactly; a
   test checks it.
 - Fitted per unit to levels and phase: M, wₙ, sₙ, v₀ₙ, k, the bend, clip level, five numbers for the first smoother's charge and discharge and the second's
-  small falls, drop and resistance of two diode paths, input and band roll-off, the discharge of band 1. That is 28 numbers, plus the scale of R435 for the 363.
-- Set separately: the FETs' signal term from the third harmonic, both coupling high-passes from the phase below
-  200 Hz and the 40 Hz bursts.
+  small falls, drop and resistance of two diode paths, input roll-off, the discharge of band 1, e, and both coupling high-passes. That is 30 numbers, plus the scale of R435 and C403's roll-off for the 363.
+- Set separately: the FETs' signal term, from the third harmonic.
 - The band filters and the capacitors aren't fitted.
 - The gates act one sample late (6 us), so that the processor can work on several samples at once.
 
@@ -52,7 +52,7 @@ With input x after the coupling high-pass and the input roll-off, band signals b
 
 `Engine` runs input → oversampling → calibration gain → encoder → the same gain taken out → downsampling → output gain → bypass.
 
-- **Level:** the main path's fitted gain (-0.6 dB in the 362, -0.5 dB in the 363) is taken out, so Amount 0 is 0 dB and both models agree. Otherwise
+- **Level:** the main path's fitted gain (-0.05 dB in the 362, +0.14 dB in the 363) is taken out, so Amount 0 is 0 dB and both models agree. Otherwise
   Full at 100% is exactly the tested model; a test compares them.
 - **Amount** scales u₁…u₄ and Mode sets u₁ = u₂ = 0 or adds the fill. The compressors keep working in all bands, so neither needs a separate dry path or clicks.
 - **Calibration** acts at the oversampled rate, sample by sample, so it cancels while it moves.

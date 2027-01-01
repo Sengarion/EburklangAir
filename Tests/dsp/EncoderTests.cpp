@@ -58,6 +58,20 @@ TEST_CASE ("The gain holds and recovers after a burst as in the recordings", "[h
     CHECK_THAT (gain (fitted363), WithinAbs (r.g363, 0.6));
 }
 
+TEST_CASE ("The gain is held down just after a burst, as in the recordings", "[hardware]")
+{
+    // 362, channel 1, 100 ms at -12 dBFS between -42 dBFS. Before the detector heard the band's input (R426), the gain came back 0.3 to 0.5 dB too early here.
+    struct Row { double hz, ms, gain; };
+    const auto r = GENERATE (Row { 5000, 18, 0.22 }, Row { 5000, 22, 0.60 }, Row { 18000, 18, 1.75 }, Row { 18000, 22, 2.80 });
+    const double fs = 176400; Encoder e; e.prepare (fs, fitted362); double in = 0, out = 0; const int on = int (0.5 * fs), off = int (0.6 * fs), mid = off + int (r.ms * fs / 1000), half = int (0.0005 * fs);
+    for (int i = 0; i < mid + half; ++i)
+    {
+        const double x = std::pow (10.0, (i >= on && i < off ? -12 : -42) / 20.0) * std::sin (2 * 3.141592653589793 * r.hz * i / fs), y = e.process (x, all);
+        if (i >= mid - half) { in += x * x; out += y * y; }
+    }
+    CAPTURE (r.hz, r.ms); CHECK_THAT (10 * std::log10 (out / in), WithinAbs (r.gain, 0.2));
+}
+
 TEST_CASE ("Silence in gives exact silence out")
 {
     Encoder e; e.prepare (96000, fitted362);

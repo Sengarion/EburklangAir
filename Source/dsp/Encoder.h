@@ -28,7 +28,8 @@ struct Params
     double hold1 = 0.77;                                   // the same for band 1 alone, on top of hold
     double below = 0.2, linger = 0.62;                     // first smoother: how far below rest it aims while falling, volts; second: speed of small falls
     double top = 30e3;                                     // first-order roll-off of the input, Hz
-    double roll = 38e3, rollQ = 0.75;                      // second-order roll-off of bands 2 to 4: C403 and whatever else delays them
+    double hears = 0.11;                                   // how much of band 2's input its detector hears, next to the output; the others follow from the summing resistors
+    double roll = 50e3;                                    // first-order roll-off of the amplifiers of bands 2 to 4 (C403), Hz
     double coupling = 7, couplingQ = 0.75;                 // low end of the transformers and coupling capacitors, Hz
     double added = 9;                                      // coupling of the band signals only, after the compressors, Hz
 };
@@ -60,7 +61,8 @@ public:
         low.set (f1, q1, fs);    // R180 301k, R181 274k, C180 10n, C181 4n7
         high3.set (f3, q3, fs);     // R380 11k, R382 5k62, C380 = C381 = 6n8
         high4.set (f4, q4, fs);     // R480 12k, R482 4k75, C480 = C481 = 2n2
-        const auto onePole = [fs] (double hz) { const double t = std::tan (3.141592653589793 * std::min (hz, 0.45 * fs) / fs); return t / (1 + t); };
+        // First-order low-pass. Its corner may lie close to half the sample rate, so it is made equal to the analogue one at 16 kHz instead of there.
+        const auto onePole = [fs] (double hz) { const double exact = std::min (hz, 16e3), t = hz / exact * std::tan (3.141592653589793 * exact / fs); return t / (1 + t); };
         const auto part = [] (double rate) { return float (rate / (1 + rate)); }; // implicit step, stable at any rate
         topG = onePole (p.top); addedG = onePole (p.added); mainGain = p.mainGain;
         for (int b = 0; b < 4; ++b)
@@ -70,14 +72,14 @@ public:
             constexpr double c410 = 0.1e-6, r440 = 47e3;
             const double r435 = p.hold * (b == 0 ? p.hold1 : 1) * r435s[b], ra = r436[b], charge = p.feed * ra;
             weight[b] = float (p.weight[size_t (b)]); sense[b] = float (p.sense[size_t (b)]); start[b] = float (p.start[size_t (b)]);
-            unclip[b] = float (1 / (p.clip * sum[b]));
+            unclip[b] = float (1 / (p.clip * sum[b])); hears[b] = float (p.hears * sum[b]);
             tap[b] = float (1 - ra / (r435 + 2 * ra));
             fall1[b] = part (dt / (r435 + 2 * ra) / c410); rise1[b] = part (dt / (2 * charge) / c410); fast1[b] = part (dt / charge / c410);
             slow2[b] = part (dt / r440 / c406[b]); sink2[b] = part (dt * p.linger / r440 / c406[b]);
             up2[b] = part (dt * (1 / r440 + 1 / p.upOhms) / c406[b]); down2[b] = part (dt * (1 / r440 + 1 / p.downOhms) / c406[b]);
             upDrop = float (p.up / (p.upOhms / r440 + 1)); downDrop = float (p.down / (p.downOhms / r440 + 1));
         }
-        rollG = float (std::tan (3.141592653589793 * std::min (p.roll, 0.45 * fs) / fs)); rollK = float (1 / p.rollQ); rollA = 1 / (1 + rollG * (rollG + rollK));
+        rollG = float (onePole (p.roll)); sumG = onePole (fSum);
         perSoft = float (1 / p.soft); fet = float (p.fet * p.soft / 13300); swing = float (p.swing * p.fet / 13300);
         bypass = float (p.bypass); upStart = float (p.up); downStart = float (p.down); below = float (p.below);
         rest = quiet (p); reset();
@@ -85,7 +87,7 @@ public:
     void reset() noexcept
     {
         for (auto* f : { &coupling, &low, &high3, &high4 }) f->reset();
-        topS = addedS = 0; v1 = v2 = gate = cell = roll1 = roll2 = last = all (0); ratio = all (1); for (int b = 0; b < 4; ++b) seen[b] = float (rest[size_t (b)]);
+        topS = addedS = sumS = 0; v1 = v2 = gate = cell = rolled = last = all (0); ratio = all (1); for (int b = 0; b < 4; ++b) seen[b] = float (rest[size_t (b)]);
     }
 
     // use: how much of each band signal is added (1 = as the hardware). direct: how much of the main path stays; 0 leaves only what is added.
@@ -98,10 +100,11 @@ public:
         const double h = (x - topS) * topG; x = topS + h; topS = x + h;
         const auto out3 = high3.process (x), out4 = high4.process (x); const double b1 = low.process (x).lp, b3 = out3.hp, b4 = out4.hp;
         const Vec y = compress (Vec { float (b1), float (x - share * (b1 + b3)), float (b3), float (b4) });
-        x *= direct;
-        if (fill[0] + fill[1] > 0) x += fill[0] * (q3 * double (cell[2]) * out3.bp) + fill[1] * (q4 * double (cell[3]) * out4.bp);
         const double sum = use[0] * double (y[0]) + use[1] * double (y[1]), v = (sum - addedS) * addedG, low1 = addedS + v; addedS = low1 + v;
-        return mainGain * (x + (sum - low1) + (use[2] * double (y[2]) + use[3] * double (y[3])));
+        double bands = (sum - low1) + (use[2] * double (y[2]) + use[3] * double (y[3]));
+        if (fill[0] + fill[1] > 0) bands += fill[0] * (q3 * double (cell[2]) * out3.bp) + fill[1] * (q4 * double (cell[3]) * out4.bp);
+        const double w = (bands - sumS) * sumG, out = sumS + w; sumS = out + w; // C530
+        return mainGain * (direct * x + out);
     }
     // Between two channels, after each sample: the gates of the lower channel move towards those of the higher one, band by band; at 1 they are equal.
     // Not in the hardware. The capacitors keep their own voltages, so the louder channel works as if there were no link.
@@ -126,9 +129,9 @@ public:
     {
         using C = std::complex<double>; const C s (0, hz);
         const auto under = [s] (double f, double q) { return s * s + s * f / q + f * f; };
-        const C b1 = f1 * f1 / under (f1, q1), d3 = under (f3, q3), d4 = under (f4, q4), b3 = s * s / d3, b4 = s * s / d4, roll = p.roll * p.roll / under (p.roll, p.rollQ);
-        return 20 * std::log10 (std::abs (1.0 + s / (s + p.added) * (use[0] * gain[0] * b1 + roll * use[1] * gain[1] * (1.0 - share * (b1 + b3))) + roll * (use[2] * gain[2] * b3 + use[3] * gain[3] * b4)
-                                          + fill[0] * q3 * gain[2] * f3 * s / d3 + fill[1] * q4 * gain[3] * f4 * s / d4));
+        const C b1 = f1 * f1 / under (f1, q1), d3 = under (f3, q3), d4 = under (f4, q4), b3 = s * s / d3, b4 = s * s / d4, roll = p.roll / (s + p.roll), joint = fSum / (s + fSum);
+        return 20 * std::log10 (std::abs (1.0 + joint * (s / (s + p.added) * (use[0] * gain[0] * b1 + roll * use[1] * gain[1] * (1.0 - share * (b1 + b3))) + roll * (use[2] * gain[2] * b3 + use[3] * gain[3] * b4)
+                                                         + fill[0] * q3 * gain[2] * f3 * s / d3 + fill[1] * q4 * gain[3] * f4 * s / d4)));
     }
 
 private:
@@ -145,24 +148,26 @@ private:
         const Vec u = (gate - start) * perSoft, t = u < 0.0f ? -u : u, t2 = t * t; gate = v2;
         const Vec a = 1.04687979f + 0.0943955179f * t + t2 * (0.0153331381f - 0.000428578099f * t + 3.66037954e-5f * t2), a2 = a * a, a4 = a2 * a2;
         const Vec flat = fet * ((u > 0.0f ? u : all (0)) + 1.0f / (a4 * a4));
-        // A signal across the second FET makes it conduct more, most of all a little above the start. The first one loses 0.134 times as much
+        // A signal across the second FET makes it conduct more, most of all about 0.8 V above the start. The first one loses 0.089 times as much
         // at the same signal, written so that it stays above zero. The shape and that share come from the third harmonic at 500 Hz and 5 kHz.
-        const Vec off = u - 2.85f, bend = swing * last * last / (4.0f + 0.529f * off * off);
+        const Vec off = u - 7.7f, bend = swing * last * last / (4.0f + 0.39f * off * off);
         // Gain cell: 10k, shunt of 3k3 + FET, R408, shunt FET. w1 and w2 are the conductances of the FETs.
-        const Vec w1 = flat * flat / (flat + 0.134f * bend * ratio), w2 = flat + bend, z1 = 3300.0f * w1 + 1.0f, z2 = Vec { 47e3f, 10e3f, 47e3f, 47e3f } * w2 + 1.0f;
+        const Vec w1 = flat * flat / (flat + 0.089f * bend * ratio), w2 = flat + bend, z1 = 3300.0f * w1 + 1.0f, z2 = Vec { 47e3f, 10e3f, 47e3f, 47e3f } * w2 + 1.0f;
         const Vec pass = z1 / (z1 * z2 + 10e3f * (w1 * z2 + w2 * z1)), out = pass * in, r21 = z2 / z1; cell = weight * pass;
         last = out; ratio = r21 * r21; // ratio: signal across the first FET over that across the second, squared
 
-        // The roll-off, a filter like Svf. Band 1 has none.
-        const Vec wide = weight * out, hp = (wide - (rollG + rollK) * roll1 - roll2) * rollA, bp = rollG * hp + roll1, lp = rollG * bp + roll2;
-        roll1 = rollG * hp + bp; roll2 = rollG * bp + lp;
+        // The roll-off. Band 1 has none.
+        const Vec wide = weight * out, half = (wide - rolled) * rollG, lp = rolled + half; rolled = lp + half;
         const Vec raw { wide[0], lp[1], lp[2], lp[3] };
         const Vec r = raw * unclip, r2 = r * r, r4 = r2 * r2, big = 1.0f + r4 * r4;
         const Vec y = std::max (std::max (r4[0], r4[1]), std::max (r4[2], r4[3])) < 1e-4f ? raw : raw / root (root (root (big))); // below that it is 1 in float
 
+        // The detector hears the band's output through R425 (4.3k) and its input, before the gain cell, through R426 (10k). So it
+        // keeps turning down when the output hardly grows any more. Left out up to 0.0.5, which made loud highs up to 0.3 dB too loud.
+        const Vec heard = y + hears * in;
         // Volts above rest. v1: C410, charged through R436 + R437 and discharged through R435 as well. The follower
         // Q409 (e) taps between R436 and R437. v2: C406, the FETs' gates, charged and discharged through R440 and diodes.
-        const Vec rect = sense * (y < 0.0f ? -y : y), rise = rect - v1, past = rect - bypass;
+        const Vec rect = sense * (heard < 0.0f ? -heard : heard), rise = rect - v1, past = rect - bypass;
         const auto falls = rise <= 0.0f, fast = rise > 2.0f * bypass;
         const Vec e = falls ? v1 * tap : fast ? past : 0.5f * (v1 + rect);
         v1 += (falls ? fall1 : fast ? fast1 : rise1) * ((falls ? all (-below) : fast ? past : rect) - v1); v1 = v1 > 0.0f ? v1 : all (0);
@@ -172,10 +177,11 @@ private:
         return y;
     }
 
-    static constexpr double f1 = 80.8, q1 = 0.729, f3 = 2977, q3 = 0.700, f4 = 9582, q4 = 0.795, share = 1.0327; // share: R280 / R282 / 2
+    static constexpr double f1 = 80.8, q1 = 0.729, f3 = 2977, q3 = 0.700, f4 = 9582, q4 = 0.795, share = 1.0327, // share: R280 / R282 / 2
+                            fSum = 44.4e3; // C530, 1500 pF, across the four summing resistors and R537
     Svf coupling, low, high3, high4;
-    double mainGain = 1, topG = 1, topS = 0, addedG = 0, addedS = 0; Gains rest {};
-    Vec v1 {}, v2 {}, gate {}, cell {}, roll1 {}, roll2 {}, last {}, ratio {}, seen {}, weight {}, sense {}, start {}, unclip {}, tap {}, fall1 {}, rise1 {}, fast1 {}, slow2 {}, sink2 {}, up2 {}, down2 {};
-    float rollG = 0, rollK = 0, rollA = 1, below = 0, fet = 0, perSoft = 1, swing = 0, bypass = 0, upStart = 0, downStart = 0, upDrop = 0, downDrop = 0;
+    double mainGain = 1, topG = 1, topS = 0, addedG = 0, addedS = 0, sumG = 1, sumS = 0; Gains rest {};
+    Vec v1 {}, v2 {}, gate {}, cell {}, rolled {}, last {}, ratio {}, seen {}, weight {}, sense {}, start {}, unclip {}, hears {}, tap {}, fall1 {}, rise1 {}, fast1 {}, slow2 {}, sink2 {}, up2 {}, down2 {};
+    float rollG = 0, below = 0, fet = 0, perSoft = 1, swing = 0, bypass = 0, upStart = 0, downStart = 0, upDrop = 0, downDrop = 0;
 };
 }

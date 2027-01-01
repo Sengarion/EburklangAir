@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Holtackers
 # SPDX-License-Identifier: AGPL-3.0-only
 """main_path.py       : separates the hardware's main path from bands 3 and 4 by how each changes with level, on the slow noise ramp. Uses the model as it is.
-main_path.py fit   : fits both units again with a dip in the main path, in a temporary copy, and scores the validation split. Nothing here is changed. 3 min.
-Result: docs/MEASUREMENTS.md, "Loud highs: a dip in the main path"."""
+                     Up to 0.0.5 this showed a dip near 13 kHz; since the detector hears the band's input it is gone.
+main_path.py fit   : fits the model of 0.0.5 again with a dip in the main path, in a temporary copy, and scores the validation split. Nothing here is changed. 3 min.
+Result: docs/MEASUREMENTS.md, "Loud highs: what looked like a dip"."""
 import shutil, subprocess, sys, json, trial
 ROOT = trial.ROOT
 if sys.argv[1:] == ["fit"]:

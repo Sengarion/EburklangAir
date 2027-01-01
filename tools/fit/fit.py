@@ -1,11 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Holtackers
 # SPDX-License-Identifier: AGPL-3.0-only
 """fit.py UNIT [seconds] : continue the fit of the encoder to channel 1 of a unit (362 or 363).
-Fits level against time, with extra weight on attack and recovery. Held out: channel 2, 1000 ms bursts, the validation and test splits."""
+Fits level against time, with extra weight on attack and recovery, and the low end as gain, phase and waveform. Held out: channel 2, 1000 ms bursts, the validation and test splits."""
 import os; os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import concurrent.futures as cf, json, sys, time
 import pyarrow.parquet as pq
 from scipy.optimize import least_squares
+from scipy.signal import bilinear, lfilter
 from model import *
 from recordings import DATA, FS, RAW, db, phasor, probes, read
 
@@ -81,6 +82,31 @@ class Third:
     def level(s, y): return db(phasor(y, 3 * s.f, s.w, s.w // 2)[1] / phasor(y, s.f, s.w, s.w // 2)[1])
     def error(s, y): return (s.level(y) - s.target)[s.ok]
 
+def highpass(x, f): return lfilter(*bilinear([1, 0], [1, 2 * np.pi * f], FS), x)
+def delayed(x, d): n = 2 * len(x); X = rfft(x, n); return irfft(X * np.exp(-2j * np.pi * np.arange(len(X)) * d / n), n)[:len(x)]
+
+class LowBurst:
+    """A 40 Hz burst as a waveform, in dB of error signal: 11.5% is as far off as 1 dB. The converters are two first-order high-passes,
+    0.77 and 1.44 Hz, from the recording without the hardware (left over: -69 dB). One before, one after: assumed."""
+    def __init__(s, r, ch):
+        n = int(0.9 * FS); x = read(r["audio_in_path"])[:n]; a = np.flatnonzero(np.abs(x) > 10 ** (-27 / 20))[0]
+        s.x = highpass(x, 0.77); s.part = slice(a - 2000, a + 9000); s.target = read(r[f"encode_path_{ch}"])[:n] * 10 ** (LOSS[0] / 20); s.weight = 1 / np.sqrt(1100)
+    def error(s, y):
+        y = highpass(y, 1.44); es = [(delayed(y, d) - s.target)[s.part] for d in np.arange(0.5, 2.01, 0.25)]
+        return 8.7 * min(es, key=lambda e: np.sum(e ** 2))[::10] / np.std(s.target[s.part])
+
+class LowSteady:
+    """Gain and phase from 40 to 200 Hz on the slow noise ramp, at five levels, in dB of error signal. Nothing above 200 Hz is fitted to this recording."""
+    N, CENTRES, PARTS = 8192, (40, 50, 63, 80, 100, 125, 160, 200), ((3, 6), (9, 12), (15, 18), (20, 23), (26, 29))
+    def __init__(s, r, ch):
+        x = read(r["audio_in_path"]); s.x = heard(x); s.f = np.fft.rfftfreq(s.N, 1 / FS); s.X = s.spectra(x)
+        s.target = s.transfer(read(r[f"encode_path_{ch}"])) / s.transfer(read(r["DA_AD_path"])); s.weight = 1.5 / np.sqrt(2 * len(s.CENTRES) * len(s.PARTS))
+    def spectra(s, y): return [np.fft.rfft(np.lib.stride_tricks.sliding_window_view(y[a * FS:b * FS], s.N)[::s.N // 4] * np.hanning(s.N)) for a, b in s.PARTS]
+    def transfer(s, y): return np.array([(Y * np.conj(X)).sum(0) / (np.abs(X) ** 2).sum(0) for X, Y in zip(s.X, s.spectra(y))])
+    def error(s, y):
+        e = s.transfer(y) / s.target; k = (s.f > 800) & (s.f < 12000); slope = np.angle(np.sum(e[4][k][1:] * np.conj(e[4][k][:-1]))) # the hardware's delay
+        e = e * np.exp(-1j * slope * np.arange(len(s.f))); e = 8.7 * (np.concatenate([e[:, (s.f > c / 1.12) & (s.f < c * 1.12)].mean(1) for c in s.CENTRES]) - 1); return np.r_[e.real, e.imag]
+
 def timing(rows, ms, ch): return [Timing(r, ch) for r in rows if r["probe_type"] == "sine_burst" and r["frequency"] >= 500 and r["feature_length_ms"] == ms]
 def peaks(rows, ch): return [Peak(r, ch) for r in rows if r["probe_type"] == "sine_burst" and r["feature_length_ms"] == 100]
 
@@ -120,9 +146,8 @@ def simulate(q, i):
     y = run_up(q, i.up, FACTOR)     # the phasors are narrow, so sines need no filter before every fourth sample is taken
     return i.error(y[::FACTOR] if isinstance(i, (Sine, Timing)) else down(y, FACTOR))
 
-# Not fitted here. The coupling comes from the low end (low_end.py), the swing from the third
-# harmonic (tools/validation/distortion.py swing): fitted with the levels, it would pull them off.
-FIXED = {"swing", "coupling", "couplingQ", "added"}
+# Not fitted here. The swing comes from the third harmonic (tools/validation/distortion.py swing): fitted with the levels, it would pull them off.
+FIXED = {"swing"}
 VOLTS = np.array([n.startswith("start") for n in NAMES])      # may move by volts, everything else by a factor
 
 if __name__ == "__main__":
@@ -131,9 +156,10 @@ if __name__ == "__main__":
     items = prepare([Sine(r, ch, 30) for r in rows if r["probe_type"] == "sine_ramp"]
         + [Sine(r, ch, 1.1) for r in rows if r["probe_type"] == "sine_burst" and r["feature_length_ms"] == 100]
         + timing(rows, 10, ch) + timing(rows, 100, ch) + peaks(rows, ch) + [Noise(a, b, 6) for a, b in split_files("train", unit)[:4]]
-        + [Phase(a, b, 12) for a, b in split_files("train", unit)[:4]])
+        + [Phase(a, b, 12) for a, b in split_files("train", unit)[:4]]
+        + [LowSteady(r, ch) for r in rows if r["probe_type"] == "mls_ramp"] + [LowBurst(r, ch) for r in rows if r["probe_type"] == "sine_burst" and r["frequency"] == 40 and r["feature_length_ms"] == 100])
     pool = cf.ThreadPoolExecutor(7)
-    fitted = np.array([n not in FIXED and (n != "hold" or unit != "362") for n in NAMES])     # the 362's hold is on the schematic
+    fitted = np.array([n not in FIXED and (n not in ("hold", "roll") or unit != "362") for n in NAMES])     # the 362's are on the schematic: R435, and C403 with 6.45k
     first = np.array(values(unit))
     def full(z):
         change = np.zeros(len(first)); change[fitted] = z; return np.where(VOLTS, first + change, first * np.exp(change))
