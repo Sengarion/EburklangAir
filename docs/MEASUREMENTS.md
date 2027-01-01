@@ -2,7 +2,7 @@
 
 Fourth model, version 0.0.6, 2026-12-31. "Held out" wasn't used for fitting. The validation split was used to choose between versions, so its scores are
 slightly flattering. The one-time [final test](FINAL_TEST.md) on six unopened noise recordings gave 0.14 dB (362) and 0.14 dB (363),
-the [second one](SECOND_TEST.md) of the model of 0.0.5 on 24 others 0.14 and 0.15 dB. The present model has a [third test](THIRD_TEST.md) of its own.
+the [second one](SECOND_TEST.md) of the model of 0.0.5 on 24 others 0.14 and 0.15 dB. The [third one](THIRD_TEST.md), of the present model on another 24, gave 0.11 and 0.14 dB.
 
 ![Hardware and model](figures/hardware_and_model.png)
 
@@ -138,6 +138,7 @@ near 13 kHz. It looked as if the hardware's main path had a dip there.
 | Loud ramp at 12 kHz, channel 1 / 2, dB | +0.22 / +0.26 | -0.03 / +0.01 | +0.05 / +0.09 | +0.12 / +0.20 | +0.02 / +0.10 | -0.01 / +0.07 |
 
 - With the same method as below, the model's main path now agrees with the hardware's within 0.11 dB from 3 to 15.5 kHz and 0.17 dB up to 18.5 kHz, in all four channels. The dip was 0.2 to 0.4 dB.
+- On the 24 recordings of the [third test](THIRD_TEST.md) the new model is closer than 0.0.5 in level, phase, waveform and recovery, but further off in the first 12 ms after a sudden rise.
 - It also explains something a dip couldn't: after a loud burst the gain stays down longer. At 18 and 22 ms after 100 ms of 5 or 18 kHz, 0.0.5 came back 0.2 to 0.5 dB too early in the 362. Now it is
   within 0.1 dB of the recording; a test checks it.
 - The size fits too: the fitted share is 14 to 24% below the one from the part values.

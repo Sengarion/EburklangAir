@@ -3,6 +3,7 @@
 1. **The dip in the main path: answered.** There is none. The detector also hears the band before its gain cell ([Circuit](CIRCUIT.md#the-detectors-second-input-s-found-on-2026-12-31)), which
    the model left out up to 0.0.5. Still open: why the fitted share is 14 and 24% below the one from the part values.
 2. **Below 100 Hz** noise from -33 dBFS up comes out 0.1 to 0.3 dB too high, and the first peaks at 500 Hz (363) and 18 kHz are 0.3 to 0.4 dB off.
+   **The first 12 ms after a sudden rise** of 10 dB or more are 0.6 to 0.7 dB RMS off in noise, 0.5 to 0.6 dB in 0.0.5 ([Third test](THIRD_TEST.md)). Not tuned on those recordings.
 3. **What pulls the first smoother below rest** ([Circuit](CIRCUIT.md)). What delays the bands is answered: C403 and C530.
 4. **What the fitted numbers mean.** Detector gain, starting voltage, steepness and the scale of R435 can still trade against each other, so the voltages are
    plausible but not measured.
