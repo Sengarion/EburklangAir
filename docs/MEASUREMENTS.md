@@ -1,9 +1,10 @@
 # Measurements
 
-Sixth model, version 0.0.8, 2027-01-01. Only the 362 has changed since 0.0.7. "Held out" wasn't used for fitting. The validation split was used to choose between versions, so its scores are
+Sixth model, 2027-01-01. The first channel is that of 0.0.8, and the figures are its, unless a section says otherwise. The [second channel](#the-second-channel-since-009) came in 0.0.9; the 363's was changed in 0.1.0. "Held out" wasn't used for fitting. The validation split was used to choose between versions, so its scores are
 slightly flattering. Each model had a one-time test on unopened recordings: the [first](FINAL_TEST.md) gave 0.14 and 0.14 dB (362, 363), the [second](SECOND_TEST.md), of 0.0.5, 0.14 and 0.15 dB,
 the [third](THIRD_TEST.md), of 0.0.6, 0.11 and 0.14 dB. The [fourth](FOURTH_TEST.md), of 0.0.7, gave 0.15 and 0.12 dB,
-the [fifth](FIFTH_TEST.md), of the present model, 0.11 and 0.12 dB; 0.0.7 has 0.14 and 0.12 dB on those recordings.
+the [fifth](FIFTH_TEST.md), of the present first channel, 0.11 and 0.12 dB; 0.0.7 has 0.14 and 0.12 dB on those recordings.
+The second channel has the [sixth](SIXTH_TEST.md), of 0.0.9, and the [seventh](SEVENTH_TEST.md), of 0.1.0.
 
 ![Hardware and model](figures/hardware_and_model.png)
 
@@ -408,7 +409,7 @@ The [seventh test](SEVENTH_TEST.md#result-2027-01-01-confirmed) confirmed it on 
 - **Against 0.0.8** the table above still holds, with one exception: with sound only on the left, Modern's left output differs by rounding (-125 to -150 dB), because the silent encoder rests a trace higher.
 - **Between the channels**, equal sound on both, in 5 ms: in Stereo up to 0.12 dB (0.0.9: 0.23). In Dual Mono up to 0.12 dB in steady sound (0.21), and up to 1.1 dB for a few milliseconds after a fall (0.8).
 
-How different the two channels come out, calculated with the same noise on both, Full, Air and Air Smooth:
+How different the two channels come out **in 0.0.9**, calculated with the same noise on both, Full, Air and Air Smooth. It wasn't repeated for 0.1.0, which changes the 363 only:
 
 | | Steady, dB | 5 ms pieces of noise with jumps, RMS / most, dB |
 |---|---|---|

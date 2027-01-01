@@ -14,6 +14,8 @@
 | Training probes, test split, 24 more inputs | 48 | the one-time [third test](THIRD_TEST.md), for 0.0.6 |
 | Training probes, test split, 24 more inputs | 48 | the one-time [fourth test](FOURTH_TEST.md), for 0.0.7 |
 | Training probes, test split, 24 more inputs | 48 | the one-time [fifth test](FIFTH_TEST.md), for 0.0.8 |
+| Training probes, test split, 36 more inputs | 72 | the one-time [sixth test](SIXTH_TEST.md), for the second channel of 0.0.9 |
+| Training probes, test split, 24 more inputs | 48 | the one-time [seventh test](SEVENTH_TEST.md), for 0.1.0 |
 
 The combined subset gives each input to one unit only. Its recordings don't say which channel was used.
 

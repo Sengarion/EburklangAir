@@ -12,7 +12,7 @@
    ([Measurements](MEASUREMENTS.md#the-noise-recordings-come-from-two-channels-found-on-2027-01-01)). That explains what came back too late in the 362. Still open on channel 1 alone: 0.1 to 0.6 dB too loud
    8 to 35 ms after falls in the 362, both signs in the 363. It depends on the level before the fall: after quiet passages both units
    hold 10 to 30% longer than the model. Bursts from -12 dBFS fit, sines and noise alike. No single number and no part that was tried explains it.
-   **The channels differ by band:** the 363's second channel would need its own diode voltage in the highs, the model has one for all bands ([Measurements](MEASUREMENTS.md#why-the-363s-second-channel-is-worse-in-noise-2027-01-01)).
+   **The channels differ by band:** up to 0.0.9 the model had one diode voltage for all bands, and the 363's second channel needed another one in the highs ([Measurements](MEASUREMENTS.md#why-the-363s-second-channel-is-worse-in-noise-2027-01-01)).
    The [sixth test](SIXTH_TEST.md) confirmed the 362's second channel and not the 363's. Since then a [voltage for each band](TRIAL_363_SECOND.md) has brought the 363's from 0.37 to 0.28 dB, confirmed by the [seventh test](SEVENTH_TEST.md). Above 5 kHz it gained nothing in noise.
 3. **What pulls the first smoother below rest** ([Circuit](CIRCUIT.md)), and why the 363 charges it twice as fast as the 362's parts would. What delays the bands is answered: C403 and C530.
 4. **What the fitted numbers mean.** Detector gain, starting voltage and steepness can still trade against each other, so the voltages are

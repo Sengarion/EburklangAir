@@ -9,12 +9,14 @@ Source/dsp/Engine.h           all the plugin does to the sound, without a plugin
 Source/plugin/                VST3 and CLAP shell: Processor (parameters, saved state) and Editor (the panel)
 Tests/dsp/, Tests/plugin/     Catch2 tests; the first without JUCE
 Tests/clap/                   a small CLAP host around the finished plugin
+Tests/reference/              released versions of the sound code, to compare with
 tools/dataset/                download script and checksums
 tools/measurement/            calibration, settled gain, attack and recovery
 tools/fit/                    fitting; runs the C++ model through capi.cpp. parameters.py: names, order and ranges of the fitted numbers
 tools/release/                packing and validating, used by .github/workflows/build.yml
 tools/validation/             scores, figures, distortion and aliasing
 tools/research/               trials that are not in the plugin, as patches on a temporary copy
+tools/listening/              blind listening tests
 tools/bench/                  speed
 ../EburklangAir-data/            recordings and results, outside the source tree (or set EBURKLANGAIR_DATA)
 ```
@@ -60,6 +62,8 @@ With input x after the coupling high-pass and the input roll-off, band signals b
 - **Changing Model** runs both for 0.3 s: the new one settles unheard for 0.25 s and fades in over 0.05 s. Other controls take 20 ms.
 - **Channels:** Dual Mono leaves both alone, as the hardware. Stereo moves the lower gate voltage of the two channels to the higher one, per band and
   sample. The capacitors keep their own voltages, so the louder channel works as if alone and equal channels don't change. Mono feeds (L + R) / 2 to both.
+- **The second channel** (the right one, or the sides in Mid/Side) has some numbers of its own: the strength of the bands, the voltage of D408, how far below rest the first smoother aims, and Q409's limit in the
+  362. In the 363 D408's voltage differs from band to band (`downBy`). Mono and a single channel use the first channel's numbers only. They are in `tools/fit/params/second.json` ([Measurements](MEASUREMENTS.md#the-second-channel-since-009)).
 - **Mid/Side** turns L and R into (L + R) / 2 and (R - L) / 2 right before the encoder and back right after it, at the oversampled rate, so both use the same
   matrix also while it moves. Each has its own amount and its compressors work alone. The side is usually quieter, so it gets more lift.
   The rectifier reaches further on one half of the wave, so turning a loud sound upside down, or swapping left and right here, changes the result slightly (-55 dBFS at most for noise of -25 dBFS).
