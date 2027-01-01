@@ -1,6 +1,9 @@
-**New: the sound of the model.** The circuit's level detector also hears each band before its compressor. The model had left that out, which made loud highs up to 0.3 dB too loud and let the lift come back too early after loud sounds. Both are fixed and all values were fitted again. Loud highs are held down further, and the lift is up to 1 dB smaller than in 0.0.5, so existing projects can sound slightly different. Controls, settings and saved projects stay the same.
+**New: sudden sounds are closer to the hardware.** The diodes in the circuit's level detector conduct gradually; the model had treated them as switches. After a sudden rise to a medium level it held the sound down too fast, by 1 to 1.5 dB in the first few milliseconds. That is fixed and all values were fitted again. Existing projects can sound slightly different. Controls, settings and saved projects stay the same. The plugin needs a little more computing power, about 0.9% of one core of an Apple M5 Max instead of 0.8%.
 
-**Checked:** Full was compared once with 24 hardware recordings that had never been opened, after the limits had been published. All limits were met; the level error is 0.11 dB (Vintage) and 0.14 dB (Modern) RMS. On the same recordings 0.0.5 has 0.14 and 0.15 dB. Only in the first 12 ms after a sudden rise in level was 0.0.5 closer.
+**Checked:** Full was compared once with 24 hardware recordings that had never been opened, after the limits had been published. All limits were met; the level error is 0.15 dB (Vintage) and 0.12 dB (Modern) RMS. On the same recordings 0.0.6 has 0.13 dB with both.
+- In the first 12 ms after a sudden rise the error is half of what it was: 0.3 instead of 0.65 dB.
+- **Modern** is as close or closer in everything measured.
+- **Vintage** has become a little less accurate when the lift comes back after loud sounds: 0.45 instead of 0.33 dB.
 
 Eburklang Air is a free, open-source high-frequency enhancer (VST3 and CLAP), modelled on a classic four-band noise reduction encoder that engineers used without its decoder to add air to vocals.
 

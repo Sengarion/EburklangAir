@@ -1,8 +1,8 @@
 # Measurements
 
-Fifth model, version 0.0.7, 2027-01-01, **not published and without a final test so far**. "Held out" wasn't used for fitting. The validation split was used to choose between versions, so its scores are
-slightly flattering. The one-time tests on unopened recordings belong to earlier models: the [first](FINAL_TEST.md) gave 0.14 and 0.14 dB (362, 363), the [second](SECOND_TEST.md), of 0.0.5, 0.14 and 0.15 dB,
-the [third](THIRD_TEST.md), of 0.0.6, 0.11 and 0.14 dB.
+Fifth model, version 0.0.7, 2027-01-01. "Held out" wasn't used for fitting. The validation split was used to choose between versions, so its scores are
+slightly flattering. Each model had a one-time test on unopened recordings: the [first](FINAL_TEST.md) gave 0.14 and 0.14 dB (362, 363), the [second](SECOND_TEST.md), of 0.0.5, 0.14 and 0.15 dB,
+the [third](THIRD_TEST.md), of 0.0.6, 0.11 and 0.14 dB. The [fourth](FOURTH_TEST.md), of the present model, gave 0.15 and 0.12 dB; 0.0.6 has 0.13 and 0.13 dB on those recordings.
 
 ![Hardware and model](figures/hardware_and_model.png)
 
@@ -109,7 +109,7 @@ Jumps from below -48 dBFS to about -30 dBFS in the training recordings, 10 (362)
 
 - **What got worse:** the 362's recovery after bursts of sines (0.06 to 0.20 dB RMS) and its phase (0.4 to 0.6 degrees). The 363 loses next to nothing.
 - From 4 to 8 ms the gain is still 0.3 to 0.4 dB too low.
-- These figures don't replace a test on unopened recordings.
+- The [fourth test](FOURTH_TEST.md), on recordings that were never opened before, confirms both: the attack error is halved in both units (0.65 and 0.66 to 0.31 and 0.32 dB), and the 362's recovery is worse (0.33 to 0.45 dB).
 
 ## Where the low end is lost
 

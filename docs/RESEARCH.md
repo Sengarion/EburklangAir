@@ -3,8 +3,9 @@
 1. **The dip in the main path: answered.** There is none. The detector also hears the band before its gain cell ([Circuit](CIRCUIT.md#the-detectors-second-input-s-found-on-2026-12-31)), which
    the model left out up to 0.0.5. Still open: why the fitted share is 18 and 25% below the one from the part values.
 2. **The first 12 ms after a sudden rise: answered.** The control circuit's diodes conduct gradually; the model had them as switches up to 0.0.6 ([Circuit](CIRCUIT.md#the-diodes-conduct-gradually-built-in-on-2027-01-01)).
-   The error is now about half of 0.0.6's on the validation recordings. No final test yet.
-   Still open: **below 100 Hz** noise from -33 dBFS up comes out 0.1 to 0.3 dB too high, the first peaks are up to 0.3 dB off, and the 362's **recovery** after bursts of sines is now 0.2 dB RMS off (0.06 in 0.0.6).
+   The error is now half of 0.0.6's ([Fourth test](FOURTH_TEST.md)).
+   Still open: **below 100 Hz** noise from -33 dBFS up comes out 0.1 to 0.3 dB too high, the first peaks are up to 0.3 dB off, and **the 362's recovery** got worse with the same change: 0.45 dB RMS off after jumps down in noise (0.33 in 0.0.6)
+   and 0.2 dB after bursts of sines (0.06), mostly below 2 kHz. The 363's didn't. Not tuned on the test recordings.
 3. **What pulls the first smoother below rest** ([Circuit](CIRCUIT.md)), and why the 363 charges it twice as fast as the 362's parts would. What delays the bands is answered: C403 and C530.
 4. **What the fitted numbers mean.** Detector gain, starting voltage and steepness can still trade against each other, so the voltages are
    plausible but not measured.
