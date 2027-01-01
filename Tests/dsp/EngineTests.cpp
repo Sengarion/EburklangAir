@@ -4,6 +4,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <functional>
 #include <limits>
 #include <random>
 
@@ -376,4 +377,60 @@ TEST_CASE ("Switching Difference doesn't click")
 {
     const bool on = GENERATE (true, false); auto e = make ({ .difference = ! on }); auto x = sine (100, -20, 1); Sound first (x.begin(), x.begin() + 30000), rest (x.begin() + 30000, x.end());
     run (e, first); e.set ({ .difference = on }); run (e, rest); std::copy (first.begin(), first.end(), x.begin()); std::copy (rest.begin(), rest.end(), x.begin() + 30000); CHECK (click (x) < -90);
+}
+
+// Changes of the controls at exact samples, with the sound cut into blocks of any size in between, as a host does it.
+namespace
+{
+struct Change { int at; std::function<void (Engine::Controls&)> make; };
+std::array<Sound, 2> automated (Engine::Controls c, const std::vector<Change>& changes, int block, int length)
+{
+    std::array<Sound, 2> io { sine (1000, -4.4, double (length) / 48000), sine (3500, -34, double (length) / 48000) };
+    auto e = make (c); size_t next = 0;
+    for (int n = 0; n < length;)
+    {
+        while (next < changes.size() && changes[next].at <= n) changes[next++].make (c);
+        int count = std::min (block, length - n);
+        if (next < changes.size()) count = std::min (count, changes[next].at - n);
+        e.set (c); float* part[2] { &io[0][size_t (n)], &io[1][size_t (n)] }; e.process (part, 2, count); n += count;
+    }
+    return io;
+}
+Change to (int at, Engine::Channels x) { return { at, [x] (Engine::Controls& c) { c.channels = x; } }; }
+Change to (int at, int model) { return { at, [model] (Engine::Controls& c) { c.model = model; } }; }
+const int blocks[] { 7, 16, 31, 32, 64, 127, 128, 255, 256, 257, 512, 1024, 2048 }; // against 1
+void sameForEveryBlock (const Engine::Controls& c, const std::vector<Change>& changes, int length)
+{
+    const auto expected = automated (c, changes, 1, length);
+    for (const int block : blocks) { CAPTURE (block); CHECK (automated (c, changes, block, length) == expected); }
+}
+}
+
+TEST_CASE ("Every change of channel mode sounds the same in every block size, bit for bit")
+{
+    using C = Engine::Channels; const auto from = GENERATE (C::stereo, C::dualMono, C::mono, C::midSide), into = GENERATE (C::stereo, C::dualMono, C::mono, C::midSide);
+    if (from == into) return;
+    CAPTURE (int (from), int (into));
+    sameForEveryBlock ({ .channels = from, .side = 0.5 }, { to (1500, into) }, 5000);
+    sameForEveryBlock ({ .channels = from, .side = 0.5 }, { to (1500, into), to (1900, from), to (3511, into) }, 6500); // the first is interrupted, the second too
+}
+
+TEST_CASE ("Changes at the edges of blocks, and many in a row, sound the same in every block size")
+{
+    using C = Engine::Channels; const int at = GENERATE (255, 256, 257, 511, 513);
+    sameForEveryBlock ({ .channels = C::dualMono }, { to (at, C::mono), to (at + 960, C::dualMono), to (at + 961, C::mono), to (at + 2879, C::midSide) }, 5000);
+    std::vector<Change> many; for (int i = 0; i < 40; ++i) { many.push_back (to (at + 97 * i, i % 2 ? C::dualMono : C::mono)); many.push_back ({ at + 97 * i + 13, [i] (Engine::Controls& c) { c.amount = 0.025 * i; c.output = 1 - 0.01 * i; } }); }
+    sameForEveryBlock ({ .channels = C::dualMono }, many, 6000);
+}
+
+TEST_CASE ("A change of model that waits for the one before starts at the same sample in every block size")
+{
+    sameForEveryBlock ({}, { to (1000, 1), to (3400, 0) }, 32000);
+    sameForEveryBlock ({ .channels = Engine::Channels::dualMono, .model = 1 }, { to (1000, 0), to (3400, 1), to (9000, Engine::Channels::mono) }, 32000);
+}
+
+TEST_CASE ("Auto gain that is switched off, and on again, sounds the same in every block size")
+{
+    const auto automatic = [] (int at, bool on) { return Change { at, [on] (Engine::Controls& c) { c.autoGain = on; } }; };
+    sameForEveryBlock ({ .autoGain = true }, { automatic (6000, false), automatic (45000, true) }, 52000); // off long enough to come to rest
 }

@@ -38,7 +38,11 @@ public:
         for (int m = 0; m < 2; ++m) for (auto& e : encoders[m]) e.prepare (fs * factor, models[m]);
         for (auto& o : over) o.prepare (factor, most);
         for (auto& d : dry) d.assign (size_t (latency() + most), 0);
-        match.prepare (fs); ramp = std::max (1, int (0.02 * fs)); settle = std::max (1, int (0.25 * fs)); fade = std::max (1, int (0.05 * fs)); pace = float (1 / (0.01 * fs));
+        match.prepare (fs);
+        ramp = std::max (1, int (0.02 * fs));
+        settle = std::max (1, int (0.25 * fs));
+        fade = std::max (1, int (0.05 * fs));
+        pace = float (1 / (0.01 * fs));
         reset();
     }
     // Forgets the sound so far. The controls jump to where they were going, and to any set() before the next sound: hosts send the settings
@@ -53,8 +57,19 @@ public:
     void set (const Controls& c) noexcept
     {
         const bool ms = c.channels == Channels::midSide; const auto b = bands (c.mode);
-        lows.go (b.lows, ramp); band3.go (b.three, ramp); band4.go (b.four, ramp); filled.go (b.fill, ramp); direct.go (c.difference ? 0 : 1, ramp); amounts[0].go (c.amount, ramp); amounts[1].go (ms ? c.side : c.amount, ramp); turn.go (ms ? 1 : 0, ramp);
-        drive.go (c.calibration, ramp); output.go (c.output, ramp); tie.go (c.channels == Channels::dualMono || ms ? 0 : 1, ramp); sum.go (c.channels == Channels::mono ? 1 : 0, ramp); bypass.go (c.bypass ? 1 : 0, ramp);
+        lows.go (b.lows, ramp);
+        band3.go (b.three, ramp);
+        band4.go (b.four, ramp);
+        filled.go (b.fill, ramp);
+        direct.go (c.difference ? 0 : 1, ramp);
+        amounts[0].go (c.amount, ramp);
+        amounts[1].go (ms ? c.side : c.amount, ramp);
+        turn.go (ms ? 1 : 0, ramp);
+        tie.go (c.channels == Channels::dualMono || ms ? 0 : 1, ramp);
+        sum.go (c.channels == Channels::mono ? 1 : 0, ramp);
+        drive.go (c.calibration, ramp);
+        output.go (c.output, ramp);
+        bypass.go (c.bypass ? 1 : 0, ramp);
         wanted = c.model == 1 ? 1 : 0; matched = c.autoGain && ! c.difference;
         const std::array now { double (c.mode), double (c.channels), double (wanted), c.amount, ms ? c.side : 0, c.calibration };
         if (now != last) { last = now; match.changed(); }
@@ -100,79 +115,152 @@ private:
         double next() noexcept { if (left > 0) value = --left == 0 ? goal : value + step; return value; }
     };
 
+    // The order of the work: clean input, mono sum, up to the model's rate, encoder, down again, mono copy, auto gain and output, bypass. Everything that starts
+    // or ends does so at its own sample, never at the edge of a chunk: the same sound comes out whatever the host's block size.
     template <int channels> void run (float* const* io, int n) noexcept
     {
-        float* fast[channels]; const size_t delay = size_t (latency()), count = size_t (n);
-        for (int c = 0; c < channels; ++c)
-        {
-            // Bad samples would stay in the filters forever. 60 dB over full scale is enough for anything else.
-            for (int i = 0; i < n; ++i) { const float x = io[c][i]; io[c][i] = std::isfinite (x) ? std::clamp (x, -1000.0f, 1000.0f) : 0.0f; }
-            std::memcpy (dry[c].data() + delay, io[c], count * sizeof (float));
-        }
-        if (channels == 2 && (sum.left > 0 || sum.value > 0))
-            for (int i = 0; i < n; ++i)
-            {
-                const double mixed = sum.next(), l = double (io[0][i]), r = double (io[1][i]), m = mixed * 0.5 * (l + r);
-                io[0][i] = float ((1 - mixed) * l + m); io[1][i] = float ((1 - mixed) * r + m);
-            }
+        for (int c = 0; c < channels; ++c) clean (io[c], dry[c].data() + latency(), n);
+        const int joined = channels == 2 ? sumToMono (io, n) : n;
+        float* fast[channels];
         for (int c = 0; c < channels; ++c) fast[c] = over[c].up (io[c], n);
-        // A new model starts from silence, so it runs along unheard until its filters and gains have settled. Then it fades in.
-        if (moving == 0 && wanted != model) { for (auto& e : encoders[1 - model]) e.reset(); moving = settle + fade; }
-        for (int i = 0, j = 0; i < n; ++i)
+        encode<channels> (fast, n);
+        for (int c = 0; c < channels; ++c) over[c].down (io[c], n);
+        if (channels == 2) copyMono (io, n, joined);
+        finish<channels> (io, n);
+        for (int c = 0; c < channels; ++c) std::memmove (dry[c].data(), dry[c].data() + n, size_t (latency()) * sizeof (float));
+    }
+
+    // Bad samples would stay in the filters forever. 60 dB over full scale is enough for anything else.
+    static void clean (float* x, float* kept, int n) noexcept
+    {
+        for (int i = 0; i < n; ++i) x[i] = std::isfinite (x[i]) ? std::clamp (x[i], -1000.0f, 1000.0f) : 0.0f;
+        std::memcpy (kept, x, size_t (n) * sizeof (float));
+    }
+
+    // Mono puts the middle on both channels. Returns the first sample at which both are the middle and nothing else, n if there is none.
+    int sumToMono (float* const* io, int n) noexcept
+    {
+        if (sum.left == 0 && sum.value <= 0) return n;
+        int joined = n;
+        for (int i = 0; i < n; ++i)
         {
-            const double lo = lows.next(), three = band3.next(), four = band4.next(), more = filled.next(), whole = direct.next(), in = drive.next();
-            std::array<double, 4> use[2]; std::array<double, 2> fill[2];
-            for (size_t c = 0; c < 2; ++c) { const double a = amounts[c].next(); use[c] = { a * lo, a * lo, a * three, a * four }; fill[c] = { a * more * three, a * more * four }; }
+            const double mixed = sum.next(), l = double (io[0][i]), r = double (io[1][i]), middle = mixed * 0.5 * (l + r);
+            io[0][i] = float ((1 - mixed) * l + middle);
+            io[1][i] = float ((1 - mixed) * r + middle);
+            if (mixed >= 1) joined = std::min (joined, i);
+        }
+        return joined; // within a chunk the sum only goes one way, so from here on it stays
+    }
+
+    // Once both encoders hear the middle, the second fades to the first: it remembers other sound for a while.
+    void copyMono (float* const* io, int n, int joined) noexcept
+    {
+        if (joined == n && copy.left == 0 && copy.value <= 0) return;
+        for (int i = 0; i < n; ++i)
+        {
+            copy.go (i >= joined ? 1 : 0, ramp);
+            const double c = copy.next();
+            io[1][i] = float ((1 - c) * double (io[1][i]) + c * double (io[0][i]));
+        }
+    }
+
+    // Left and right turn into (L + R) / 2 and (R - L) / 2, and back after the encoder, at the same sample. On the way there
+    // only the filters' memory of the old direction is off, 48 dB below the signal.
+    struct Turn
+    {
+        explicit Turn (double done) noexcept : q (0.5 * done), p (1 - q), undo (1 / (p * p + q * q)) {} // 0: left and right, 1: middle and sides
+        void there (double* x) const noexcept { if (q > 0) { const double l = x[0], r = x[1]; x[0] = p * l + q * r; x[1] = p * r - q * l; } }
+        void back (double* y) const noexcept { if (q > 0) { const double a = y[0], b = y[1]; y[0] = undo * (p * a - q * b); y[1] = undo * (q * a + p * b); } }
+        double q, p, undo;
+    };
+
+    // How much of each band the controls ask for at one sample, for both channels
+    struct Use { std::array<double, 4> bands[2]; std::array<double, 2> fill[2]; double direct; };
+    Use nextUse() noexcept
+    {
+        const double low = lows.next(), three = band3.next(), four = band4.next(), more = filled.next();
+        Use u; u.direct = direct.next();
+        for (size_t c = 0; c < 2; ++c)
+        {
+            const double a = amounts[c].next();
+            u.bands[c] = { a * low, a * low, a * three, a * four };
+            u.fill[c] = { a * more * three, a * more * four };
+        }
+        return u;
+    }
+
+    template <int channels> void encode (float* const* fast, int n) noexcept
+    {
+        for (int i = 0; i < n; ++i)
+        {
+            // A new model starts from silence, so it runs along unheard until its filters and gains have settled. Then it fades in.
+            if (moving == 0 && wanted != model) { for (auto& e : encoders[1 - model]) e.reset(); moving = settle + fade; }
+            const Use use = nextUse();
+            const double in = drive.next();
             const float together = channels == 2 ? float (tie.next()) : 0;
-            const double back = 1 / (in * models[model].mainGain); // the main path comes out at 0 dB with both models
-            // Left and right turn into (L + R) / 2 and (R - L) / 2, and back after the encoder, at the same sample. On the way there
-            // only the filters' memory of the old direction is off, 48 dB below the signal.
-            const double q = channels == 2 ? 0.5 * turn.next() : 0, p = 1 - q, undo = 1 / (p * p + q * q);
-            const auto there = [&] (double* x) { if (q > 0) { const double l = x[0], r = x[1]; x[0] = p * l + q * r; x[1] = p * r - q * l; } };
-            const auto home = [&] (double* y) { if (q > 0) { const double a = y[0], b = y[1]; y[0] = undo * (p * a - q * b); y[1] = undo * (q * a + p * b); } };
-            double x[2] {}, y[2] {};
-            if (moving == 0)
-                for (int k = 0; k < factor; ++k, ++j)
-                {
-                    for (int c = 0; c < channels; ++c) x[c] = in * double (fast[c][j]);
-                    there (x);
-                    for (int c = 0; c < channels; ++c) y[c] = back * encoders[model][c].process (x[c], use[c], fill[c], whole);
-                    home (y);
-                    for (int c = 0; c < channels; ++c) fast[c][j] = float (y[c]);
-                    if (together > 0) Encoder::link (encoders[model][0], encoders[model][1], together);
-                }
+            const Turn sides (channels == 2 ? turn.next() : 0);
+            float* now[channels]; for (int c = 0; c < channels; ++c) now[c] = fast[c] + i * factor;
+            if (moving == 0) encodeOne<channels> (now, use, sides, in, together);
             else
             {
-                const double w = std::min (1.0, double (--moving) / fade), next = 1 / (in * models[1 - model].mainGain);
-                for (int k = 0; k < factor; ++k, ++j)
-                {
-                    for (int c = 0; c < channels; ++c) x[c] = in * double (fast[c][j]);
-                    there (x);
-                    for (int c = 0; c < channels; ++c) y[c] = w * back * encoders[model][c].process (x[c], use[c], fill[c], whole) + (1 - w) * next * encoders[1 - model][c].process (x[c], use[c], fill[c], whole);
-                    home (y);
-                    for (int c = 0; c < channels; ++c) fast[c][j] = float (y[c]);
-                    if (together > 0) for (auto& pair : encoders) Encoder::link (pair[0], pair[1], together);
-                }
+                --moving;
+                encodeBoth<channels> (now, use, sides, in, together, std::min (1.0, double (moving) / fade));
                 for (int c = 0; c < channels; ++c) encoders[1 - model][c].follow (pace);
                 if (moving == 0) model = 1 - model;
             }
             for (int c = 0; c < channels; ++c) encoders[model][c].follow (pace);
         }
-        for (int c = 0; c < channels; ++c) over[c].down (io[c], n);
-        // Once both encoders hear the middle, the second fades to the first: it remembers other sound for a while.
-        copy.go (sum.value >= 1 ? 1 : 0, ramp);
-        if (channels == 2 && (copy.left > 0 || copy.value > 0))
-            for (int i = 0; i < n; ++i) { const double c = copy.next(); io[1][i] = float ((1 - c) * double (io[1][i]) + c * double (io[0][i])); }
-        if (matched && ! matching) match.reset();
-        matching = matched || ! match.idle();
+    }
+
+    // One sample of the host is factor samples here. The main path comes out at 0 dB with both models.
+    template <int channels> void encodeOne (float* const* fast, const Use& use, const Turn& sides, double in, float together) noexcept
+    {
+        auto& now = encoders[model]; const double level = 1 / (in * models[model].mainGain);
+        for (int k = 0; k < factor; ++k)
+        {
+            double x[2] {}, y[2] {};
+            for (int c = 0; c < channels; ++c) x[c] = in * double (fast[c][k]);
+            sides.there (x);
+            for (int c = 0; c < channels; ++c) y[c] = level * now[c].process (x[c], use.bands[c], use.fill[c], use.direct);
+            sides.back (y);
+            for (int c = 0; c < channels; ++c) fast[c][k] = float (y[c]);
+            if (together > 0) Encoder::link (now[0], now[1], together);
+        }
+    }
+
+    // The same during a change of model: old is how much is still heard of the model that goes.
+    template <int channels> void encodeBoth (float* const* fast, const Use& use, const Turn& sides, double in, float together, double old) noexcept
+    {
+        auto &goes = encoders[model], &comes = encoders[1 - model];
+        const double levelGoes = 1 / (in * models[model].mainGain), levelComes = 1 / (in * models[1 - model].mainGain);
+        for (int k = 0; k < factor; ++k)
+        {
+            double x[2] {}, y[2] {};
+            for (int c = 0; c < channels; ++c) x[c] = in * double (fast[c][k]);
+            sides.there (x);
+            for (int c = 0; c < channels; ++c)
+                y[c] = old * levelGoes * goes[c].process (x[c], use.bands[c], use.fill[c], use.direct)
+                     + (1 - old) * levelComes * comes[c].process (x[c], use.bands[c], use.fill[c], use.direct);
+            sides.back (y);
+            for (int c = 0; c < channels; ++c) fast[c][k] = float (y[c]);
+            if (together > 0) for (auto& pair : encoders) Encoder::link (pair[0], pair[1], together);
+        }
+    }
+
+    template <int channels> void finish (float* const* io, int n) noexcept
+    {
+        if (matched && ! matching) { match.reset(); matching = true; }
         for (int i = 0; i < n; ++i)
         {
-            const size_t k = size_t (i); double level = 1;
-            if (matching) level = match.process ({ double (dry[0][k]), channels == 2 ? double (dry[1][k]) : 0 }, { double (io[0][i]), channels == 2 ? double (io[1][i]) : 0 }, matched);
+            double level = 1;
+            if (matching)
+            {
+                level = match.process ({ double (dry[0][size_t (i)]), channels == 2 ? double (dry[1][size_t (i)]) : 0 }, { double (io[0][i]), channels == 2 ? double (io[1][i]) : 0 }, matched);
+                matching = matched || ! match.idle(); // switched off, it works until it is back at 0 dB
+            }
             const double gain = level * output.next(), b = bypass.next();
-            for (int c = 0; c < channels; ++c) io[c][i] = float ((1 - b) * gain * double (io[c][i]) + b * double (dry[c][k]));
+            for (int c = 0; c < channels; ++c) io[c][i] = float ((1 - b) * gain * double (io[c][i]) + b * double (dry[c][size_t (i)]));
         }
-        for (int c = 0; c < channels; ++c) std::memmove (dry[c].data(), dry[c].data() + count, delay * sizeof (float));
     }
 
     static constexpr Params models[2] { fitted362, fitted363 };
