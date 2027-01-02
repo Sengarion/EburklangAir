@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """fold.py UNIT:CHANNEL MODEL START [old] [folds] [name=value ...]: fits one model of docs/GAIN_CELL_STUDY.md to one channel. Every fold is a fit of its own: own numbers, Jacobian, damping and stopping.
 MODEL: control, curve, both (part 1); B to H (part 4). START: 010, schem, first1, first2 (which FET conducts first). old: data and weights of joint.py. folds: also leave each recording out.
-Options: knots, shift (in knot distances), cubic=1, split=1 (a curve for bands 1 and 2, one for 3 and 4), burst (weight), fake (made-up hardware), leave (burst or ramp names), steps, tag, fix (name:value, an extra held there), near (start from another fit: the middle of its file name). Writes fold_*.json."""
+Options: knots, shift (in knot distances), cubic=1, split=1 (a curve for bands 1 and 2, one for 3 and 4), burst (weight), fake (made-up hardware), leave (burst or ramp names), steps, tag, fix (name:value, an extra held there), near (start from another fit: the middle of its file name), add (further numbers, comma between), rise (weight of the noise's attack, 2 to 12 ms; 0: not fitted, as up to docs/GATE_NETWORK_STUDY.md). Writes fold_*.json."""
 import re
 from bound import *
 from cell import EXTRA, cell_out, neutral
@@ -15,13 +15,13 @@ MODELS = dict(control=CONTROL, curve=[], both=CONTROL); COMMON = CONTROL + ["sen
 MODELS |= dict(B=COMMON + ["soft"], C=COMMON + ["soft", "sep"], D=COMMON + ["s1", "s2", "sep", "steep"], E=COMMON + ["soft", "couple", "drain"], F=COMMON + ["soft", "hears", "recSl", "leakA"], H=COMMON + ["soft"])
 CURVED = {"curve", "both", "H", "H4"}; EACH = [f"{a}{b}" for a in ("sense", "weight") for b in "1234"]; each = lambda m: [a for a in MODELS[m] if a not in ("sense", "weight")] + EACH
 MODELS |= {m + "4": each(m) for m in ("B", "C", "D", "E", "F", "H")}; MODELS |= dict(D5=MODELS["D4"] + ["centre", "width"], DS=MODELS["D4"] + ["sep1", "sep2", "sep4"], GE=MODELS["D4"] + ["couple", "drain"], GF=MODELS["D4"] + ["hears", "recSl", "leakA"])
-BASE4 = MODELS["B4"]; MODELS |= dict(T4=BASE4 + ["alpha"], TO=BASE4 + ["alpha", "sep"], TS=BASE4 + ["alpha", "size"], TE=BASE4 + ["alpha", "couple", "drain"], CE=MODELS["C4"] + ["couple", "drain"]); ADD_ |= {"size", "belowL", "downL", "upL"}; REST = 2.9 # V, docs/GATE_NETWORK_STUDY.md
+BASE4 = MODELS["B4"]; MODELS |= dict(T4=BASE4 + ["alpha"], TO=BASE4 + ["alpha", "sep"], TS=BASE4 + ["alpha", "size"], TE=BASE4 + ["alpha", "couple", "drain"], CE=MODELS["C4"] + ["couple", "drain"]); ADD_ |= {"size", "belowL", "downL", "upL", "alpha2", "alpha4", "source"}; REST = 2.9 # V, docs/GATE_NETWORK_STUDY.md
 MODELS |= dict(BR=BASE4 + ["series"], BG=BASE4 + [a + "L" for a in CONTROL if a != "hold1"]); LOW_ = [a + "L" for a in CONTROL if a != "hold1"]; MODELS |= dict(DG=MODELS["D4"] + LOW_, TG=MODELS["TS"] + LOW_); DRAIN, GATE = .9, .0534 * 10.5 * 2       # volts at a FET per unit, half of the drain's; what of that reaches the gate by C406
-SCALE = dict(couple=5., drain=5.)        # their natural size is a few volts per unit
+SCALE = dict(couple=5., drain=5., source=5e3)        # their natural size is a few volts per unit
 class Setup:
     """What a vector of changes means: numbers of the model, extras, curve."""
     def __init__(s, u, c, model, start, o):
-        s.u, s.q0 = u, numbers(u, c).copy(); s.names = list(MODELS[model]) + (["idle"] if u == "362" and model != "curve" else []); fixed = dict(a.split(":") for a in o["fix"].split(",")) if "fix" in o else {}; s.names = [a for a in s.names if a not in fixed]; s.n = int(o.get("knots", 14)) if model in CURVED else 0; s.split = int(o.get("split", 0)); d = 2.5 / (s.n - 1) if s.n else 0
+        s.u, s.q0 = u, numbers(u, c).copy(); s.names = list(MODELS[model]) + [a for a in o.get("add", "").split(",") if a] + (["idle"] if u == "362" and model != "curve" else []); fixed = dict(a.split(":") for a in o["fix"].split(",")) if "fix" in o else {}; s.names = [a for a in s.names if a not in fixed]; s.n = int(o.get("knots", 14)) if model in CURVED else 0; s.split = int(o.get("split", 0)); d = 2.5 / (s.n - 1) if s.n else 0
         s.k = np.linspace(-1.5, 1, s.n) + float(o.get("shift", 0)) * d if s.n else None; s.bands = o.get("bands"); s.before = float(model in ("TS", "TE", "CE", "TG")); s.fixed = {a: float(v) for a, v in fixed.items()}; s.cubic = bool(int(o.get("cubic", 0))); s.nc = s.n * (1 + s.split); s.size = len(s.names) + s.nc; s.e0 = neutral(s.q0); [s.e0.__setitem__(EXTRA.index(a), float(v)) for a, v in fixed.items() if a in EXTRA]; z = s.z0 = np.zeros(s.size)
         def to(name, v):
             if name in s.names: z[s.names.index(name)] = v - s.base(name) if name in ADD_ else np.log(v / s.base(name))
@@ -39,9 +39,10 @@ class Setup:
         k, v = s.names.index, dict(v); soft = s.q0[NAMES.index("soft")]; z = s.z0
         if "soft" in s.names and "s1" in v: v["soft"] = soft * np.sqrt(v["s1"] * v["s2"]); v["fet"] *= soft / v["soft"]; v["swing"] *= v["soft"] / soft
         if "alpha" in s.names and "sep" in v: v["alpha"] = 1 - v["sep"] / (REST + np.mean([v[n] for n in STARTS]))
+        v = {a: v[a[:-1]] for a in s.names if a[:-1] in CONTROL and a[-1] == "L" and a[:-1] in v} | v      # band 2's own start where the common ones are
         for a, x in v.items():
             if a in s.names: z[k(a)] = (x - s.base(a)) / SCALE.get(a, 1) if a in ADD_ else np.log(x / s.base(a))
-    def base(s, a): return s.q0[NAMES.index(a)] if a in NAMES else s.q0[NAMES.index(a[:-1])] if a[:-1] in CONTROL else 1e3 if a == "series" else 0 if a == "size" else dict(zip(EXTRA, s.e0)).get(a, 0 if a == "steep" else 1)
+    def base(s, a): return s.q0[NAMES.index(a)] if a in NAMES else s.q0[NAMES.index(a[:-1])] if a[:-1] in CONTROL else 1e3 if a == "series" else 0 if a in ("size", "alpha2", "alpha4") else dict(zip(EXTRA, s.e0)).get(a, 0 if a == "steep" else 1)
     def model(s, z):
         q, e, v = s.q0.copy(), s.e0.copy(), {}
         for a, x in zip(s.names, z): v[a] = s.base(a) + x * SCALE.get(a, 1) if a in ADD_ else s.base(a) * np.exp(np.clip(x, -6, 6))
@@ -49,13 +50,13 @@ class Setup:
         for a, x in v.items():
             if a[:-1] in CONTROL: continue
             if a in ("sense", "weight"): q[[NAMES.index(a + b) for b in "1234"]] *= x
-            elif a in ("alpha", "size"): pass
+            elif a in ("alpha", "alpha2", "alpha4", "size"): pass
             elif a == "steep": e[EXTRA.index("k1")], e[EXTRA.index("k2")] = np.exp(x / 2), np.exp(-x / 2)
             elif a in NAMES: q[NAMES.index(a)] = x
             else: e[EXTRA.index(a)] = x
         X = EXTRA.index
         if "alpha" in v: # FET 2's gate gets that part of the voltage, both FETs start at the same one
-            a = v["alpha"]; e[X("s2")] /= a; e[X("drain2")] = 1 / a; e[X("sep1"):X("sep4") + 1] += (1 - a) * (q[[NAMES.index(n) for n in STARTS]] + REST)
+            a = v["alpha"]; e[X("s2")] /= a; e[X("drain2")] = 1 / a; e[X("sep1"):X("sep4") + 1] += (1 - a - np.array([0, v.get("alpha2", 0), 0, v.get("alpha4", 0)])) * (q[[NAMES.index(n) for n in STARTS]] + REST)
         if "size" in v: e[X("drain")] = DRAIN * v["size"]; e[X("couple")] = DRAIN * v["size"] * GATE / np.mean(q[1:5] * [11 / 11.3, 1, 8.87 / 11.3, 9.53 / 11.3])
         e[X("before")] = s.before
         return q, e, s.curve(z), v
@@ -74,7 +75,11 @@ class Rec:
     def hear(s, hw): s.Ph = power8(hw); s.target = s.t.pieces(s.Ph) + LOST8[:, None, None]; s.st = s.t.still(s.Ph) + LOST8[:, None]; s.mask()
     def mask(s): X = s.t.pieces(power8(s.t.x)); r = X - 10 * np.log10(4); s.ok = (np.maximum.accumulate(np.abs(r - r[:, :, :1]), axis=2) < 7) & (s.target > -65) & (X > -75); s.sok = s.st - LOST8[:, None] > FLOOR
     def errors(s, y): P = power8(y); return s.t.pieces(P) - s.target, s.t.still(P) - s.st, P
-    def residual(s, y, old): E, S, _ = s.errors(y); k = slice(2, 8) if old else slice(0, 8); a, b = S[k][s.sok[k]], E[k][s.ok[k]]; return np.r_[a / np.sqrt(len(a)), b / np.sqrt(len(b))]
+    rise = 0.
+    def residual(s, y, old):
+        E, S, P = s.errors(y); k = slice(2, 8) if old else slice(0, 8); a, b = S[k][s.sok[k]], E[k][s.ok[k]]; r = np.r_[a / np.sqrt(len(a)), b / np.sqrt(len(b))]
+        if not s.rise: return r
+        h = s.at(s.Ph); c = (s.at(P) - h - LOST8[:, None, None])[h > -62]; return np.r_[r, np.sqrt(s.rise / len(c)) * c]
     def score(s, y):
         E, S, P = s.errors(y); E, S = np.where(s.ok, E, np.nan), np.where(s.sok, S, np.nan); A = s.at(P) - s.at(s.Ph) - LOST8[:, None, None]; A = np.where(s.at(s.Ph) > -62, A, np.nan); G = (s.released if s.released is not None else s.t.pieces(P)) - s.X
         late = np.array([[lateness(G[r, k], E[r, k], s.ok[r, k]) for k in range(len(s.t.at))] for r in range(3, 8)]); return dict(recovery=rms(E[3:]), steady=rms(S[2:]), steady_low=rms(S[:3]), recovery_low=rms(E[:3]), attack=rms(A[3:]), lateness=rms(late), late=np.nanmean(late, 0).tolist())
@@ -107,7 +112,7 @@ def fit(S, items, weight, old, P, steps=30, z=None):
     return z, dict(first=first, loss=c, steps=it, path=[float(f"{v:.4g}") for v in path])
 WEIGHT = lambda old, b: dict(noise=1, burst=np.sqrt(1 / 3) if old else np.sqrt(b), ramp=1)
 if __name__ == "__main__":
-    import time; t0 = time.time(); (u, c), model, start = sys.argv[1].split(":"), sys.argv[2], sys.argv[3]; c = int(c); old = "old" in sys.argv; o = dict(a.split("=") for a in sys.argv[4:] if "=" in a); baseline(); I = load_items(u, c, old, float(o.get("third", .02))); P = cf.ThreadPoolExecutor(int(o.get("threads", 8)))
+    import time; t0 = time.time(); (u, c), model, start = sys.argv[1].split(":"), sys.argv[2], sys.argv[3]; c = int(c); old = "old" in sys.argv; o = dict(a.split("=") for a in sys.argv[4:] if "=" in a); baseline(); Rec.rise = float(o.get("rise", 0)); I = load_items(u, c, old, float(o.get("third", .02))); P = cf.ThreadPoolExecutor(int(o.get("threads", 8)))
     S = Setup(u, c, model, start, o); W = WEIGHT(old, float(o.get("burst", 2))); out = lambda z, i: down(S.out(z, i.up), 4); zero = Setup(u, c, "control", "010", {}); rel = [down(zero.out(zero.z0, i.up), 4) for i in I]
     if "fake" in o: # hardware made by a model whose cause is known
         Z = zero; kind = o["fake"]
