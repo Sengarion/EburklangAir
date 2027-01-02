@@ -6,7 +6,7 @@ from cellgain import gain
 def slope(rows): # lateness against the destination level, ms per 10 dB, each recording's own mean taken out
     a = [(np.array(l), np.array(s)) for l, s in rows]; x, y = (np.concatenate([(v[i] - np.nanmean(v[i][np.isfinite(v[0]) & np.isfinite(v[1])]))[np.isfinite(v[0]) & np.isfinite(v[1])] for v in a]) for i in (1, 0)); return 10 * float(x @ y / (x @ x))
 RANGE_ = dict(cap2=(.8, 1.2), cap34=(.8, 1.2), film2=(.8, 1.2), film34=(.8, 1.2), r408=(.9, 1.1), source=(0, 5e3), bypass=(1., 1.4)) # docs/CHARGING_362_STUDY.md
-def possible(v): return all(lo <= v[a] <= hi for a, (lo, hi) in RANGE_.items() if a in v) and all(.8 <= v["alpha"] + v[a] <= 1 for a in ("alpha2", "alpha4") if a in v)
+def possible(v): return all(lo <= v[a] <= hi for a, (lo, hi) in RANGE_.items() if a in v) and all(.8 <= v["alpha"] + v[a] <= 1 for a in ("alpha2", "alpha4", "gate2", "gate4") if a in v)
 def judge(r, where):
     u, c, I = r["unit"], r["channel"], r["names"]; R, F = r["released"], r["fitted"]; n = [i for i, a in enumerate(I) if "recovery_low" in R[i]]; left = [f["score"] for f in r["folds"]] or [F[i] for i in n]; R0 = [R[i] for i in n]; d = lambda k: np.array([b[k] - a[k] for a, b in zip(R0, left)]); share = np.array([1 - b["recovery"] / a["recovery"] for a, b in zip(R0, left)])
     B = [(I[i], F[i]["recovery"] - R[i]["recovery"], F[i]["attack"] - R[i]["attack"], F[i]["recovery"], R[i]["recovery"]) for i in range(len(I)) if "steady" not in R[i]]; S = [(I[i], F[i]["steady"] - R[i]["steady"], F[i]["steady"], R[i]["steady"], None if R[i]["third"] is None else F[i]["third"] - R[i]["third"]) for i in range(len(I)) if "third" in R[i]]

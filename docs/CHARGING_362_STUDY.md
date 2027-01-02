@@ -65,6 +65,19 @@ Seen: `feedL` / `feed` is 1.77 and 1.86 in the 362 and 1.08 and 1.04 in the 363,
 - GF with a `feed` of its own for band 4 as well (`quick4`, channel 1): do bands 3 and 4 agree? They do if `feed4` lies between 0.8 and 1.25.
 - GF in the 362's channel 2, whose cards are others. It has one recording, so nothing is left out and only the ratio is read: above 1.4 it is the unit's (or its kind of card), below 1.25 channel 1's.
 
+### After two outside reviews (written before the fits it describes)
+
+Checked first, without a new fit: change A moved band 2's and band 4's starting voltage, but not the steepness a divider changes with it, so it wasn't the test it says it is. And whether `feed` 0.42 is a faster charge or makes up for something else was never tested. Two repairs, 362, channel 1,
+`rise=1`, recordings left out in turn, the start chosen inside each fold by its own loss:
+
+- **A again**, as a real divider per band (`gate2`, `gate4`), from both of T4's fits. Same rule as in question 2. Once more with `feedL`, as a diagnosis: does GF's gain stay?
+- **`feed` held at 0.42, 0.55, 0.75 and 1**, T4 in bands 3 and 4 only, bands 1 and 2 as in 0.1.0. Read above 5 kHz: recovery and attack in noise.
+  - **Faster charging** is supported if both are best at 0.55 or less.
+  - **It makes up for something else** if recovery is best at 0.55 or less and attack at 0.75 or more.
+  - Anything else is open.
+
+Nothing here decides on a release.
+
 ### Mistakes on the way
 
 - The first fit with a number of its own for band 4 didn't separate it: the option's name (`feed4`) looked to the code like one of band 2's own numbers. It repeated GF and came to the same error (0.4496 and 0.4498). Renamed `quick4` and fitted again; only that one counts.
@@ -72,12 +85,17 @@ Seen: `feedL` / `feed` is 1.77 and 1.86 in the 362 and 1.08 and 1.04 in the 363,
 
 ## Result
 
-1. **The worse attack in noise was mostly a gap in the fits (M).** No fit had been shown it. With it, all four models meet that limit. It costs recovery: T4 goes from 21 to 17%, DG from 35 to 30%, D4 from 28 to 17%.
-2. **What stays is band 2's charging, in the first capacitor (M).** One number more, a `feed` of its own for band 2, and T4 goes from 17 to 30%. Numbers of its own for the discharge or for the second capacitor don't do that (12 and 14%).
-3. **No part on the list explains it.** Seven candidates, none helps by the rule.
-4. **It belongs to this 362, most likely to its first channel.** In both channels of the 363 band 2 and the high bands charge alike. The 362's second channel shows less than half of the difference, and channel 1's numbers don't help there.
-5. **By the way: the 363 charges as the schematic says.** With the divider its R436 + R437 come out at 0.9 to 1.05 times the drawn value, where 0.1.0 has 0.48, never explained.
-6. **The 362 still isn't solved.** 30% is short of 40%, and the range below 5 kHz stays worse in every version. Nothing is built in.
+Corrected after two outside reviews ([what changed](#after-the-reviews)).
+
+1. **The fits had traded away the attack below 5 kHz in noise, and no limit showed it (M).** Limit 5 reads 5 to 18 kHz only. Below that the 362's earlier fits were 0.25 to 0.34 dB worse than 0.1.0; with the attack in the fit it is -0.06 to +0.06. Above 5 kHz only B4 and DG had
+   missed the limit, T4 and D4 met it before as well. Recovery falls by 4 to 11 points.
+2. **The best 362 version leaves band 2 as it is in 0.1.0 (M).** T4 in bands 3 and 4 only, `feed` held at 0.42: 37% of the recovery error gone in recordings left out, and every other limit met. It misses recovery by 3 points, so it fails. It was a diagnosis, not a candidate.
+3. **T4 with one law for all bands fits better with a `feed` of its own for band 2** (17 to 30%). That says where freedom helps in these equations. It doesn't say that C410 or its resistors differ.
+4. **Whether the high bands really charge faster isn't shown.** Recovery wants a small `feed`, the attack doesn't ask for one. By the rule `feed` makes up for something else, but the attack tells the values apart by only 0.002 dB.
+5. **No part on the list explains it**, the divider per band included, now tested properly. R and S ended outside their possible range, so they say nothing about possible values.
+6. **Whose difference it is stays open.** It is largest in the 362's channel 1, in several fits of the same three recordings. Channel 2 has one recording. Channel, card, unit and recording can't be told apart.
+7. **With T4 the 363 agrees with the drawn R436 + R437** (0.9 to 1.05), where 0.1.0 has 0.48. The values on its cards are unknown.
+8. **The 362 isn't solved.** Nothing is built in.
 
 ### 1. The attack in the fit
 
@@ -108,7 +126,7 @@ T4 with the attack in the fit, 362, channel 1, recordings left out. T4 itself: 1
 | | Recovery | Loss | What it came to | Helps? |
 |---|---|---|---|---|
 | P, each band's own resistors | 16% | 0.508 | no free number | no |
-| A, alpha per band | 17% | 0.412 | band 2: 0.93, the others 0.89 | no: meets the bursts, misses a sine (+0.037) |
+| A, alpha per band (start only, [repeated](#after-the-reviews)) | 17% | 0.412 | band 2: 0.93, the others 0.89 | no: meets the bursts, misses a sine (+0.037) |
 | K, C406 | 19% | 0.467 | 1.10 and 1.11 | no: meets the bursts, misses a sine (+0.024) |
 | Q, C410 | 17% | 0.418 | 1.10 and 0.91 | no: meets the bursts, misses a sine (+0.056) |
 | R, R408 of band 2 | 8% | 0.421 | **2.1 times** | no, impossible |
@@ -120,13 +138,13 @@ T4 with the attack in the fit, 362, channel 1, recordings left out. T4 itself: 1
 | GC, both capacitors (diagnosis) | **30%** | 0.371 | `feed` 0.43, band 2 0.76 | |
 
 - GF gains the recovery back and with it a worse attack (+0.042 in noise, +0.028 in the worst burst). GC keeps the noise attack (+0.010) and misses the 5 kHz bursts (+0.031).
-- GU has a smaller error than GF on what it was fitted to, and predicts recordings it hasn't seen worse. Read from the recordings left out, it is the first capacitor.
+- GU has a smaller error than GF on what it was fitted to, and predicts recordings it hasn't seen worse. Read from the recordings left out, freedom at the first capacitor helps more.
 - Below 5 kHz stays +0.07 / +0.03 to +0.05 dB with GF and GC. So band 2's charging isn't all that is wrong there; its steady level is off too.
 - P is what the schematic says and changes little. The model can take it over when it is next fitted for another reason.
 
 ### 3. Whose difference is it?
 
-`feed`: R436 + R437 while charging, as a factor on the drawn value.
+`feed`: R436 + R437 while charging, as a factor on the drawn value. The drawn values already differ, 40k in band 2 and 20k in bands 3 and 4. A ratio of 1.9 comes on top of that factor of 2.
 
 | | Bands 3 and 4 | Band 2 | Ratio |
 |---|---|---|---|
@@ -146,15 +164,51 @@ T4 with the attack in the fit, 362, channel 1, recordings left out. T4 itself: 1
 | Channel 1 | 0.479 | 0.377 | 0.324 at 0.96 | 0.464 |
 | Channel 2 | 0.714 | 0.509 | 0.433 at 0.98 | 0.576 |
 
-What makes the high bands of this channel charge twice as fast isn't known. Other resistors than on the scan would do it, 4.3k instead of 10k; nobody has looked. The fits don't show that it is the resistors.
+The fits don't show that it is the resistors, nor that the charge is really faster: see below.
+
+### After the reviews
+
+**Checked and right:**
+
+- Limit 5 covers 5 to 18 kHz. The limit stays as it was written; `reviewed.py` now gives both ranges, and `fold.py` stores both. Noise attack against 0.1.0, dB, recordings left out:
+
+| | Below 5 kHz, before > now | Above 5 kHz, before > now |
+|---|---|---|
+| B4 | +0.341 > +0.001 | +0.113 > -0.001 |
+| T4 | +0.344 > +0.060 | +0.010 > +0.004 |
+| D4 | +0.340 > +0.042 | +0.013 > -0.004 |
+| DG | +0.250 > -0.055 | +0.087 > +0.004 |
+| GF / GC | +0.020 / -0.049 | +0.042 / +0.010 |
+| GE, 363 ch. 1 / ch. 2, never shown the attack | +0.006 / -0.057 | -0.047 / -0.001 |
+
+- Change A moved only the start of band 2's and band 4's FET 2, not its steepness. As a real divider: 17%, one sine missed (+0.035), so it still doesn't help. Band 2 comes to 0.93, the others to 0.89, as before. With `feedL` as well: 35%, `feed` 0.46 and 0.99, so the split stays; it misses attack in one burst (+0.027) and below 5 kHz.
+- Of two starts the one with the smaller loss of the full fit had been taken for all folds. Chosen inside each fold: B4 8%, T4 17%, D4 17%, DG 31%, 363 63 and 58%. B4's steady level below 5 kHz then meets its limit (+0.009); its recovery there still misses. No verdict changes.
+- "Charge twice as fast" left out that the drawing already has a factor of 2.
+
+**Checked and not the cause:** the charging current is worked out with the drawn resistors and then scaled by `feed`. Against the exact solution it is off by 0.6% at most at `feed` 1 and by 2 to 5% at 0.42 (C, 1 to 4 V).
+
+**Not checked:** one review reads tolerances of 10% for C410 and 5% for R208 from the scan, where this study allowed 20 and 10%. Q came to 1.099 and 0.909, inside both.
+
+**`feed` held**, T4 in bands 3 and 4 only, above 5 kHz, recordings left out:
+
+| `feed` | Recovery | Attack, noise | Its mean with sign | Steady, noise | Limits missed |
+|---|---|---|---|---|---|
+| 0.42 | **37%** | -0.001 | -0.025 | -0.009 | recovery |
+| 0.55 | 28% | -0.011 | -0.012 | -0.002 | recovery |
+| 0.75 | 19% | **-0.013** | -0.004 | +0.013 | recovery, steady |
+| 1 | 13% | -0.012 | +0.002 | +0.027 | recovery, steady |
+
+- By the rule: recovery best at 0.42, attack best at 0.75, so `feed` makes up for something else. The attack differs by only 0.002 dB from 0.55 to 1, so this is weak. The mean with its sign leans the same way: at 0.42 the gain comes down slightly too far after a rise, near 0.9 it is right.
+- Recovery still gets better at the smallest value tried. Going lower would be tuning, and wasn't done.
+- What needs the small `feed` is the recovery and the steady level, not the rises. So a missing part may act during decaying and steady sound; which one, the fits don't say.
 
 ### Not done
 
-- The 362's loss below 5 kHz, which lies in band 2's steady level as well.
+- Why band 2 gets worse with two FETs, in its steady level as well.
 - R436 and R437 on the cards of the recorded 362: nobody has seen them.
 - DG, D4 and GE on the 363 with the attack in the fit. GE stays frozen as it is.
 - Nothing was scored on the validation split, the 1000 ms bursts or any test recording.
 
 ### Repeat
 
-As in the gate network study, plus `charge.py 362:1 -v NAME`, `carried.py NAME`, and the options `rise=` and `add=` of `fold.py`. Results: `../EburklangAir-data/results/charging_362`.
+As in the gate network study, plus `charge.py 362:1 -v NAME`, `carried.py NAME`, and the options `rise=` and `add=` of `fold.py`. `reviewed.py NAME` gives the attack below and above 5 kHz. Results: `../EburklangAir-data/results/charging_362`.

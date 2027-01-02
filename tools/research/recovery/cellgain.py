@@ -3,7 +3,7 @@
 """Attenuation of a fitted cell over the gate voltage, against the released one: does it fall steadily, and does two FETs' difference from the released law have the two dips? From fold_*.json."""
 from fold import *
 def gain(q, e, b, v): # volts of the gate, dB
-    w0 = q[13] * q[14] / 13300; u = v - q[9 + b]; x = dict(zip(EXTRA, e)); f = lambda u, k, s: w0 * k * np.logaddexp(0, u / (q[14] * s)); w1, w2 = f(u + x["sep"] + x[f"sep{b + 1}"], x["k1"], x["s1"]), f(u, x["k2"], x["s2"]); w2 = w2 / (1 + x["series"] * w2); r = 10e3 if b == 1 else 47e3; z1, z2 = 3300 * w1 + 1, r * w2 + 1
+    w0 = q[13] * q[14] / 13300; u = v - q[9 + b]; x = dict(zip(EXTRA, e)); f = lambda u, k, s: w0 * k * np.logaddexp(0, u / (q[14] * s)); w1, w2 = f(u + x["sep"] + x[f"sep{b + 1}"], x["k1"], x["s1"]), f(u, x["k2"], x["s2"] * (x["slant2"] if b == 1 else x["slant4"] if b == 3 else 1)); w2 = w2 / (1 + x["series"] * w2); r = 10e3 * x["r408"] if b == 1 else 47e3; z1, z2 = 3300 * w1 + 1, r * w2 + 1
     return 20 * np.log10(z1 / (z1 * z2 + 10e3 * (w1 * z2 + w2 * z1)))
 if __name__ == "__main__":
     for f in sorted(LAB.glob("fold_*D*first1*.json")):

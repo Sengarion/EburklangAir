@@ -15,7 +15,7 @@ MODELS = dict(control=CONTROL, curve=[], both=CONTROL); COMMON = CONTROL + ["sen
 MODELS |= dict(B=COMMON + ["soft"], C=COMMON + ["soft", "sep"], D=COMMON + ["s1", "s2", "sep", "steep"], E=COMMON + ["soft", "couple", "drain"], F=COMMON + ["soft", "hears", "recSl", "leakA"], H=COMMON + ["soft"])
 CURVED = {"curve", "both", "H", "H4"}; EACH = [f"{a}{b}" for a in ("sense", "weight") for b in "1234"]; each = lambda m: [a for a in MODELS[m] if a not in ("sense", "weight")] + EACH
 MODELS |= {m + "4": each(m) for m in ("B", "C", "D", "E", "F", "H")}; MODELS |= dict(D5=MODELS["D4"] + ["centre", "width"], DS=MODELS["D4"] + ["sep1", "sep2", "sep4"], GE=MODELS["D4"] + ["couple", "drain"], GF=MODELS["D4"] + ["hears", "recSl", "leakA"])
-BASE4 = MODELS["B4"]; MODELS |= dict(T4=BASE4 + ["alpha"], TO=BASE4 + ["alpha", "sep"], TS=BASE4 + ["alpha", "size"], TE=BASE4 + ["alpha", "couple", "drain"], CE=MODELS["C4"] + ["couple", "drain"]); ADD_ |= {"size", "belowL", "downL", "upL", "alpha2", "alpha4", "source"}; REST = 2.9 # V, docs/GATE_NETWORK_STUDY.md
+BASE4 = MODELS["B4"]; MODELS |= dict(T4=BASE4 + ["alpha"], TO=BASE4 + ["alpha", "sep"], TS=BASE4 + ["alpha", "size"], TE=BASE4 + ["alpha", "couple", "drain"], CE=MODELS["C4"] + ["couple", "drain"]); ADD_ |= {"size", "belowL", "downL", "upL", "alpha2", "alpha4", "gate2", "gate4", "source"}; REST = 2.9 # V, docs/GATE_NETWORK_STUDY.md
 MODELS |= dict(BR=BASE4 + ["series"], BG=BASE4 + [a + "L" for a in CONTROL if a != "hold1"]); LOW_ = [a + "L" for a in CONTROL if a != "hold1"]; MODELS |= dict(DG=MODELS["D4"] + LOW_, TG=MODELS["TS"] + LOW_); DRAIN, GATE = .9, .0534 * 10.5 * 2       # volts at a FET per unit, half of the drain's; what of that reaches the gate by C406
 SCALE = dict(couple=5., drain=5., source=5e3)        # their natural size is a few volts per unit
 class Setup:
@@ -42,7 +42,7 @@ class Setup:
         v = {a: v[a[:-1]] for a in s.names if a[:-1] in CONTROL and a[-1] == "L" and a[:-1] in v} | v      # band 2's own start where the common ones are
         for a, x in v.items():
             if a in s.names: z[k(a)] = (x - s.base(a)) / SCALE.get(a, 1) if a in ADD_ else np.log(x / s.base(a))
-    def base(s, a): return s.q0[NAMES.index(a)] if a in NAMES else s.q0[NAMES.index(a[:-1])] if a[:-1] in CONTROL else 1e3 if a == "series" else 0 if a in ("size", "alpha2", "alpha4") else dict(zip(EXTRA, s.e0)).get(a, 0 if a == "steep" else 1)
+    def base(s, a): return s.q0[NAMES.index(a)] if a in NAMES else s.q0[NAMES.index(a[:-1])] if a[:-1] in CONTROL else 1e3 if a == "series" else 0 if a in ("size", "alpha2", "alpha4", "gate2", "gate4") else dict(zip(EXTRA, s.e0)).get(a, 0 if a == "steep" else 1)
     def model(s, z):
         q, e, v = s.q0.copy(), s.e0.copy(), {}
         for a, x in zip(s.names, z): v[a] = s.base(a) + x * SCALE.get(a, 1) if a in ADD_ else s.base(a) * np.exp(np.clip(x, -6, 6))
@@ -50,13 +50,14 @@ class Setup:
         for a, x in v.items():
             if a[:-1] in CONTROL: continue
             if a in ("sense", "weight"): q[[NAMES.index(a + b) for b in "1234"]] *= x
-            elif a in ("alpha", "alpha2", "alpha4", "size"): pass
+            elif a in ("alpha", "alpha2", "alpha4", "gate2", "gate4", "size"): pass
             elif a == "steep": e[EXTRA.index("k1")], e[EXTRA.index("k2")] = np.exp(x / 2), np.exp(-x / 2)
             elif a in NAMES: q[NAMES.index(a)] = x
             else: e[EXTRA.index(a)] = x
         X = EXTRA.index
         if "alpha" in v: # FET 2's gate gets that part of the voltage, both FETs start at the same one
-            a = v["alpha"]; e[X("s2")] /= a; e[X("drain2")] = 1 / a; e[X("sep1"):X("sep4") + 1] += (1 - a - np.array([0, v.get("alpha2", 0), 0, v.get("alpha4", 0)])) * (q[[NAMES.index(n) for n in STARTS]] + REST)
+            # alpha2, alpha4 move only the start, which was a mistake; gate2, gate4 move the steepness with it, as a divider does (docs/CHARGING_362_STUDY.md, after the reviews)
+            a = v["alpha"]; e[X("s2")] /= a; e[X("drain2")] = 1 / a; own = [v.get("gate2", 0), v.get("gate4", 0)]; e[X("slant2")], e[X("slant4")] = a / (a + own[0]), a / (a + own[1]); e[X("sep1"):X("sep4") + 1] += (1 - a - np.array([0, v.get("alpha2", 0) + own[0], 0, v.get("alpha4", 0) + own[1]])) * (q[[NAMES.index(n) for n in STARTS]] + REST)
         if "size" in v: e[X("drain")] = DRAIN * v["size"]; e[X("couple")] = DRAIN * v["size"] * GATE / np.mean(q[1:5] * [11 / 11.3, 1, 8.87 / 11.3, 9.53 / 11.3])
         e[X("before")] = s.before
         return q, e, s.curve(z), v
@@ -82,7 +83,7 @@ class Rec:
         h = s.at(s.Ph); c = (s.at(P) - h - LOST8[:, None, None])[h > -62]; return np.r_[r, np.sqrt(s.rise / len(c)) * c]
     def score(s, y):
         E, S, P = s.errors(y); E, S = np.where(s.ok, E, np.nan), np.where(s.sok, S, np.nan); A = s.at(P) - s.at(s.Ph) - LOST8[:, None, None]; A = np.where(s.at(s.Ph) > -62, A, np.nan); G = (s.released if s.released is not None else s.t.pieces(P)) - s.X
-        late = np.array([[lateness(G[r, k], E[r, k], s.ok[r, k]) for k in range(len(s.t.at))] for r in range(3, 8)]); return dict(recovery=rms(E[3:]), steady=rms(S[2:]), steady_low=rms(S[:3]), recovery_low=rms(E[:3]), attack=rms(A[3:]), lateness=rms(late), late=np.nanmean(late, 0).tolist())
+        late = np.array([[lateness(G[r, k], E[r, k], s.ok[r, k]) for k in range(len(s.t.at))] for r in range(3, 8)]); return dict(recovery=rms(E[3:]), steady=rms(S[2:]), steady_low=rms(S[:3]), recovery_low=rms(E[:3]), attack=rms(A[3:]), attack_low=rms(A[:3]), lateness=rms(late), late=np.nanmean(late, 0).tolist())
 class Burst:
     kind = "burst"
     def __init__(s, i, ms): s.i, s.name, s.up, s.ms = i, f"{i.f:.0f}Hz_{ms}ms", up(i.x, 4), ms

@@ -22,7 +22,7 @@
    recordings left out of the fit, and one model passes every limit in the second channel; the first misses one narrowly, the 362 doesn't pass. Not built in.
    What makes the difference is found since ([Gate network study](GATE_NETWORK_STUDY.md)): a divider in front of the second FET's gate. With that one number more, 58 to 62% of the recovery error is gone in the 363. Attack and third harmonic still miss their limits, so it isn't built in.
    Open: the rest of the destination's effect, the first millisecond of the attack, and the 362: its band 2 gets worse below 5 kHz, and with a control path of their own the attack does.
-   Since then ([Charging study](CHARGING_362_STUDY.md)): the worse attack in noise came mostly from fits that weren't shown it. What stays is the 362's first channel, whose bands 3 and 4 charge about twice as fast as its band 2, for no reason found. The 363 charges as drawn.
+   Since then ([Charging study](CHARGING_362_STUDY.md)): the fits had traded away the attack below 5 kHz, where no limit looked; it has to be in the fit. In the 362 the two FETs help in bands 3 and 4 (37% of the recovery error, every other limit met) and make band 2 worse. Its high bands want a smaller charging resistance than drawn, for recovery and steady level, not for the attack, so it may make up for something else. With the divider the 363 agrees with the drawn value.
 3. **What pulls the first smoother below rest** ([Circuit](CIRCUIT.md)), and why the 363 charges it twice as fast as the 362's parts would. What delays the bands is answered: C403 and C530.
 4. **What the fitted numbers mean.** Detector gain, starting voltage and steepness can still trade against each other, so the voltages are
    plausible but not measured.

@@ -202,7 +202,8 @@ as 0.1.0 fits them. `leftout.py` prints every exclusion.
 ### The 362
 
 **Correction, later the same day:** wherever this report says "bands 1 and 2", read **band 2**. Band 1 does nothing in the noise recordings: 50 mV more at its gates change no range by as much as 0.01 dB, 2 to 12 ms after a rise. Also, none of these fits was shown the
-attack in noise, it was only judged. So a worse attack in noise here doesn't yet show that the charging path is wrong.
+attack in noise, it was only judged. So a worse attack in noise here doesn't yet show that the charging path is wrong. And it was judged from 5 to 18 kHz only: below 5 kHz the 362's B4, T4, D4 and DG are 0.25 to 0.34 dB worse than 0.1.0
+([Charging study](CHARGING_362_STUDY.md#after-the-reviews)). The 363's T4 and GE aren't (+0.006 dB at most).
 
 Error in noise against 0.1.0, D4's numbers as they are, only some bands changed, dB:
 

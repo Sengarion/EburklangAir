@@ -132,7 +132,7 @@ An earlier trial, before the diodes conducted gradually, cut the current off har
   what the bands add, 7.1 Hz (362) and 5.4 Hz (363) (F, from phase and 40 Hz bursts).
 - The signal across the second FET of a gain cell makes it conduct a little more; the first one conducts a little less (F, from the third harmonic).
 - While falling, the first smoother aims 0.87 V (362) or 1.34 V (363) below rest (F). The parts give about 0.27 V (C), so this isn't explained, least of all in the 363.
-- R436 + R437 act 0.64 times (362, 0.87 up to 0.0.7) or 0.48 times (363) as large while charging (F). With a divider at FET 2's gate the 363 comes out at 0.9 to 1.05, as drawn, and the 362's first channel at 0.42 in bands 3 and 4 and 0.79 in band 2 ([Charging study](CHARGING_362_STUDY.md), not built in). The 362's isn't explained; the 363's own values are unknown. In the 363 it depends on what is fitted, 0.48 to 1.04 ([Trial](TRIAL_FALLS.md), not built in).
+- R436 + R437 act 0.64 times (362, 0.87 up to 0.0.7) or 0.48 times (363) as large while charging (F). With a divider at FET 2's gate the 363 comes out at 0.9 to 1.05, as drawn, and the 362's first channel at 0.42 in bands 3 and 4 and 0.79 in band 2 ([Charging study](CHARGING_362_STUDY.md), not built in). The 362's isn't explained and may make up for another error; the 363's own values are unknown. In the 363 it depends on what is fitted, 0.48 to 1.04 ([Trial](TRIAL_FALLS.md), not built in).
 - The FETs have one fitted steepness and an exponential start, and a starting voltage per band, as the cards were trimmed (F).
 - The clipper is a smooth curve (A) at a fitted level (F).
 - The 363's own part values are unknown. It uses the 362's.
