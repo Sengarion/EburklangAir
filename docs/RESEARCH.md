@@ -18,6 +18,8 @@
    The [sixth test](SIXTH_TEST.md) confirmed the 362's second channel and not the 363's. Since then a [voltage for each band](TRIAL_363_SECOND.md) has brought the 363's from 0.37 to 0.28 dB, confirmed by the [seventh test](SEVENTH_TEST.md). Above 5 kHz it gained nothing in noise.
    Looked at again ([Recovery mechanism](RECOVERY_MECHANISM.md)): gain cell and control path are wrong together. With a free gain curve the 363's control path moves towards the schematic, and about half of the
    recovery error goes, in recordings left out of the fit. Sine bursts get worse in its first channel, and no circuit for the curve is known yet, so nothing was built in.
+   And once more ([Gain cell study](GAIN_CELL_STUDY.md)): in the 363 the first FET of each gain cell starts 0.34 to 0.43 V before the second. With that and the control path fitted along, 57 to 59% of the recovery error is gone in training
+   recordings left out of the fit, and one model passes every limit in the second channel; the first misses one narrowly, the 362 doesn't pass. Not built in. Open: what makes the difference between the FETs, the rest of the destination's effect, the 362 below 5 kHz.
 3. **What pulls the first smoother below rest** ([Circuit](CIRCUIT.md)), and why the 363 charges it twice as fast as the 362's parts would. What delays the bands is answered: C403 and C530.
 4. **What the fitted numbers mean.** Detector gain, starting voltage and steepness can still trade against each other, so the voltages are
    plausible but not measured.

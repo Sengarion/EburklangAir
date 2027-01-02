@@ -4,6 +4,8 @@ Research only. **Nothing here changes the plugin, and the [earlier rejection](TR
 
 Labels: **M** measured, **D** derived from the model, **I** inferred, **U** unresolved.
 
+**Added later the same day:** in the joint fits the folds shared one Jacobian, which had seen all recordings. Repeated with folds of their own, the numbers stay within a few points, and the curve turned out to be two FETs with different starts: [Gain cell study](GAIN_CELL_STUDY.md). The text below is unchanged.
+
 # Protocol
 
 ## Question
