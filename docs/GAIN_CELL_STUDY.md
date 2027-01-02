@@ -204,6 +204,8 @@ The aim of 0.6 ms isn't reached; a part of the destination's effect is still une
 
 D4 makes it too weak at 500 Hz (about 3 dB) and too strong at 5 kHz (3 to 5 dB), in both channels: one number can't serve both bands. Where the harmonic sits (D5) helps little. In GE the gates follow the band's output and each FET its own signal, and both channels are within the limit (-0.05 and +0.11; +0.30 and -0.66 dB). The two effects nearly cancel at FET 2, as feedback from drain to gate is meant to do in such circuits. But the share of the output at the gates comes out four to five times as large as C406 and Q406 should give (1.2 to 1.6 V instead of about 0.3 V per unit). So that the signal moves the FETs is supported; that C406 does it isn't (U).
 
+**Corrected on 2027-01-02** ([Gate network study](GATE_NETWORK_STUDY.md)): the recordings don't fix that size; any value from 0 to 1.8 V per unit fits within 2%. The ratio of the two effects is the schematic's. And GE took the gates' signal after each band's resistor to the sum instead of before it, which gave bands 3 and 4 up to 27% too much.
+
 ## Against the limits
 
 | | 1 recovery | 2 bursts 10 / 100 ms | 3 steady noise / sines | 4 below 5 kHz | 5 attack noise / worst burst | 6 third | 7 | |

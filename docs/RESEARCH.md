@@ -19,13 +19,15 @@
    Looked at again ([Recovery mechanism](RECOVERY_MECHANISM.md)): gain cell and control path are wrong together. With a free gain curve the 363's control path moves towards the schematic, and about half of the
    recovery error goes, in recordings left out of the fit. Sine bursts get worse in its first channel, and no circuit for the curve is known yet, so nothing was built in.
    And once more ([Gain cell study](GAIN_CELL_STUDY.md)): in the 363 the first FET of each gain cell starts 0.34 to 0.43 V before the second. With that and the control path fitted along, 57 to 59% of the recovery error is gone in training
-   recordings left out of the fit, and one model passes every limit in the second channel; the first misses one narrowly, the 362 doesn't pass. Not built in. Open: what makes the difference between the FETs, the rest of the destination's effect, the 362 below 5 kHz.
+   recordings left out of the fit, and one model passes every limit in the second channel; the first misses one narrowly, the 362 doesn't pass. Not built in.
+   What makes the difference is found since ([Gate network study](GATE_NETWORK_STUDY.md)): a divider in front of the second FET's gate. With that one number more, 58 to 62% of the recovery error is gone in the 363. Attack and third harmonic still miss their limits, so it isn't built in.
+   Open: the rest of the destination's effect, the first millisecond of the attack, and the 362: its band 2 gets worse below 5 kHz, and with a control path of their own the attack does.
 3. **What pulls the first smoother below rest** ([Circuit](CIRCUIT.md)), and why the 363 charges it twice as fast as the 362's parts would. What delays the bands is answered: C403 and C530.
 4. **What the fitted numbers mean.** Detector gain, starting voltage and steepness can still trade against each other, so the voltages are
    plausible but not measured.
 5. **Second harmonic.** The hardware has some, different in each channel. The model has none and stays that way: no cause that was tried explains it
-   ([Measurements](MEASUREMENTS.md#second-harmonic-what-was-tried)). Recordings of more frequencies and levels would be needed. Not tried yet: C406 goes to the emitter of Q406 and not to
-   ground, which puts about 5% of the band's sound on the gates.
+   ([Measurements](MEASUREMENTS.md#second-harmonic-what-was-tried)). Recordings of more frequencies and levels would be needed. Tried since, outside the plugin: C406 goes to the emitter of Q406 and not to
+   ground. With the size calculated from the parts that makes a second harmonic of the right order, 8 dB off at 5 kHz and 12 to 13 dB at 500 Hz ([Gate network study](GATE_NETWORK_STUDY.md#coupling-units-delay)). A part has another source.
 6. **Why the two FETs of a gain cell distort differently.** The recordings need it ([Measurements](MEASUREMENTS.md#where-the-third-harmonic-comes-from)); the audio that reaches the
    gates through C406 may be the reason. At 5 kHz and -42 to -36 dBFS the third harmonic is 6 to 8 dB too high.
 7. **Intermodulation.** There are no recordings of two tones through the hardware, so the model's can't be checked.

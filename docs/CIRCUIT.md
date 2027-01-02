@@ -65,6 +65,18 @@ Part numbers are band 4's. The first capacitor therefore discharges in 60 ms in 
 - C406 doesn't go to ground but to the emitter of Q406, which carries about 5% of the band's output (C). So a little audio reaches the
   FETs' gates, probably to lower their distortion (A). Not modelled.
 
+## The gates of the two FETs (S), traced on 2027-01-02, not built in
+
+- Both sources lie on the emitter of Q400, whose voltage R401 and R402 (adjusted on test) set.
+- Q401's gate gets the control voltage whole, through R404 (330k). Q402's gate gets it through R413 (330k) from a divider: R411 || R412 (adjusted on test) from the control line, R410 (2.7M) to ground.
+  So FET 2 starts later and rises a little less steeply than FET 1, also if both FETs are the same. The model of 0.1.0 treats both gates alike.
+- With R411 || R412 near 300k the divider takes about 1 uA from C406 (C), little beside R440 and D408.
+- The foot of C406 carries 2.2k / 41.2k = 0.053 of the band amplifier's output, before the resistor to the sum. The amplifier makes at least 10.5 times the signal across Q402 (R415 || R416 = 6.45k over
+  R418 = 681 ohms, more with R417), so the gates get about 0.56 times that signal (C). Half of it is what cancels a FET's even harmonics.
+- Volts per unit (full scale = 1) at the amplifier's output, band 2 and band 4 of the 363 (C): 8.4 to 9.4 and 7.1 to 7.9 from the clipper's diodes, 8.5 and 6.3 from the detector's sensitivity.
+
+What follows for the sound: [GATE_NETWORK_STUDY.md](GATE_NETWORK_STUDY.md).
+
 ## The detector's second input (S), found on 2026-12-31
 
 In all four bands the rectifier's amplifier (Q407) adds two signals: the compressor's output through R425 (4.3k), and the band before the gain cell through R426 (10k). In bands 3, 2 and 1
